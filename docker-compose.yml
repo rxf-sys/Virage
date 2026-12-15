@@ -1,0 +1,10 @@
+services:
+  virage:
+    build: .
+    image: virage:latest
+    container_name: virage
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/data
