@@ -1,0 +1,151 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sidebar {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px 16px;
+  background: var(--c-sidebar);
+  border-right: 1px solid var(--c-line-soft);
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 20px;
+  color: var(--c-text);
+  text-decoration: none;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-s);
+  color: var(--c-muted);
+  text-decoration: none;
+  font-size: 14px;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    transform 0.25s var(--ease-out);
+}
+
+.sidebar__link:hover {
+  background: var(--c-surface);
+  color: var(--c-text);
+  transform: translateX(3px);
+}
+
+.sidebar__link.active {
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: inset 3px 0 0 var(--c-sand);
+}
+
+.sidebar__footer {
+  margin-top: auto;
+  padding: 16px 12px 0;
+  border-top: 1px solid var(--c-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-text);
+}
+
+.status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5d6e86;
+}
+
+.status__dot--online {
+  background: var(--c-sage-light);
+}
+
+.status__dot--offline {
+  background: var(--c-warn);
+}
+
+.content {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: 32px 40px 48px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1240px;
+}
+
+.page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page__title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.page__title h1 {
+  font-size: 36px;
+}
+
+.page__title p {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 15px;
+}
+
+.empty {
+  padding: 48px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.empty h2 {
+  font-size: 20px;
+}
+
+.empty p {
+  margin: 0;
+  max-width: 460px;
+  color: var(--c-muted);
+  line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 24px 20px 40px;
+  }
+}

@@ -1,0 +1,30 @@
+/* Holst palette and design tokens. */
+:root {
+  --c-ground: #0d1b2a;
+  --c-sidebar: #0a1622;
+  --c-surface: #1b263b;
+  --c-surface-2: #22304a;
+  --c-surface-3: #2b3a55;
+  --c-line: #2e3d58;
+  --c-line-soft: #243149;
+  --c-steel: #415a77;
+  --c-sage: #778d7a;
+  --c-sage-light: #9db59f;
+  --c-sand: #d4c4a8;
+  --c-sand-light: #e8ddc8;
+  --c-cream: #f4f1de;
+  --c-text: var(--c-cream);
+  --c-text-2: #dcd6c2;
+  --c-muted: #a9b3c1;
+  --c-info: #8fa8c8;
+  --c-warn: #d99a7e;
+
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+  --radius-pill: 999px;
+
+  --font: Manrope, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-lift: 0 18px 40px -18px rgb(0 0 0 / 60%);
+}
