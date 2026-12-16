@@ -132,6 +132,22 @@ describe('recorded live logs', () => {
     expect(reimport.json().channels).toEqual(log.channels);
   });
 
+  it('measures acceleration runs on the speed channel per log and per vehicle', async () => {
+    const times = Array.from({ length: 16 }, (_, i) => i * 0.5);
+    const speeds = [0, 0, 5, 18, 30, 42, 53, 63, 72, 80, 87, 93, 98, 102, 106, 110];
+    const log = (
+      await post({ ...body, channels: [{ name: 'Geschwindigkeit', unit: 'km/h' }], series: [[times, speeds]] })
+    ).json();
+    const full = (await ctx.app.inject({ method: 'GET', url: `/api/logs/${log.id}` })).json();
+    expect(full.performance).toEqual([{ from: 0, to: 100, seconds: 5.65, startT: 0.6, maxGapS: 0.5 }]);
+    await post(body);
+
+    const perf = (await ctx.app.inject({ method: 'GET', url: `/api/vehicles/${vehicleId}/performance` })).json();
+    expect(perf).toHaveLength(1);
+    expect(perf[0]).toMatchObject({ logId: log.id, versionId: null, runs: [{ from: 0, to: 100, seconds: 5.65 }] });
+    expect((await ctx.app.inject({ method: 'GET', url: '/api/vehicles/missing/performance' })).statusCode).toBe(404);
+  });
+
   it('validates the recording', async () => {
     expect((await post({ ...body, series: [body.series[0]] })).statusCode).toBe(400);
     expect((await post({ ...body, series: [[[0, 1], [1]], body.series[1]] })).statusCode).toBe(400);

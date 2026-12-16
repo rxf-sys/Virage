@@ -7,6 +7,7 @@ import type { Orm } from '../db/client.js';
 import { type LogRow, logs, vehicles, versions } from '../db/schema.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
+import { analysePerformance } from '../performance.js';
 import { decodeLog, LogParseError, type ParsedLog, parseVcdsCsv, type RecordedChannel, toVcdsCsv } from '../vcds.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
@@ -259,10 +260,31 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
     },
   );
 
+  /** Acceleration runs of every log of a vehicle, for comparing versions. */
+  app.get<{ Params: { id: string } }>('/api/vehicles/:id/performance', async (request, reply) => {
+    const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, request.params.id)).get();
+    if (!vehicle) return notFound(reply, 'vehicle');
+    const rows = orm
+      .select()
+      .from(logs)
+      .where(eq(logs.vehicleId, vehicle.id))
+      .orderBy(desc(sql`coalesce(${logs.recordedAt}, ${logs.createdAt})`))
+      .all();
+    return rows
+      .map((row) => ({
+        logId: row.id,
+        title: row.title,
+        versionId: row.versionId,
+        recordedAt: row.recordedAt ?? row.createdAt,
+        runs: analysePerformance(row.channels, row.series),
+      }))
+      .filter((entry) => entry.runs.length > 0);
+  });
+
   app.get<{ Params: { id: string } }>('/api/logs/:id', async (request, reply) => {
     const row = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
     if (!row) return notFound(reply, 'log');
-    return { ...toLogSummary(row), series: row.series };
+    return { ...toLogSummary(row), series: row.series, performance: analysePerformance(row.channels, row.series) };
   });
 
   app.get<{ Params: { id: string } }>('/api/logs/:id/file', async (request, reply) => {

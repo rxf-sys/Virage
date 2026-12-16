@@ -329,8 +329,27 @@ export interface LogSummary {
   fileUrl: string;
 }
 
+export interface PerformanceRun {
+  from: number;
+  to: number;
+  seconds: number;
+  startT: number;
+  /** Largest gap between samples during the run. */
+  maxGapS: number;
+}
+
 export interface LogDetail extends LogSummary {
   series: Record<string, [number[], number[]]>;
+  performance: PerformanceRun[];
+}
+
+/** Runs of one log, as listed per vehicle. */
+export interface LogPerformance {
+  logId: string;
+  title: string;
+  versionId: string | null;
+  recordedAt: string;
+  runs: PerformanceRun[];
 }
 
 export type Vec3 = [number, number, number];

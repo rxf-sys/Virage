@@ -167,6 +167,7 @@ export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
         [1013, 1600, 2350, 2400],
       ],
     },
+    performance: [],
     ...patch,
   };
 }
@@ -244,6 +245,14 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       files[index] = { ...(files[index] as StoredFile), ...body };
       return json(files[index]);
     }
+    const perfMatch = /^\/api\/vehicles\/([^/]+)\/performance$/.exec(url);
+    if (perfMatch) {
+      return json(
+        logs
+          .filter((l) => l.vehicleId === perfMatch[1] && l.performance.length > 0)
+          .map((l) => ({ logId: l.id, title: l.title, versionId: l.versionId, recordedAt: l.recordedAt ?? l.createdAt, runs: l.performance })),
+      );
+    }
     const hotspotsMatch = /^\/api\/vehicles\/([^/]+)\/hotspots$/.exec(url);
     if (hotspotsMatch && method === 'GET') return json(hotspots.filter((h) => h.vehicleId === hotspotsMatch[1]));
     if (hotspotsMatch && method === 'POST') {
@@ -303,6 +312,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
       if (kind === 'costs') return json(costs);
       if (kind === 'fuel') return json(fuel);
+      if (kind === 'logs') return json(logs.filter((l) => l.vehicleId === vehicleId).map((l) => ({ ...l, series: undefined, performance: undefined })));
       if (kind === 'fault-scans') return json(faultScans.filter((f) => f.vehicleId === vehicleId));
       if (kind === 'logs') return json(logs.filter((l) => l.vehicleId === vehicleId).map((l) => ({ ...l, series: undefined })));
       if (kind === 'projects') return json(projects.filter((p) => p.vehicleId === vehicleId));
