@@ -286,6 +286,33 @@ describe('Document expiry', () => {
   });
 });
 
+describe('Performance runs', () => {
+  const run = (from: number, to: number, seconds: number, maxGapS = 0.2) => ({ from, to, seconds, startT: 12.4, maxGapS });
+
+  it('compares the best times per version on the measuring logs tab', async () => {
+    installMockApi([makeVehicle()], {
+      versions: [makeVersion()],
+      logs: [
+        makeLog({ id: 'l1', title: 'Serie Vollgas', versionId: 'ver1', performance: [run(0, 100, 6.42), run(100, 200, 15.8, 1)] }),
+        makeLog({ id: 'l2', title: 'Ohne', versionId: null, performance: [run(0, 100, 5.91)] }),
+      ],
+    });
+    renderAt('/vehicles/v1?tab=logs');
+    const table = await screen.findByRole('table');
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]!.textContent).toMatch(/V1 · Serie6,42 s15,80 s \(grob\)/);
+    expect(rows[2]!.textContent).toMatch(/Ohne Version5,91 s–/);
+  });
+
+  it('shows the runs of a log', async () => {
+    installMockApi([makeVehicle()], { logs: [makeLog({ performance: [run(0, 100, 6.42)] })] });
+    renderAt('/logs/l1');
+    expect(await screen.findByText('6,42 s')).toBeTruthy();
+    expect(screen.getByText('0–100 km/h')).toBeTruthy();
+    expect(screen.getByText('ab 12,4 s')).toBeTruthy();
+  });
+});
+
 describe('Fuel log', () => {
   it('shows consumption stats and records a fill', async () => {
     const { calls } = installMockApi([makeVehicle()], {

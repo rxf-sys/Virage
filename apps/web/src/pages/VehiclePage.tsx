@@ -9,6 +9,7 @@ import { Vehicle3D } from '../components/garage3d/Vehicle3D';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleLogs } from '../components/vehicle/VehicleLogs';
 import { DocumentList } from '../components/documents/DocumentList';
+import { VehiclePerformance } from '../components/vehicle/VehiclePerformance';
 import { VehicleFuel } from '../components/vehicle/VehicleFuel';
 import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
@@ -251,7 +252,12 @@ export function VehiclePage() {
             }}
           />
         )}
-        {tab === 'logs' && <VehicleLogs vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />}
+        {tab === 'logs' && (
+          <>
+            <VehicleLogs vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
+            <VehiclePerformance vehicleId={v.id} refreshKey={historyKey} />
+          </>
+        )}
         {tab === 'documents' && (
           <>
             <section className="card section" aria-labelledby="docs-heading">

@@ -11,6 +11,7 @@ import type {
   Hotspot,
   HotspotInput,
   LogDetail,
+  LogPerformance,
   LogSummary,
   Part,
   PartInput,
@@ -107,6 +108,7 @@ export const api = {
   listVehicleService: (vehicleId: string) => request<ServiceEntry[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`),
   createService: (vehicleId: string, input: ServiceEntryInput) =>
     request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, json('POST', input)),
+  vehiclePerformance: (vehicleId: string) => request<LogPerformance[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/performance`),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
   createFuel: (vehicleId: string, input: FuelEntryInput) =>
     request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),
