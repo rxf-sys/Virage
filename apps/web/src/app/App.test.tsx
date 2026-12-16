@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMockApi, makeProject, makeVehicle, makeVersion } from '../test/mockApi';
+import { installMockApi, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 
 function renderAt(path: string) {
@@ -174,5 +174,46 @@ describe('Versions', () => {
     expect(screen.getByText('221 kW')).toBeTruthy();
     expect(screen.getByText('Downpipe')).toBeTruthy();
     expect(screen.getByText(/\+899,00/)).toBeTruthy();
+  });
+});
+
+describe('Maintenance', () => {
+  it('shows urgent reminders across vehicles and the costs', async () => {
+    installMockApi([makeVehicle()], {
+      reminders: [makeReminder(), makeReminder({ id: 'r2', title: 'HU / AU', due: { nextDate: '2028-05-01', nextKm: null, daysLeft: 500, kmLeft: null, status: 'ok' } })],
+      costs: { totalServiceCents: 14_900, totalPartsCents: 89_900, byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900 }], byServiceType: [{ type: 'oil', cents: 14_900 }] },
+    });
+    renderAt('/service');
+    expect(await screen.findByText('1 Erinnerung braucht Aufmerksamkeit.')).toBeTruthy();
+    expect(screen.getByText(/seit 45 Tagen überfällig · noch 580 km/)).toBeTruthy();
+    expect(screen.getByText('Weitere Erinnerungen (1)')).toBeTruthy();
+    expect((await screen.findAllByText(/1\.048,00/)).length).toBeGreaterThan(0);
+  });
+
+  it('records a service entry for a vehicle with a default title', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1');
+    const open = await screen.findByRole('button', { name: 'Wartung eintragen' });
+    await act(async () => {
+      fireEvent.click(open);
+    });
+    fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('Kilometerstand'), { target: { value: '98.500' } });
+    fireEvent.change(screen.getByLabelText('Kosten', { selector: 'input' }), { target: { value: '149,00' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    });
+    const post = calls.find((c) => c.method === 'POST');
+    expect(post?.url).toBe('/api/vehicles/v1/service');
+    expect(post?.body).toEqual({
+      type: 'oil',
+      title: 'Ölwechsel',
+      date: '2026-12-01',
+      mileageKm: 98500,
+      costCents: 14_900,
+      workshop: null,
+      notes: null,
+      fileId: null,
+    });
   });
 });

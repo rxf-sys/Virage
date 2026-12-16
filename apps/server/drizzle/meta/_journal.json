@@ -15,6 +15,13 @@
       "when": 1797402498249,
       "tag": "0001_projects_versioning",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797403150042,
+      "tag": "0002_maintenance",
+      "breakpoints": true
     }
   ]
 }

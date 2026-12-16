@@ -1,5 +1,15 @@
 import { vi } from 'vitest';
-import type { Change, Comparison, ProjectDetail, StoredFile, Vehicle, VersionSummary } from '../lib/types';
+import type {
+  Change,
+  Comparison,
+  CostSummary,
+  ProjectDetail,
+  Reminder,
+  ServiceEntry,
+  StoredFile,
+  Vehicle,
+  VersionSummary,
+} from '../lib/types';
 
 export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
   return {
@@ -62,7 +72,33 @@ export function makeVersion(patch: Partial<VersionSummary> = {}): VersionSummary
   };
 }
 
+export function makeReminder(patch: Partial<Reminder> = {}): Reminder {
+  return {
+    id: 'r1',
+    vehicleId: 'v1',
+    vehicleLabel: 'Volkswagen Golf VII GTI Performance',
+    type: 'oil',
+    title: 'Ölwechsel',
+    intervalMonths: 12,
+    intervalKm: 15000,
+    lastDoneDate: '2025-11-01',
+    lastDoneKm: 84000,
+    dueDate: null,
+    dueKm: null,
+    notes: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+    due: { nextDate: '2026-11-01', nextKm: 99000, daysLeft: -45, kmLeft: 580, status: 'overdue' },
+    ...patch,
+  };
+}
+
+const EMPTY_COSTS: CostSummary = { totalServiceCents: 0, totalPartsCents: 0, byYear: [], byServiceType: [] };
+
 export interface MockData {
+  reminders?: Reminder[];
+  service?: ServiceEntry[];
+  costs?: CostSummary;
   files?: StoredFile[];
   projects?: ProjectDetail[];
   versions?: VersionSummary[];
@@ -75,6 +111,9 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const vehicles = [...initial];
   const { files = [], versions = [], changes = [], comparison } = data;
   const projects = [...(data.projects ?? [])];
+  const reminders = data.reminders ?? [];
+  const service = [...(data.service ?? [])];
+  const costs = data.costs ?? EMPTY_COSTS;
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -93,9 +132,20 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       return json(created, 201);
     }
     if (url === '/api/projects' && method === 'GET') return json(projects);
-    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare)/.exec(url);
+    if (url === '/api/reminders') return json(reminders);
+    if (url.startsWith('/api/service?')) return json(service);
+    if (url === '/api/costs') return json(costs);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs)/.exec(url);
+    if (sub && method === 'POST' && sub[2] === 'service') {
+      const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
+      service.push(created);
+      return json(created, 201);
+    }
     if (sub && method === 'GET') {
       const [, vehicleId, kind] = sub;
+      if (kind === 'reminders') return json(reminders.filter((r) => r.vehicleId === vehicleId));
+      if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
+      if (kind === 'costs') return json(costs);
       if (kind === 'projects') return json(projects.filter((p) => p.vehicleId === vehicleId));
       if (kind === 'versions') return json(versions.filter((v) => v.vehicleId === vehicleId));
       if (kind === 'changes') return json(changes.filter((c) => c.vehicleId === vehicleId));

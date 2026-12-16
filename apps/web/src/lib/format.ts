@@ -20,3 +20,13 @@ export function formatBytes(bytes: number): string {
 
 export const vehicleTitle = (v: { make: string; model: string; variant: string | null }) =>
   [v.make, v.model, v.variant].filter(Boolean).join(' ');
+
+/**
+ * Parses a non-negative whole number, allowing German thousands separators ("98.420").
+ * Returns null for blank input and undefined when the input is not a whole number.
+ */
+export function parseInteger(input: string): number | null | undefined {
+  const raw = input.trim().replace(/\./g, '').replace(/\s/g, '');
+  if (raw === '') return null;
+  return /^\d+$/.test(raw) ? Number(raw) : undefined;
+}
