@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { StoredFile, Vehicle } from '../lib/types';
+import type { Change, Comparison, ProjectDetail, StoredFile, Vehicle, VersionSummary } from '../lib/types';
 
 export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
   return {
@@ -27,9 +27,54 @@ export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
   };
 }
 
-/** In-memory fake of the vehicle API, installed as global fetch. */
-export function installMockApi(initial: Vehicle[] = [], files: StoredFile[] = []) {
+export function makeProject(patch: Partial<ProjectDetail> = {}): ProjectDetail {
+  return {
+    id: 'p1',
+    vehicleId: 'v1',
+    title: 'Stage 1',
+    description: null,
+    status: 'active',
+    budgetCents: 150_000,
+    completedAt: null,
+    createdAt: '2026-12-15T10:00:00.000Z',
+    updatedAt: '2026-12-15T10:00:00.000Z',
+    vehicleLabel: 'Volkswagen Golf VII GTI Performance',
+    partCount: 0,
+    totalCents: 0,
+    spentCents: 0,
+    parts: [],
+    ...patch,
+  };
+}
+
+export function makeVersion(patch: Partial<VersionSummary> = {}): VersionSummary {
+  return {
+    id: 'ver1',
+    vehicleId: 'v1',
+    number: 1,
+    label: 'Serie',
+    note: null,
+    projectId: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    partCount: 0,
+    partsValueCents: 0,
+    ...patch,
+  };
+}
+
+export interface MockData {
+  files?: StoredFile[];
+  projects?: ProjectDetail[];
+  versions?: VersionSummary[];
+  changes?: Change[];
+  comparison?: Comparison;
+}
+
+/** In-memory fake of the API, installed as global fetch. */
+export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const vehicles = [...initial];
+  const { files = [], versions = [], changes = [], comparison } = data;
+  const projects = [...(data.projects ?? [])];
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -47,6 +92,35 @@ export function installMockApi(initial: Vehicle[] = [], files: StoredFile[] = []
       vehicles.push(created);
       return json(created, 201);
     }
+    if (url === '/api/projects' && method === 'GET') return json(projects);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare)/.exec(url);
+    if (sub && method === 'GET') {
+      const [, vehicleId, kind] = sub;
+      if (kind === 'projects') return json(projects.filter((p) => p.vehicleId === vehicleId));
+      if (kind === 'versions') return json(versions.filter((v) => v.vehicleId === vehicleId));
+      if (kind === 'changes') return json(changes.filter((c) => c.vehicleId === vehicleId));
+      if (comparison) return json(comparison);
+    }
+    if (sub && method === 'POST' && sub[2] === 'projects') {
+      const created = makeProject({ ...body, id: `p${projects.length + 1}`, vehicleId: sub[1] });
+      projects.push(created);
+      return json(created, 201);
+    }
+    const projectMatch = /^\/api\/projects\/([^/]+)$/.exec(url);
+    if (projectMatch) {
+      const index = projects.findIndex((p) => p.id === projectMatch[1]);
+      const found = projects[index];
+      if (!found) return json({ error: 'Not Found', message: 'project not found' }, 404);
+      if (method === 'GET') return json(found);
+      if (method === 'PATCH') {
+        const completing = body.status === 'done' && found.status !== 'done';
+        const updated = { ...found, ...body };
+        projects[index] = updated;
+        return json({ ...updated, createdVersion: completing ? makeVersion({ id: 'ver2', number: 2, label: updated.title }) : null });
+      }
+    }
+    const partsMatch = /^\/api\/projects\/([^/]+)\/parts$/.exec(url);
+    if (partsMatch && method === 'POST') return json({ ...body, id: 'part-new', projectId: partsMatch[1] }, 201);
     const filesMatch = /^\/api\/vehicles\/([^/]+)\/files$/.exec(url);
     if (filesMatch && method === 'GET') return json(files.filter((f) => f.vehicleId === filesMatch[1]));
     const vehicleMatch = /^\/api\/vehicles\/([^/]+)$/.exec(url);

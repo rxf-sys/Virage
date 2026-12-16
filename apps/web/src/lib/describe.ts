@@ -1,0 +1,105 @@
+import { formatDate, formatNumber } from './format';
+import { formatEuro } from './money';
+import {
+  type Change,
+  PART_CATEGORY_LABELS,
+  PART_STATUS_LABELS,
+  type PartCategory,
+  type PartStatus,
+  PROJECT_STATUS_LABELS,
+  type ProjectStatus,
+} from './types';
+
+/** German labels for fields that appear in diffs and the change log. */
+export const FIELD_LABELS: Record<string, string> = {
+  make: 'Marke',
+  model: 'Modell',
+  variant: 'Variante',
+  vin: 'FIN',
+  hsn: 'HSN',
+  tsn: 'TSN',
+  firstRegistration: 'Erstzulassung',
+  engineCode: 'Motorkennbuchstaben',
+  gearbox: 'Getriebe',
+  colorName: 'Farbe',
+  colorCode: 'Farbcode',
+  powerKw: 'Leistung',
+  weightKg: 'Leergewicht',
+  licensePlate: 'Kennzeichen',
+  mileageKm: 'Kilometerstand',
+  notes: 'Notizen',
+  title: 'Titel',
+  description: 'Beschreibung',
+  status: 'Status',
+  budgetCents: 'Budget',
+  name: 'Name',
+  brand: 'Hersteller',
+  partNumber: 'Teilenummer',
+  category: 'Kategorie',
+  priceCents: 'Preis',
+  quantity: 'Menge',
+  needsApproval: 'Eintragung nötig',
+  installedAt: 'Verbaut am',
+  installedMileageKm: 'Verbaut bei km',
+};
+
+export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
+
+/** Formats a raw field value for display; `entity` disambiguates status values. */
+export function formatFieldValue(field: string, value: unknown, entity?: Change['entity']): string {
+  if (value === null || value === undefined || value === '') return '–';
+  switch (field) {
+    case 'powerKw':
+      return `${formatNumber(Number(value))} kW`;
+    case 'weightKg':
+      return `${formatNumber(Number(value))} kg`;
+    case 'mileageKm':
+    case 'installedMileageKm':
+      return `${formatNumber(Number(value))} km`;
+    case 'budgetCents':
+    case 'priceCents':
+      return formatEuro(Number(value));
+    case 'firstRegistration':
+    case 'installedAt':
+      return formatDate(String(value));
+    case 'needsApproval':
+      return value ? 'Ja' : 'Nein';
+    case 'category':
+      return PART_CATEGORY_LABELS[value as PartCategory] ?? String(value);
+    case 'status':
+      return entity === 'project'
+        ? (PROJECT_STATUS_LABELS[value as ProjectStatus] ?? String(value))
+        : (PART_STATUS_LABELS[value as PartStatus] ?? String(value));
+    default:
+      return String(value);
+  }
+}
+
+const ENTITY_LABELS: Record<Change['entity'], string> = {
+  vehicle: 'Fahrzeug',
+  project: 'Projekt',
+  part: 'Teil',
+  version: 'Version',
+};
+
+/** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */
+export function describeChange(change: Change): string {
+  const entity = ENTITY_LABELS[change.entity];
+  if (change.entity === 'version') return `Version gespeichert: ${change.label}`;
+  if (change.action === 'create') return `${entity} angelegt: ${change.label}`;
+  if (change.action === 'delete') return `${entity} gelöscht: ${change.label}`;
+  const statusChange = change.diff.status;
+  if (statusChange && Object.keys(change.diff).length === 1) {
+    return `${change.label}: ${formatFieldValue('status', statusChange[1], change.entity)}`;
+  }
+  return `${entity} geändert: ${change.label}`;
+}
+
+/** Field-level details of an update, e.g. ["Preis: 899,00 € → 849,00 €"]. Empty for create/delete. */
+export function changeDetails(change: Change): string[] {
+  if (change.action !== 'update') return [];
+  return Object.entries(change.diff).map(
+    ([field, [before, after]]) =>
+      `${fieldLabel(field)}: ${formatFieldValue(field, before, change.entity)} → ${formatFieldValue(field, after, change.entity)}`,
+  );
+}

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMockApi, makeVehicle } from '../test/mockApi';
+import { installMockApi, makeProject, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 
 function renderAt(path: string) {
@@ -79,5 +79,100 @@ describe('Vehicle form', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.body).toMatchObject({ make: 'Audi', model: 'A3', mileageKm: 121050, variant: null });
     expect(await screen.findByRole('heading', { level: 2, name: 'Stammdaten' })).toBeTruthy();
+  });
+});
+
+describe('Projects', () => {
+  it('groups projects by status with their totals', async () => {
+    installMockApi([makeVehicle()], {
+      projects: [
+        makeProject({ partCount: 2, totalCents: 94_900, spentCents: 89_900 }),
+        makeProject({ id: 'p2', title: 'Fahrwerk', status: 'planned' }),
+      ],
+    });
+    renderAt('/projects');
+    expect(await screen.findByRole('heading', { name: 'Stage 1' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: /In Arbeit/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: /Geplant/ })).toBeTruthy();
+    expect(screen.getByText(/2 Teile · 949,00/)).toBeTruthy();
+  });
+
+  it('creates a project for the preselected vehicle with a parsed budget', async () => {
+    const { calls } = installMockApi([makeVehicle(), makeVehicle({ id: 'v2', model: 'Polo' })]);
+    renderAt('/projects/new?vehicle=v2');
+    fireEvent.change(await screen.findByLabelText('Titel *'), { target: { value: 'Stage 1' } });
+    fireEvent.change(screen.getByLabelText('Budget'), { target: { value: '1.500,00' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Projekt anlegen' }));
+    });
+    const post = calls.find((c) => c.method === 'POST');
+    expect(post?.url).toBe('/api/vehicles/v2/projects');
+    expect(post?.body).toEqual({ title: 'Stage 1', description: null, budgetCents: 150_000 });
+  });
+
+  it('adds a part and announces the version created on completion', async () => {
+    const { calls } = installMockApi([makeVehicle()], { projects: [makeProject()] });
+    renderAt('/projects/p1');
+    fireEvent.change(await screen.findByLabelText('Name *'), { target: { value: 'Downpipe' } });
+    fireEvent.change(screen.getByLabelText('Stückpreis'), { target: { value: '899,90' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Teil hinzufügen' }));
+    });
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ name: 'Downpipe', priceCents: 89_990, quantity: 1 });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Abgeschlossen' }));
+    });
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'done' });
+    expect(await screen.findByText(/Version V2 „Stage 1“ gespeichert/)).toBeTruthy();
+  });
+});
+
+describe('Versions', () => {
+  it('lists versions and the change log on the vehicle page', async () => {
+    installMockApi([makeVehicle()], {
+      versions: [makeVersion({ id: 'ver2', number: 2, label: 'Stage 1' }), makeVersion()],
+      changes: [
+        {
+          id: 'c1',
+          vehicleId: 'v1',
+          entity: 'part',
+          entityId: 'x',
+          action: 'update',
+          label: 'Downpipe',
+          diff: { status: ['ordered', 'installed'] },
+          createdAt: '2026-12-16T09:30:00.000Z',
+        },
+      ],
+    });
+    renderAt('/vehicles/v1');
+    expect(await screen.findByText('Stage 1')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'V2 mit V1 vergleichen' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
+    expect(await screen.findByText('Downpipe: Verbaut')).toBeTruthy();
+  });
+
+  it('shows spec changes and parts in the comparison', async () => {
+    installMockApi([makeVehicle()], {
+      versions: [makeVersion()],
+      comparison: {
+        from: { id: 'ver1', number: 1, label: 'Serie', createdAt: '2026-12-01T10:00:00.000Z' },
+        to: { id: 'current', number: null, label: 'Aktueller Stand', createdAt: null },
+        diff: {
+          vehicle: { powerKw: [169, 221] },
+          partsAdded: [
+            { id: 'a', name: 'Downpipe', brand: 'Milltek', partNumber: null, category: 'exhaust', priceCents: 89_900, quantity: 1, projectId: 'p1' },
+          ],
+          partsRemoved: [],
+          partsChanged: [],
+          costDeltaCents: 89_900,
+        },
+      },
+    });
+    renderAt('/vehicles/v1/compare');
+    expect(await screen.findByText('+52 kW')).toBeTruthy();
+    expect(screen.getByText('169 kW')).toBeTruthy();
+    expect(screen.getByText('221 kW')).toBeTruthy();
+    expect(screen.getByText('Downpipe')).toBeTruthy();
+    expect(screen.getByText(/\+899,00/)).toBeTruthy();
   });
 });

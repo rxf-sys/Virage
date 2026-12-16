@@ -5,7 +5,9 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
 import { fileRoutes, MAX_UPLOAD_BYTES } from './routes/files.js';
+import { projectRoutes } from './routes/projects.js';
 import { vehicleRoutes } from './routes/vehicles.js';
+import { versionRoutes } from './routes/versions.js';
 
 export interface AppOptions {
   db: DatabaseHandle;
@@ -16,7 +18,7 @@ export interface AppOptions {
   logger?: boolean;
 }
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 
 export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
@@ -39,6 +41,8 @@ export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppO
 
   await app.register(vehicleRoutes, { orm: db.orm, uploadsDir });
   await app.register(fileRoutes, { orm: db.orm, uploadsDir });
+  await app.register(projectRoutes, { orm: db.orm });
+  await app.register(versionRoutes, { orm: db.orm });
 
   const indexFile = webDist ? path.join(webDist, 'index.html') : undefined;
   const serveWeb = webDist !== undefined && indexFile !== undefined && fs.existsSync(indexFile);

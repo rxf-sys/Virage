@@ -4,7 +4,13 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Orm } from '../db/client.js';
 import { files, vehicles, type VehicleRow } from '../db/schema.js';
+import { diffFields, recordChange, SPEC_FIELDS } from '../history.js';
 import { newId } from '../ids.js';
+
+const LOGGED_FIELDS = [...SPEC_FIELDS, 'notes'];
+
+export const vehicleLabel = (v: Pick<VehicleRow, 'make' | 'model' | 'variant'>) =>
+  [v.make, v.model, v.variant].filter(Boolean).join(' ');
 
 const nullableString = (maxLength: number, pattern?: string) => ({
   anyOf: [{ type: 'string', minLength: 1, maxLength, ...(pattern ? { pattern } : {}) }, { type: 'null' }],
@@ -84,11 +90,22 @@ export async function vehicleRoutes(app: FastifyInstance, { orm, uploadsDir }: V
       if (!input.make || !input.model) {
         return reply.code(400).send({ error: 'Bad Request', message: 'make and model must not be blank' });
       }
-      const row = orm
-        .insert(vehicles)
-        .values({ ...(input as typeof vehicles.$inferInsert), id: newId() })
-        .returning()
-        .get();
+      const row = orm.transaction((tx) => {
+        const created = tx
+          .insert(vehicles)
+          .values({ ...(input as typeof vehicles.$inferInsert), id: newId() })
+          .returning()
+          .get();
+        recordChange(tx, {
+          vehicleId: created.id,
+          entity: 'vehicle',
+          entityId: created.id,
+          action: 'create',
+          label: vehicleLabel(created),
+          diff: diffFields(null, created, LOGGED_FIELDS),
+        });
+        return created;
+      });
       return reply.code(201).send(toVehicleDto(row));
     },
   );
@@ -111,12 +128,25 @@ export async function vehicleRoutes(app: FastifyInstance, { orm, uploadsDir }: V
       if (input.make === null || input.model === null) {
         return reply.code(400).send({ error: 'Bad Request', message: 'make and model must not be blank' });
       }
-      const row = orm
-        .update(vehicles)
-        .set({ ...(input as Partial<typeof vehicles.$inferInsert>), updatedAt: sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))` })
-        .where(eq(vehicles.id, request.params.id))
-        .returning()
-        .get();
+      const row = orm.transaction((tx) => {
+        const before = tx.select().from(vehicles).where(eq(vehicles.id, request.params.id)).get();
+        if (!before) return undefined;
+        const after = tx
+          .update(vehicles)
+          .set({ ...(input as Partial<typeof vehicles.$inferInsert>), updatedAt: sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))` })
+          .where(eq(vehicles.id, before.id))
+          .returning()
+          .get();
+        recordChange(tx, {
+          vehicleId: after.id,
+          entity: 'vehicle',
+          entityId: after.id,
+          action: 'update',
+          label: vehicleLabel(after),
+          diff: diffFields(before, after, LOGGED_FIELDS),
+        });
+        return after;
+      });
       if (!row) return reply.code(404).send({ error: 'Not Found', message: 'vehicle not found' });
       return toVehicleDto(row);
     },

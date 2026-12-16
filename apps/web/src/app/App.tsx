@@ -2,6 +2,9 @@ import { Route, Routes } from 'react-router';
 import { GaragePage } from '../pages/GaragePage';
 import { LivePage } from '../pages/LivePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { ComparePage } from '../pages/ComparePage';
+import { ProjectFormPage } from '../pages/ProjectFormPage';
+import { ProjectPage } from '../pages/ProjectPage';
 import { ProjectsPage } from '../pages/ProjectsPage';
 import { ServicePage } from '../pages/ServicePage';
 import { VehicleFormPage } from '../pages/VehicleFormPage';
@@ -16,7 +19,10 @@ export function App() {
         <Route path="vehicles/new" element={<VehicleFormPage />} />
         <Route path="vehicles/:id" element={<VehiclePage />} />
         <Route path="vehicles/:id/edit" element={<VehicleFormPage />} />
+        <Route path="vehicles/:id/compare" element={<ComparePage />} />
         <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/new" element={<ProjectFormPage />} />
+        <Route path="projects/:id" element={<ProjectPage />} />
         <Route path="live" element={<LivePage />} />
         <Route path="service" element={<ServicePage />} />
         <Route path="*" element={<NotFoundPage />} />
