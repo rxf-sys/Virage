@@ -1,25 +1,32 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { type Db, isDatabaseHealthy } from './db/client.js';
+import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
+import { fileRoutes, MAX_UPLOAD_BYTES } from './routes/files.js';
+import { vehicleRoutes } from './routes/vehicles.js';
 
 export interface AppOptions {
-  db: Db;
+  db: DatabaseHandle;
+  /** Directory where uploaded photos and documents are stored. */
+  uploadsDir: string;
   /** Directory of the built web app. Served when it contains index.html. */
   webDist?: string;
   logger?: boolean;
 }
 
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 
-export async function buildApp({ db, webDist, logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
+
+  await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
 
   app.get('/api/health', async (_request, reply) => {
     let dbOk = false;
     try {
-      dbOk = isDatabaseHealthy(db);
+      dbOk = isDatabaseHealthy(db.sqlite);
     } catch (error) {
       app.log.error({ err: error }, 'database health check failed');
     }
@@ -29,6 +36,9 @@ export async function buildApp({ db, webDist, logger = false }: AppOptions): Pro
       database: dbOk ? 'ok' : 'unavailable',
     });
   });
+
+  await app.register(vehicleRoutes, { orm: db.orm, uploadsDir });
+  await app.register(fileRoutes, { orm: db.orm, uploadsDir });
 
   const indexFile = webDist ? path.join(webDist, 'index.html') : undefined;
   const serveWeb = webDist !== undefined && indexFile !== undefined && fs.existsSync(indexFile);

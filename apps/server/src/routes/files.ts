@@ -1,0 +1,142 @@
+import { createReadStream, createWriteStream } from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { and, desc, eq } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import type { Orm } from '../db/client.js';
+import { files, type FileRow, vehicles } from '../db/schema.js';
+import { newId } from '../ids.js';
+
+export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+const ALLOWED_TYPES: Record<string, { kind: FileRow['kind']; ext: string }> = {
+  'image/jpeg': { kind: 'photo', ext: '.jpg' },
+  'image/png': { kind: 'photo', ext: '.png' },
+  'image/webp': { kind: 'photo', ext: '.webp' },
+  'image/heic': { kind: 'photo', ext: '.heic' },
+  'application/pdf': { kind: 'document', ext: '.pdf' },
+};
+
+export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'other'] as const;
+type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
+
+export function toFileDto(row: FileRow) {
+  return {
+    id: row.id,
+    vehicleId: row.vehicleId,
+    kind: row.kind,
+    category: row.category,
+    originalName: row.originalName,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    createdAt: row.createdAt,
+    url: `/api/files/${row.id}`,
+  };
+}
+
+interface FileRouteOptions {
+  orm: Orm;
+  uploadsDir: string;
+}
+
+export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: FileRouteOptions) {
+  const storagePath = (row: Pick<FileRow, 'vehicleId' | 'storageName'>) => path.join(uploadsDir, row.vehicleId, row.storageName);
+
+  app.get<{ Params: { id: string } }>('/api/vehicles/:id/files', async (request, reply) => {
+    const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, request.params.id)).get();
+    if (!vehicle) return reply.code(404).send({ error: 'Not Found', message: 'vehicle not found' });
+    const rows = orm.select().from(files).where(eq(files.vehicleId, vehicle.id)).orderBy(desc(files.createdAt)).all();
+    return rows.map(toFileDto);
+  });
+
+  app.post<{ Params: { id: string }; Querystring: { category?: DocumentCategory } }>(
+    '/api/vehicles/:id/files',
+    {
+      schema: {
+        querystring: {
+          type: 'object',
+          additionalProperties: false,
+          properties: { category: { type: 'string', enum: [...DOCUMENT_CATEGORIES] } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const vehicle = orm.select().from(vehicles).where(eq(vehicles.id, request.params.id)).get();
+      if (!vehicle) return reply.code(404).send({ error: 'Not Found', message: 'vehicle not found' });
+
+      const upload = await request.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
+      if (!upload) return reply.code(400).send({ error: 'Bad Request', message: 'no file in request' });
+
+      const type = ALLOWED_TYPES[upload.mimetype];
+      if (!type) {
+        upload.file.resume();
+        return reply.code(415).send({ error: 'Unsupported Media Type', message: `unsupported file type: ${upload.mimetype}` });
+      }
+
+      const id = newId();
+      const storageName = `${id}${type.ext}`;
+      const dir = path.join(uploadsDir, vehicle.id);
+      const target = path.join(dir, storageName);
+      await fs.mkdir(dir, { recursive: true });
+      try {
+        await pipeline(upload.file, createWriteStream(target));
+      } catch (error) {
+        await fs.rm(target, { force: true });
+        throw error;
+      }
+      if (upload.file.truncated) {
+        await fs.rm(target, { force: true });
+        return reply.code(413).send({ error: 'Payload Too Large', message: `files are limited to ${MAX_UPLOAD_BYTES} bytes` });
+      }
+
+      const { size } = await fs.stat(target);
+      const category = type.kind === 'document' ? (request.query.category ?? 'other') : null;
+      const row = orm
+        .insert(files)
+        .values({
+          id,
+          vehicleId: vehicle.id,
+          kind: type.kind,
+          category,
+          originalName: path.basename(upload.filename).slice(0, 200) || storageName,
+          mimeType: upload.mimetype,
+          sizeBytes: size,
+          storageName,
+        })
+        .returning()
+        .get();
+
+      // The first photo becomes the cover automatically.
+      if (type.kind === 'photo' && vehicle.coverFileId === null) {
+        orm.update(vehicles).set({ coverFileId: row.id }).where(eq(vehicles.id, vehicle.id)).run();
+      }
+      return reply.code(201).send(toFileDto(row));
+    },
+  );
+
+  app.get<{ Params: { id: string } }>('/api/files/:id', async (request, reply) => {
+    const row = orm.select().from(files).where(eq(files.id, request.params.id)).get();
+    if (!row) return reply.code(404).send({ error: 'Not Found', message: 'file not found' });
+    const filePath = storagePath(row);
+    try {
+      await fs.access(filePath);
+    } catch {
+      request.log.error({ fileId: row.id }, 'stored file missing on disk');
+      return reply.code(404).send({ error: 'Not Found', message: 'file content missing' });
+    }
+    return reply
+      .type(row.mimeType)
+      .header('content-length', row.sizeBytes)
+      .header('cache-control', 'private, max-age=31536000, immutable')
+      .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(row.originalName)}`)
+      .send(createReadStream(filePath));
+  });
+
+  app.delete<{ Params: { id: string } }>('/api/files/:id', async (request, reply) => {
+    const row = orm.delete(files).where(and(eq(files.id, request.params.id))).returning().get();
+    if (!row) return reply.code(404).send({ error: 'Not Found', message: 'file not found' });
+    await fs.rm(storagePath(row), { force: true });
+    return reply.code(204).send();
+  });
+}

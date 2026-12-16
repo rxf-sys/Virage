@@ -1,0 +1,46 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../app.js';
+import { DEFAULT_MIGRATIONS_DIR } from '../config.js';
+import { type DatabaseHandle, openDatabase } from '../db/client.js';
+
+export interface TestContext {
+  app: FastifyInstance;
+  db: DatabaseHandle;
+  dir: string;
+  uploadsDir: string;
+  close: () => Promise<void>;
+}
+
+export async function createTestContext(options: { webDist?: string } = {}): Promise<TestContext> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'virage-test-'));
+  const uploadsDir = path.join(dir, 'uploads');
+  const db = openDatabase(':memory:', DEFAULT_MIGRATIONS_DIR);
+  const app = await buildApp({ db, uploadsDir, webDist: options.webDist });
+  return {
+    app,
+    db,
+    dir,
+    uploadsDir,
+    close: async () => {
+      await app.close();
+      if (db.sqlite.open) db.sqlite.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+/** Builds a multipart/form-data body with a single file field. */
+export function multipartFile(filename: string, mimeType: string, content: Buffer) {
+  const boundary = '----virage-test-boundary';
+  const head = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  return {
+    payload: Buffer.concat([head, content, tail]),
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+  };
+}

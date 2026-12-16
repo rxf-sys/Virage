@@ -2,7 +2,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. This repository currently contains the project scaffold (web app, server, Docker, CI).
+> Status: early development. Vehicles with master data, photos and documents work; projects, versioning, maintenance and OBD follow.
 
 ## Structure
 
@@ -22,6 +22,23 @@ npm run check      # lint, typecheck, tests, build
 ```
 
 The Vite dev server proxies `/api` to the API server.
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Server and database status |
+| `GET`, `POST` | `/api/vehicles` | List or create vehicles |
+| `GET`, `PATCH`, `DELETE` | `/api/vehicles/:id` | Read, update or delete a vehicle (deleting removes its files) |
+| `PUT` | `/api/vehicles/:id/cover` | Set or clear the cover photo |
+| `GET`, `POST` | `/api/vehicles/:id/files` | List files or upload one (multipart, `?category=` for PDFs) |
+| `GET`, `DELETE` | `/api/files/:id` | Download or delete a file |
+
+Uploads accept JPEG, PNG, WebP, HEIC and PDF up to 25 MB. The first photo becomes the cover automatically.
+
+## Database
+
+SQLite via Drizzle ORM. Migrations live in `apps/server/drizzle` and are applied on startup. After changing `apps/server/src/db/schema.ts`, run `npm run db:generate --workspace @virage/server` and commit the generated SQL.
 
 ## Self-hosting with Docker
 

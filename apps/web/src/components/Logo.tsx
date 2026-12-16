@@ -30,7 +30,7 @@ export function LogoMark({ size = 32, animate = false, color = 'var(--c-sand)', 
       <motion.path
         d={STRAIGHT}
         fill="none"
-        stroke={color}
+        style={{ stroke: color }}
         strokeWidth={12}
         strokeLinecap="round"
         initial={draw ? { pathLength: 0 } : false}
@@ -40,7 +40,7 @@ export function LogoMark({ size = 32, animate = false, color = 'var(--c-sand)', 
       <motion.path
         d={CURVE}
         fill="none"
-        stroke={color}
+        style={{ stroke: color }}
         strokeWidth={12}
         strokeLinecap="round"
         initial={draw ? { pathLength: 0 } : false}
@@ -51,7 +51,7 @@ export function LogoMark({ size = 32, animate = false, color = 'var(--c-sand)', 
         cx={76}
         cy={80}
         r={7.5}
-        fill="var(--c-sage)"
+        fill="#778d7a"
         initial={draw ? { scale: 0 } : false}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 1.35 }}

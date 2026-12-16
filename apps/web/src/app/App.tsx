@@ -4,6 +4,8 @@ import { LivePage } from '../pages/LivePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { ProjectsPage } from '../pages/ProjectsPage';
 import { ServicePage } from '../pages/ServicePage';
+import { VehicleFormPage } from '../pages/VehicleFormPage';
+import { VehiclePage } from '../pages/VehiclePage';
 import { AppLayout } from './AppLayout';
 
 export function App() {
@@ -11,6 +13,9 @@ export function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<GaragePage />} />
+        <Route path="vehicles/new" element={<VehicleFormPage />} />
+        <Route path="vehicles/:id" element={<VehiclePage />} />
+        <Route path="vehicles/:id/edit" element={<VehicleFormPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="live" element={<LivePage />} />
         <Route path="service" element={<ServicePage />} />
