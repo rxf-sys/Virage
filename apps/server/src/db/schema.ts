@@ -28,6 +28,9 @@ export const vehicles = sqliteTable('vehicles', {
   coverFileId: text('cover_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
   /** Budget for the parts wish list, in euro cents. */
   wishlistBudgetCents: integer('wishlist_budget_cents'),
+  /** What the owner paid for the vehicle, in euro cents. */
+  purchasePriceCents: integer('purchase_price_cents'),
+  purchaseDate: text('purchase_date'),
   ...timestamps,
 });
 
@@ -121,7 +124,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish', 'value'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -318,6 +321,23 @@ export const wishItems = sqliteTable(
     ...timestamps,
   },
   (table) => [index('wish_items_vehicle_idx').on(table.vehicleId)],
+);
+
+/** The owner's estimate of what the vehicle is worth on a date (e.g. from listings or an appraisal). */
+export const valueEstimates = sqliteTable(
+  'value_estimates',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(),
+    valueCents: integer('value_cents').notNull(),
+    source: text('source'),
+    notes: text('notes'),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [index('value_estimates_vehicle_idx').on(table.vehicleId, table.date)],
 );
 
 export type VehicleRow = typeof vehicles.$inferSelect;

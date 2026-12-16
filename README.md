@@ -9,7 +9,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates OBD fault codes and a parts wish list work.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates OBD fault codes, a parts wish list and value tracking work.
 
 ## Structure
 
@@ -65,6 +65,9 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |
 | `PATCH`, `DELETE` | `/api/wishlist/:id` | Update or delete a wish |
 | `POST` | `/api/wishlist/:id/move` | Turn a wish into a planned part of a project of the same vehicle |
+| `GET` | `/api/vehicles/:id/value` | Invested sum (purchase, parts, service) and value estimates with the sum invested by each date |
+| `POST` | `/api/vehicles/:id/value-estimates` | Add a value estimate |
+| `DELETE` | `/api/value-estimates/:id` | Delete a value estimate |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
@@ -103,6 +106,10 @@ Documents (insurance, HU report, permits) can carry a *valid until* date. It use
 ### Fuel log
 
 Consumption uses the full-tank method: the fuel added after one full fill up to and including the next full fill was burned over the distance between them, so partial fills count towards the next full fill. Fills are ordered by odometer. Cost per kilometre leaves out the first fill, because that fuel was driven before the log started. Volumes are stored in millilitres.
+
+### Value tracking
+
+The invested sum is the purchase price plus ordered and installed parts (price × quantity) plus service costs. Fuel is left out as a running cost. Each value estimate the owner enters (for example from mobile.de or an appraisal) is compared with what had been invested by its date: parts count from their install date, else from when they were added.
 
 ## Database
 

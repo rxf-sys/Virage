@@ -358,6 +358,68 @@ describe('Wish list', () => {
   });
 });
 
+describe('Value tracking', () => {
+  it('compares the latest estimate with the invested sum and records a new one', async () => {
+    const { calls } = installMockApi([makeVehicle()], {
+      value: {
+        purchasePriceCents: 2_500_000,
+        purchaseDate: '2024-03-01',
+        invested: { purchaseCents: 2_500_000, partsCents: 189_000, serviceCents: 14_900, totalCents: 2_703_900 },
+        estimates: [
+          {
+            id: 'e1',
+            vehicleId: 'v1',
+            date: '2026-12-01',
+            valueCents: 2_200_000,
+            source: 'mobile.de',
+            notes: null,
+            investedCents: 2_703_900,
+            createdAt: '2026-12-01T10:00:00Z',
+          },
+        ],
+      },
+    });
+    renderAt('/vehicles/v1?tab=build');
+    expect(await screen.findByText('vom 01.12.2026')).toBeTruthy();
+    expect(screen.getAllByText(/−5\.039,00\s€/)).toHaveLength(2);
+    expect(screen.getByText(/Kaufpreis 25\.000,00\s€ am 01\.03\.2024/)).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Schätzwert eintragen' }));
+    });
+    fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2026-12-16' } });
+    fireEvent.change(screen.getByLabelText('Schätzwert', { selector: 'input' }), { target: { value: '21.500' } });
+    fireEvent.change(screen.getByLabelText('Quelle', { selector: 'input' }), { target: { value: 'DAT' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    });
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/vehicles/v1/value-estimates')?.body).toEqual({
+      date: '2026-12-16',
+      valueCents: 2_150_000,
+      source: 'DAT',
+      notes: null,
+    });
+  });
+
+  it('saves the purchase price on the vehicle', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1?tab=build');
+    const edit = await screen.findByRole('button', { name: 'Kaufpreis bearbeiten' });
+    await act(async () => {
+      fireEvent.click(edit);
+    });
+    fireEvent.change(screen.getByLabelText('Kaufpreis', { selector: 'input' }), { target: { value: '18.900' } });
+    fireEvent.change(screen.getByLabelText('Kaufdatum'), { target: { value: '2023-05-20' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    });
+    expect(calls.find((c) => c.method === 'PATCH' && c.url === '/api/vehicles/v1')?.body).toEqual({
+      purchasePriceCents: 1_890_000,
+      purchaseDate: '2023-05-20',
+    });
+  });
+});
+
 describe('Fuel log', () => {
   it('shows consumption stats and records a fill', async () => {
     const { calls } = installMockApi([makeVehicle()], {

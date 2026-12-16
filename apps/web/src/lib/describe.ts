@@ -120,6 +120,7 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   fuel: 'Tankfüllung',
   fault: 'Fehlerspeicher',
   wish: 'Wunsch',
+  value: 'Wertschätzung',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */

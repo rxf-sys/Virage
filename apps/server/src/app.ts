@@ -12,6 +12,7 @@ import { logRoutes } from './routes/logs.js';
 import { maintenanceRoutes } from './routes/maintenance.js';
 import { projectRoutes } from './routes/projects.js';
 import { vehicleRoutes } from './routes/vehicles.js';
+import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
 import { wishlistRoutes } from './routes/wishlist.js';
 
@@ -55,6 +56,7 @@ export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppO
   await app.register(fuelRoutes, { orm: db.orm });
   await app.register(faultRoutes, { orm: db.orm });
   await app.register(wishlistRoutes, { orm: db.orm });
+  await app.register(valueRoutes, { orm: db.orm });
 
   const indexFile = webDist ? path.join(webDist, 'index.html') : undefined;
   const serveWeb = webDist !== undefined && indexFile !== undefined && fs.existsSync(indexFile);
