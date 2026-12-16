@@ -2,7 +2,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, and VCDS log import with charts work; live OBD follows.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts and live OBD over Bluetooth work; the 3D view follows.
 
 ## Structure
 
@@ -51,6 +51,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
 | `GET`, `PATCH`, `DELETE` | `/api/logs/:id` | A log with all series, update title/notes/version, delete |
+| `POST` | `/api/vehicles/:id/logs/recorded` | Save a live recording (JSON); stored as VCDS-style CSV |
 | `GET` | `/api/logs/:id/file` | Download the original CSV |
 
 Uploads accept JPEG, PNG, WebP, HEIC and PDF up to 25 MB. The first photo becomes the cover automatically.
@@ -62,6 +63,10 @@ Every create, update and delete of a vehicle, project or part is written to an a
 ### Measuring logs
 
 VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification.
+
+### Live OBD
+
+The live page talks to ELM327-compatible Bluetooth LE adapters directly from the browser via Web Bluetooth (Chrome or Edge on desktop and Android; not Safari, Firefox or iOS). It reads standard OBD-II mode 01 values (rpm, speed, temperatures, manifold pressure, load, throttle, MAF, ignition timing, voltage), shows them as gauges and 60-second charts, and can record to a vehicle. Recordings are stored in the same CSV layout as VCDS logs, so they can be downloaded, re-imported and compared like any other log. A built-in simulator works without a car. Adapters locked to their vendor app (for example Carly) cannot be used.
 
 ### Maintenance
 

@@ -249,3 +249,45 @@ export function parseVcdsCsv(text: string): ParsedLog {
     sampleCount,
   };
 }
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export interface RecordedChannel {
+  name: string;
+  unit: string | null;
+}
+
+const csvCell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+
+/**
+ * Writes channels in the classic VCDS layout (one TIME STAMP column per channel), so a live recording can be
+ * stored, downloaded and re-imported like any VCDS log.
+ */
+export function toVcdsCsv(
+  recordedAt: string,
+  source: string,
+  channels: RecordedChannel[],
+  series: [number[], number[]][],
+): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})/.exec(recordedAt);
+  const lines: string[] = [];
+  if (match) {
+    const [, y, m, d, time] = match;
+    const weekday = WEEKDAYS[new Date(Date.UTC(Number(y), Number(m) - 1, Number(d))).getUTCDay()]!;
+    const month = MONTHS[Number(m) - 1]!;
+    lines.push([weekday, d, month.charAt(0).toUpperCase() + month.slice(1), y, time, csvCell(source)].join(','));
+  } else {
+    lines.push(csvCell(source));
+  }
+  lines.push(channels.flatMap((c) => ['TIME', csvCell(c.name)]).join(','));
+  lines.push(channels.flatMap((c) => ['STAMP', csvCell(c.unit ?? '')]).join(','));
+  const rows = Math.max(0, ...series.map(([t]) => t.length));
+  for (let r = 0; r < rows; r++) {
+    lines.push(
+      series
+        .flatMap(([t, v]) => (r < t.length ? [String(t[r]), String(v[r])] : ['', '']))
+        .join(','),
+    );
+  }
+  return `${lines.join('\r\n')}\r\n`;
+}

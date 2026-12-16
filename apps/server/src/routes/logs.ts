@@ -7,7 +7,7 @@ import type { Orm } from '../db/client.js';
 import { type LogRow, logs, vehicles, versions } from '../db/schema.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
-import { decodeLog, LogParseError, parseVcdsCsv } from '../vcds.js';
+import { decodeLog, LogParseError, type ParsedLog, parseVcdsCsv, type RecordedChannel, toVcdsCsv } from '../vcds.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const LOGGED_FIELDS = ['title', 'notes', 'versionId'];
@@ -52,6 +52,63 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
       .from(versions)
       .where(and(eq(versions.id, versionId), eq(versions.vehicleId, vehicleId)))
       .get() !== undefined;
+
+  /** Writes the CSV next to the vehicle's files and the parsed log to the database (and change log). */
+  async function storeLog(input: {
+    vehicleId: string;
+    versionId: string | null;
+    title: string;
+    format: LogRow['format'];
+    originalName: string;
+    buffer: Buffer;
+    parsed: ParsedLog;
+    source: string | null;
+  }): Promise<LogRow> {
+    const { vehicleId, parsed } = input;
+    const id = newId();
+    const storageName = `${id}.csv`;
+    const dir = path.join(uploadsDir, vehicleId, 'logs');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, storageName), input.buffer);
+    try {
+      return orm.transaction((tx) => {
+        const created = tx
+          .insert(logs)
+          .values({
+            id,
+            vehicleId,
+            versionId: input.versionId,
+            title: input.title,
+            format: input.format,
+            recordedAt: parsed.recordedAt,
+            source: input.source,
+            originalName: input.originalName,
+            storageName,
+            sizeBytes: input.buffer.length,
+            durationS: parsed.durationS,
+            sampleCount: parsed.sampleCount,
+            channels: parsed.channels,
+            series: parsed.series,
+            markers: parsed.markers,
+          })
+          .returning()
+          .get();
+        recordChange(tx, {
+          vehicleId,
+          entity: 'log',
+          entityId: created.id,
+          action: 'create',
+          label: created.title,
+          diff: diffFields(null, created, LOGGED_FIELDS),
+        });
+        return created;
+      });
+    } catch (error) {
+      // Do not leave an orphaned file behind when the row could not be written.
+      await fs.rm(path.join(dir, storageName), { force: true });
+      throw error;
+    }
+  }
 
   app.get<{ Params: { id: string } }>('/api/vehicles/:id/logs', async (request, reply) => {
     const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, request.params.id)).get();
@@ -101,52 +158,104 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
         throw error;
       }
 
-      const id = newId();
-      const storageName = `${id}.csv`;
-      const dir = path.join(uploadsDir, vehicleId, 'logs');
-      await fs.mkdir(dir, { recursive: true });
-      await fs.writeFile(path.join(dir, storageName), buffer);
-
       const title = request.query.title?.trim() || upload.filename.replace(/\.csv$/i, '');
+      const row = await storeLog({
+        vehicleId,
+        versionId: request.query.versionId ?? null,
+        title,
+        format: 'vcds',
+        originalName: upload.filename,
+        buffer,
+        parsed,
+        source: parsed.source,
+      });
+      return reply.code(201).send(toLogSummary(row));
+    },
+  );
+
+  app.post<{
+    Params: { id: string };
+    Body: {
+      title: string;
+      versionId?: string | null;
+      recordedAt: string;
+      source: string;
+      channels: RecordedChannel[];
+      series: [number[], number[]][];
+    };
+  }>(
+    '/api/vehicles/:id/logs/recorded',
+    {
+      bodyLimit: 25 * 1024 * 1024,
+      schema: {
+        body: {
+          type: 'object',
+          required: ['title', 'recordedAt', 'source', 'channels', 'series'],
+          additionalProperties: false,
+          properties: {
+            title: { type: 'string', minLength: 1, maxLength: 120 },
+            versionId: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
+            recordedAt: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}' },
+            source: { type: 'string', maxLength: 120 },
+            channels: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 64,
+              items: {
+                type: 'object',
+                required: ['name', 'unit'],
+                additionalProperties: false,
+                properties: {
+                  name: { type: 'string', minLength: 1, maxLength: 80 },
+                  unit: { anyOf: [{ type: 'string', maxLength: 20 }, { type: 'null' }] },
+                },
+              },
+            },
+            series: {
+              type: 'array',
+              maxItems: 64,
+              items: {
+                type: 'array',
+                minItems: 2,
+                maxItems: 2,
+                items: { type: 'array', maxItems: 200_000, items: { type: 'number' } },
+              },
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const vehicleId = request.params.id;
+      const { title, versionId, recordedAt, source, channels, series } = request.body;
+      const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, vehicleId)).get();
+      if (!vehicle) return notFound(reply, 'vehicle');
+      if (!title.trim()) return badRequest(reply, 'title must not be blank');
+      if (!versionBelongs(vehicleId, versionId)) return badRequest(reply, 'versionId is not a version of this vehicle');
+      if (series.length !== channels.length) return badRequest(reply, 'series must have one entry per channel');
+      if (series.some(([t, v]) => t.length !== v.length)) return badRequest(reply, 'times and values must have the same length');
+
+      const csv = toVcdsCsv(recordedAt, source, channels, series);
+      let parsed: ParsedLog;
       try {
-        const row = orm.transaction((tx) => {
-          const created = tx
-            .insert(logs)
-            .values({
-              id,
-              vehicleId,
-              versionId: request.query.versionId ?? null,
-              title,
-              format: 'vcds',
-              recordedAt: parsed.recordedAt,
-              source: parsed.source,
-              originalName: upload.filename,
-              storageName,
-              sizeBytes: buffer.length,
-              durationS: parsed.durationS,
-              sampleCount: parsed.sampleCount,
-              channels: parsed.channels,
-              series: parsed.series,
-              markers: parsed.markers,
-            })
-            .returning()
-            .get();
-          recordChange(tx, {
-            vehicleId,
-            entity: 'log',
-            entityId: created.id,
-            action: 'create',
-            label: created.title,
-            diff: diffFields(null, created, LOGGED_FIELDS),
-          });
-          return created;
-        });
-        return reply.code(201).send(toLogSummary(row));
+        parsed = parseVcdsCsv(csv);
       } catch (error) {
-        // Do not leave an orphaned file behind when the row could not be written.
-        await fs.rm(path.join(dir, storageName), { force: true });
+        if (error instanceof LogParseError) {
+          return reply.code(422).send({ error: 'Unprocessable Entity', message: error.message });
+        }
         throw error;
       }
+      const row = await storeLog({
+        vehicleId,
+        versionId: versionId ?? null,
+        title: title.trim(),
+        format: 'obd',
+        originalName: `${recordedAt.slice(0, 19).replace(/[T:]/g, '-')}-live.csv`,
+        buffer: Buffer.from(csv, 'utf8'),
+        parsed,
+        source: source || null,
+      });
+      return reply.code(201).send(toLogSummary(row));
     },
   );
 

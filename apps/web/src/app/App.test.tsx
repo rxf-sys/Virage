@@ -254,3 +254,33 @@ describe('Measuring logs', () => {
     expect(screen.getByText('1.800')).toBeTruthy();
   });
 });
+
+describe('Live data', () => {
+  it('runs the simulator, shows live values and saves a recording to the vehicle', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/live');
+    expect(screen.getByRole('button', { name: 'Adapter verbinden' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText(/nicht auf dem iPhone/)).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Simulator starten' }));
+    });
+    const rpm = await screen.findByRole('group', { name: 'Drehzahl' }, { timeout: 3000 });
+    await vi.waitFor(() => expect(rpm.textContent).toMatch(/\d{3}/), { timeout: 3000 });
+    expect(screen.getByRole('button', { name: 'Öltemperatur' }).getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Aufnahme starten' }));
+    await vi.waitFor(() => expect(screen.getByText(/Aufnahme läuft · .* · [1-9]\d* Werte/)).toBeTruthy(), { timeout: 3000 });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Stoppen und speichern' }));
+    });
+    const post = calls.find((c) => c.url === '/api/vehicles/v1/logs/recorded');
+    expect(post?.body).toMatchObject({ versionId: null, source: 'Virage Live · ELM327 v1.5 (Simulator)' });
+    const body = post?.body as { channels: { name: string }[]; series: [number[], number[]][] };
+    expect(body.channels.map((c) => c.name)).toContain('Drehzahl');
+    expect(body.series[0]![0].length).toBe(body.series[0]![1].length);
+
+    // Saving opens the new log; leaving the page stops the simulator.
+    expect(await screen.findByRole('heading', { level: 1, name: /^Live / })).toBeTruthy();
+  });
+});
