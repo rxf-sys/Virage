@@ -2,7 +2,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs work; VCDS import and live OBD follow.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, and VCDS log import with charts work; live OBD follows.
 
 ## Structure
 
@@ -49,12 +49,19 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
 | `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
 | `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
+| `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
+| `GET`, `PATCH`, `DELETE` | `/api/logs/:id` | A log with all series, update title/notes/version, delete |
+| `GET` | `/api/logs/:id/file` | Download the original CSV |
 
 Uploads accept JPEG, PNG, WebP, HEIC and PDF up to 25 MB. The first photo becomes the cover automatically.
 
 ### Versioning
 
 Every create, update and delete of a vehicle, project or part is written to an append-only change log with the changed fields (before and after). A *version* is a frozen snapshot of the vehicle's spec and its installed parts. Versions are saved manually or automatically when a project is marked as done; any two versions (or a version and the current state) can be compared. Money is stored as integer euro cents.
+
+### Measuring logs
+
+VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification.
 
 ### Maintenance
 

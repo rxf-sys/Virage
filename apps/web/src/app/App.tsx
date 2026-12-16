@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { GaragePage } from '../pages/GaragePage';
 import { LivePage } from '../pages/LivePage';
+import { LogPage } from '../pages/LogPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { ComparePage } from '../pages/ComparePage';
 import { ProjectFormPage } from '../pages/ProjectFormPage';
@@ -20,6 +21,7 @@ export function App() {
         <Route path="vehicles/:id" element={<VehiclePage />} />
         <Route path="vehicles/:id/edit" element={<VehicleFormPage />} />
         <Route path="vehicles/:id/compare" element={<ComparePage />} />
+        <Route path="logs/:id" element={<LogPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/new" element={<ProjectFormPage />} />
         <Route path="projects/:id" element={<ProjectPage />} />

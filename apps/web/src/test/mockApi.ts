@@ -3,6 +3,7 @@ import type {
   Change,
   Comparison,
   CostSummary,
+  LogDetail,
   ProjectDetail,
   Reminder,
   ServiceEntry,
@@ -93,9 +94,46 @@ export function makeReminder(patch: Partial<Reminder> = {}): Reminder {
   };
 }
 
+export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
+  return {
+    id: 'l1',
+    vehicleId: 'v1',
+    versionId: null,
+    title: 'Vollgas 3. Gang',
+    notes: null,
+    format: 'vcds',
+    recordedAt: '2026-12-14T10:05:33',
+    source: null,
+    originalName: 'LOG-01.CSV',
+    sizeBytes: 1200,
+    durationS: 1.5,
+    sampleCount: 4,
+    channels: [
+      { id: 'c0', name: 'Engine speed', unit: '/min', group: null, min: 850, max: 5200, avg: 3337.5, count: 4 },
+      { id: 'c1', name: 'Boost pressure actual', unit: 'hPa', group: null, min: 1013, max: 2400, avg: 1840.75, count: 4 },
+    ],
+    markers: [],
+    createdAt: '2026-12-15T10:00:00.000Z',
+    updatedAt: '2026-12-15T10:00:00.000Z',
+    fileUrl: '/api/logs/l1/file',
+    series: {
+      c0: [
+        [0, 0.5, 1, 1.5],
+        [850, 2500, 4800, 5200],
+      ],
+      c1: [
+        [0, 0.5, 1, 1.5],
+        [1013, 1600, 2350, 2400],
+      ],
+    },
+    ...patch,
+  };
+}
+
 const EMPTY_COSTS: CostSummary = { totalServiceCents: 0, totalPartsCents: 0, byYear: [], byServiceType: [] };
 
 export interface MockData {
+  logs?: LogDetail[];
   reminders?: Reminder[];
   service?: ServiceEntry[];
   costs?: CostSummary;
@@ -114,6 +152,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const reminders = data.reminders ?? [];
   const service = [...(data.service ?? [])];
   const costs = data.costs ?? EMPTY_COSTS;
+  const logs = data.logs ?? [];
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -135,7 +174,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (url === '/api/reminders') return json(reminders);
     if (url.startsWith('/api/service?')) return json(service);
     if (url === '/api/costs') return json(costs);
-    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs)/.exec(url);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|logs)/.exec(url);
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
       service.push(created);
@@ -146,6 +185,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (kind === 'reminders') return json(reminders.filter((r) => r.vehicleId === vehicleId));
       if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
       if (kind === 'costs') return json(costs);
+      if (kind === 'logs') return json(logs.filter((l) => l.vehicleId === vehicleId).map((l) => ({ ...l, series: undefined })));
       if (kind === 'projects') return json(projects.filter((p) => p.vehicleId === vehicleId));
       if (kind === 'versions') return json(versions.filter((v) => v.vehicleId === vehicleId));
       if (kind === 'changes') return json(changes.filter((c) => c.vehicleId === vehicleId));
@@ -155,6 +195,11 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       const created = makeProject({ ...body, id: `p${projects.length + 1}`, vehicleId: sub[1] });
       projects.push(created);
       return json(created, 201);
+    }
+    const logMatch = /^\/api\/logs\/([^/]+)$/.exec(url);
+    if (logMatch && method === 'GET') {
+      const found = logs.find((l) => l.id === logMatch[1]);
+      return found ? json(found) : json({ error: 'Not Found', message: 'log not found' }, 404);
     }
     const projectMatch = /^\/api\/projects\/([^/]+)$/.exec(url);
     if (projectMatch) {

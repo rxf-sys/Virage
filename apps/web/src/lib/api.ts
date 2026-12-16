@@ -3,6 +3,8 @@ import type {
   Comparison,
   CostSummary,
   DocumentCategory,
+  LogDetail,
+  LogSummary,
   Part,
   PartInput,
   ProjectDetail,
@@ -102,6 +104,20 @@ export const api = {
     request<Reminder>(`/api/vehicles/${encodeURIComponent(vehicleId)}/reminders`, json('POST', input)),
   deleteReminder: (id: string) => request<void>(`/api/reminders/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   costs: () => request<CostSummary>('/api/costs'),
+  listLogs: (vehicleId: string) => request<LogSummary[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs`),
+  uploadLog: (vehicleId: string, file: File, options: { title?: string; versionId?: string } = {}) => {
+    const body = new FormData();
+    body.append('file', file);
+    const query = new URLSearchParams();
+    if (options.title) query.set('title', options.title);
+    if (options.versionId) query.set('versionId', options.versionId);
+    const suffix = query.size > 0 ? `?${query.toString()}` : '';
+    return request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs${suffix}`, { method: 'POST', body });
+  },
+  getLog: (id: string) => request<LogDetail>(`/api/logs/${encodeURIComponent(id)}`),
+  updateLog: (id: string, input: { title?: string; notes?: string | null; versionId?: string | null }) =>
+    request<LogSummary>(`/api/logs/${encodeURIComponent(id)}`, json('PATCH', input)),
+  deleteLog: (id: string) => request<void>(`/api/logs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
 };
 
