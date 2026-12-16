@@ -12,6 +12,8 @@ const hex = (n: number, bytes = 1) =>
  */
 export class SimulatorTransport implements ObdTransport {
   private readonly start: number;
+  /** Fault memory of the simulated engine; cleared by mode 04. */
+  private faults = { stored: ['0171', '0301'], pending: ['0420'] };
 
   constructor(private readonly now: () => number = () => performance.now()) {
     this.start = now();
@@ -47,11 +49,21 @@ export class SimulatorTransport implements ObdTransport {
     await new Promise((resolve) => setTimeout(resolve, 15));
     if (cmd === 'ATZ') return '\r\rELM327 v1.5 (Simulator)\r\r>';
     if (cmd.startsWith('AT')) return 'OK\r\r>';
+    if (cmd === '03' || cmd === '07') {
+      const codes = cmd === '03' ? this.faults.stored : this.faults.pending;
+      return `4${cmd[1]}${hex(codes.length)}${codes.join('')}\r\r>`;
+    }
+    if (cmd === '04') {
+      this.faults = { stored: [], pending: [] };
+      return '44\r\r>';
+    }
     const s = this.state();
     const reply = (pid: string, data: string) => `41${pid}${data}\r\r>`;
     switch (cmd) {
       case '0100':
         return reply('00', 'BE3FB813');
+      case '0101':
+        return reply('01', `${hex((this.faults.stored.length > 0 ? 0x80 : 0) | this.faults.stored.length)}076500`);
       case '0120':
         return reply('20', 'A005B011');
       case '0140':

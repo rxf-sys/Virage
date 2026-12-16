@@ -286,6 +286,20 @@ describe('Document expiry', () => {
   });
 });
 
+describe('Fault history', () => {
+  it('shows read-outs and clears on the service tab', async () => {
+    installMockApi([makeVehicle()], {
+      faultScans: [
+        { id: 'fs2', vehicleId: 'v1', action: 'clear', milOn: false, stored: [], pending: [], source: null, createdAt: '2026-12-16T12:05:00.000Z' },
+        { id: 'fs1', vehicleId: 'v1', action: 'read', milOn: true, stored: ['P0299'], pending: [], source: null, createdAt: '2026-12-16T12:00:00.000Z' },
+      ],
+    });
+    renderAt('/vehicles/v1?tab=service');
+    expect(await screen.findByText('Ladedruck zu niedrig (Underboost)')).toBeTruthy();
+    expect(screen.getByText('Fehlerspeicher gelöscht')).toBeTruthy();
+  });
+});
+
 describe('Fuel log', () => {
   it('shows consumption stats and records a fill', async () => {
     const { calls } = installMockApi([makeVehicle()], {
@@ -386,6 +400,38 @@ describe('Measuring logs', () => {
 });
 
 describe('Live data', () => {
+  it('reads the fault memory with plain text, saves it and clears it after confirmation', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/live');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Simulator starten' }));
+    });
+    const read = await screen.findByRole('button', { name: 'Fehler auslesen' }, { timeout: 3000 });
+    await act(async () => {
+      fireEvent.click(read);
+    });
+    expect(await screen.findByText('Gemisch zu mager (Bank 1)', {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText('Fehlzündung Zylinder 1')).toBeTruthy();
+    expect(screen.getByText('Sporadisch')).toBeTruthy();
+    expect(screen.getByText(/Motorkontrollleuchte an · 3 Fehler/)).toBeTruthy();
+    await vi.waitFor(() => expect(calls.some((c) => c.url === '/api/vehicles/v1/fault-scans')).toBe(true));
+    expect(calls.find((c) => c.url === '/api/vehicles/v1/fault-scans')?.body).toEqual({
+      action: 'read',
+      milOn: true,
+      stored: ['P0171', 'P0301'],
+      pending: ['P0420'],
+      source: 'Virage Live · ELM327 v1.5 (Simulator)',
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fehler löschen' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }));
+    });
+    expect(await screen.findByText('Keine Fehler gespeichert.', {}, { timeout: 3000 })).toBeTruthy();
+    const posts = calls.filter((c) => c.url === '/api/vehicles/v1/fault-scans');
+    expect(posts.at(-1)?.body).toMatchObject({ action: 'clear', stored: [], pending: [] });
+  });
+
   it('runs the simulator, shows live values and saves a recording to the vehicle', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderAt('/live');

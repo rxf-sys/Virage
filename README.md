@@ -9,7 +9,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption and documents with expiry dates work.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates and OBD fault codes work.
 
 ## Structure
 
@@ -60,6 +60,8 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
 | `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
 | `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
+| `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
+| `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
@@ -80,6 +82,8 @@ VCDS has no API, so measuring values come in as the CSV files VCDS writes when l
 ### Live OBD
 
 The live page talks to ELM327-compatible Bluetooth LE adapters directly from the browser via Web Bluetooth (Chrome or Edge on desktop and Android; not Safari, Firefox or iOS). It reads standard OBD-II mode 01 values (rpm, speed, temperatures, manifold pressure, load, throttle, MAF, ignition timing, voltage), shows them as gauges and 60-second charts, and can record to a vehicle. Recordings are stored in the same CSV layout as VCDS logs, so they can be downloaded, re-imported and compared like any other log. A built-in simulator works without a car. Adapters locked to their vendor app (for example Carly) cannot be used.
+
+With an adapter connected, the live page also reads the engine control unit's fault memory (modes 01 PID 01, 03 and 07: check engine light, stored and pending codes) and can clear it (mode 04) after a confirmation. Codes come with a German description for common generic codes, the code group otherwise; manufacturer-specific codes (P1xxx, U1xxx …) need VCDS for details. Only the engine control unit is reached over standard OBD, other modules are not. Every read-out and clear is saved to the selected vehicle and listed on its service tab.
 
 ### 3D view
 

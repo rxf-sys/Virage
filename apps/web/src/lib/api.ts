@@ -5,6 +5,8 @@ import type {
   DocumentCategory,
   DocumentUpdate,
   ExpiringDocument,
+  FaultScan,
+  FaultScanInput,
   FuelEntry,
   FuelEntryInput,
   FuelLog,
@@ -107,6 +109,10 @@ export const api = {
   listVehicleService: (vehicleId: string) => request<ServiceEntry[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`),
   createService: (vehicleId: string, input: ServiceEntryInput) =>
     request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, json('POST', input)),
+  listFaultScans: (vehicleId: string) => request<FaultScan[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`),
+  saveFaultScan: (vehicleId: string, input: FaultScanInput) =>
+    request<FaultScan>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`, json('POST', input)),
+  deleteFaultScan: (id: string) => request<void>(`/api/fault-scans/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
   createFuel: (vehicleId: string, input: FuelEntryInput) =>
     request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),

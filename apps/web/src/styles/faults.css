@@ -1,0 +1,61 @@
+.fault-list,
+.fault-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fault {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--fill);
+}
+.fault__code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-weight: 600;
+  color: var(--label);
+}
+.fault__text {
+  flex: 1;
+  color: var(--label);
+}
+.fault__hint {
+  color: var(--label-2);
+}
+.fault__pending {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--orange) 13%, transparent);
+  color: color-mix(in srgb, var(--orange) 82%, var(--label));
+}
+.fault-summary {
+  margin: 0 0 10px;
+  color: var(--label-2);
+}
+.fault-history__entry {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 0.5px solid var(--hairline);
+}
+.fault-history__entry:last-child {
+  border-bottom: 0;
+}
+.fault-history__date {
+  font-size: 13px;
+  color: var(--label-2);
+  padding-top: 10px;
+}
+.fault-history__cleared {
+  padding-top: 10px;
+  color: var(--label-2);
+}
