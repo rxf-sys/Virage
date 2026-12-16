@@ -4,12 +4,13 @@ interface FilePickerProps {
   label: string;
   accept: string;
   multiple?: boolean;
+  small?: boolean;
   disabled?: boolean;
   onFiles: (files: File[]) => void;
 }
 
 /** A button-styled file input. Keyboard accessible through the native input. */
-export function FilePicker({ label, accept, multiple, disabled, onFiles }: FilePickerProps) {
+export function FilePicker({ label, accept, multiple, small, disabled, onFiles }: FilePickerProps) {
   const id = useId();
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -19,7 +20,7 @@ export function FilePicker({ label, accept, multiple, disabled, onFiles }: FileP
   return (
     <span className="file-picker">
       <input id={id} type="file" accept={accept} multiple={multiple} disabled={disabled} onChange={handleChange} className="file-picker__input" />
-      <label htmlFor={id} className={`btn${disabled ? ' btn--disabled' : ''}`}>
+      <label htmlFor={id} className={`btn${small ? ' btn--small' : ''}${disabled ? ' btn--disabled' : ''}`}>
         {label}
       </label>
     </span>

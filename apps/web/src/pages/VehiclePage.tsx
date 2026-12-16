@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { FilePicker } from '../components/FilePicker';
 import { PageHeader } from '../components/PageHeader';
-import { VehicleSilhouette } from '../components/VehicleSilhouette';
+import { VehicleImage } from '../components/VehicleImage';
 import { Vehicle3D } from '../components/garage3d/Vehicle3D';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleLogs } from '../components/vehicle/VehicleLogs';
@@ -17,7 +17,7 @@ import { VehicleValue } from '../components/vehicle/VehicleValue';
 import { VehicleWishlist } from '../components/vehicle/VehicleWishlist';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
-import { api, fileUrl } from '../lib/api';
+import { api } from '../lib/api';
 import { vehicleFacts } from '../lib/facts';
 import { vehicleTitle } from '../lib/format';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from '../lib/types';
@@ -163,8 +163,22 @@ export function VehiclePage() {
         {tab === 'overview' && (
           <>
             <div className="vehicle-layout">
-              <section className="card vehicle-hero" aria-label="Titelbild">
-                {v.coverFileId ? <img src={fileUrl(v.coverFileId)} alt={`Titelbild ${vehicleTitle(v)}`} /> : <VehicleSilhouette />}
+              <section className="card vehicle-hero" aria-label="Fahrzeugbild">
+                <VehicleImage vehicle={v} alt={v.sideViewFileId ? `2D-Ansicht ${vehicleTitle(v)}` : `Titelbild ${vehicleTitle(v)}`} />
+                <div className="vehicle-hero__actions">
+                  <FilePicker
+                    label={v.sideViewFileId ? '2D-Ansicht ersetzen' : '2D-Ansicht hochladen'}
+                    accept="image/png,image/webp,image/jpeg"
+                    small
+                    disabled={busy}
+                    onFiles={([file]) => run(() => api.uploadSideView(v.id, file!))}
+                  />
+                  {v.sideViewFileId && (
+                    <button type="button" className="btn btn--small" disabled={busy} onClick={() => run(() => api.deleteFile(v.sideViewFileId!))}>
+                      2D-Ansicht entfernen
+                    </button>
+                  )}
+                </div>
               </section>
               <section className="card facts" aria-labelledby="facts-heading">
                 <h2 id="facts-heading">Stammdaten</h2>

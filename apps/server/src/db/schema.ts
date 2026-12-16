@@ -26,6 +26,8 @@ export const vehicles = sqliteTable('vehicles', {
   mileageKm: integer('mileage_km'),
   notes: text('notes'),
   coverFileId: text('cover_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
+  /** Owner-supplied 2D side view shown instead of the default silhouette. */
+  sideViewFileId: text('side_view_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
   /** Budget for the parts wish list, in euro cents. */
   wishlistBudgetCents: integer('wishlist_budget_cents'),
   /** What the owner paid for the vehicle, in euro cents. */
@@ -41,7 +43,7 @@ export const files = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['photo', 'document', 'model'] }).notNull(),
+    kind: text('kind', { enum: ['photo', 'document', 'model', 'sideview'] }).notNull(),
     category: text('category', { enum: ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] }),
     /** Documents only: last day of validity (insurance, HU report, permit). */
     expiresOn: text('expires_on'),

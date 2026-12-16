@@ -1,8 +1,7 @@
 import { Link } from 'react-router';
-import { fileUrl } from '../lib/api';
 import { formatDate, formatNumber, kwToPs, vehicleTitle } from '../lib/format';
 import type { Vehicle } from '../lib/types';
-import { VehicleSilhouette } from './VehicleSilhouette';
+import { VehicleImage } from './VehicleImage';
 
 export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   const subtitle = [
@@ -16,11 +15,7 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   return (
     <Link to={`/vehicles/${vehicle.id}`} className="card card--link vehicle-card">
       <div className="vehicle-card__media">
-        {vehicle.coverFileId ? (
-          <img src={fileUrl(vehicle.coverFileId)} alt="" loading="lazy" />
-        ) : (
-          <VehicleSilhouette />
-        )}
+        <VehicleImage vehicle={vehicle} alt="" lazy />
       </div>
       <div className="vehicle-card__body">
         <div>

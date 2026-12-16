@@ -53,6 +53,7 @@ describe('vehicles API', () => {
       engineCode: 'CHHA',
       licensePlate: 'XX-VG 123',
       coverFileId: null,
+      sideViewFileId: null,
     });
     expect(body.id).toEqual(expect.any(String));
   });

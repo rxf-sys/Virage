@@ -2,7 +2,7 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Orm } from '../db/client.js';
 import { files, type FileRow, vehicles } from '../db/schema.js';
@@ -80,14 +80,18 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
     return rows.map(toFileDto);
   });
 
-  app.post<{ Params: { id: string }; Querystring: { category?: DocumentCategory } }>(
+  app.post<{ Params: { id: string }; Querystring: { category?: DocumentCategory; kind?: 'sideview' } }>(
     '/api/vehicles/:id/files',
     {
       schema: {
         querystring: {
           type: 'object',
           additionalProperties: false,
-          properties: { category: { type: 'string', enum: [...DOCUMENT_CATEGORIES] } },
+          properties: {
+            category: { type: 'string', enum: [...DOCUMENT_CATEGORIES] },
+            /** Store an image as the vehicle's 2D side view instead of a photo. */
+            kind: { type: 'string', enum: ['sideview'] },
+          },
         },
       },
     },
@@ -98,11 +102,17 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       const upload = await request.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
       if (!upload) return reply.code(400).send({ error: 'Bad Request', message: 'no file in request' });
 
-      const type = resolveType(upload.mimetype, upload.filename);
-      if (!type) {
+      const resolved = resolveType(upload.mimetype, upload.filename);
+      if (!resolved) {
         upload.file.resume();
         return reply.code(415).send({ error: 'Unsupported Media Type', message: `unsupported file type: ${upload.mimetype}` });
       }
+      const asSideView = request.query.kind === 'sideview';
+      if (asSideView && (resolved.kind !== 'photo' || upload.mimetype === 'image/heic')) {
+        upload.file.resume();
+        return reply.code(415).send({ error: 'Unsupported Media Type', message: 'a side view must be a JPEG, PNG or WebP image' });
+      }
+      const type = asSideView ? { ...resolved, kind: 'sideview' as const } : resolved;
 
       const id = newId();
       const storageName = `${id}${type.ext}`;
@@ -145,6 +155,16 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       // The first photo becomes the cover automatically.
       if (type.kind === 'photo' && vehicle.coverFileId === null) {
         orm.update(vehicles).set({ coverFileId: row.id }).where(eq(vehicles.id, vehicle.id)).run();
+      }
+      // A vehicle has one side view: the new upload replaces the previous one.
+      if (type.kind === 'sideview') {
+        orm.update(vehicles).set({ sideViewFileId: row.id }).where(eq(vehicles.id, vehicle.id)).run();
+        const previous = orm
+          .delete(files)
+          .where(and(eq(files.vehicleId, vehicle.id), eq(files.kind, 'sideview'), ne(files.id, row.id)))
+          .returning()
+          .all();
+        await Promise.all(previous.map((old) => fs.rm(storagePath(old), { force: true })));
       }
       return reply.code(201).send(toFileDto(row));
     },

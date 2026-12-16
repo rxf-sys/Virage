@@ -1,12 +1,15 @@
 .garage3d__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 22%, 360px);
   gap: 18px;
 }
 
 .garage3d__stage {
   position: relative;
   aspect-ratio: 16 / 10;
+  /* Keep the scene within the viewport on wide screens. */
+  max-height: min(72vh, 760px);
+  width: 100%;
   border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--stage);
