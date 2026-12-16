@@ -3,6 +3,9 @@ import type {
   Comparison,
   CostSummary,
   DocumentCategory,
+  FuelEntry,
+  FuelEntryInput,
+  FuelLog,
   Hotspot,
   HotspotInput,
   LogDetail,
@@ -100,6 +103,10 @@ export const api = {
   listVehicleService: (vehicleId: string) => request<ServiceEntry[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`),
   createService: (vehicleId: string, input: ServiceEntryInput) =>
     request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, json('POST', input)),
+  getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
+  createFuel: (vehicleId: string, input: FuelEntryInput) =>
+    request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),
+  deleteFuel: (id: string) => request<void>(`/api/fuel/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   deleteService: (id: string) => request<void>(`/api/service/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listReminders: () => request<Reminder[]>('/api/reminders'),
   listVehicleReminders: (vehicleId: string) => request<Reminder[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/reminders`),

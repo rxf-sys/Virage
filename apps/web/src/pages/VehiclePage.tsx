@@ -8,6 +8,7 @@ import { VehicleSilhouette } from '../components/VehicleSilhouette';
 import { Vehicle3D } from '../components/garage3d/Vehicle3D';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleLogs } from '../components/vehicle/VehicleLogs';
+import { VehicleFuel } from '../components/vehicle/VehicleFuel';
 import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
@@ -35,6 +36,7 @@ const TABS = [
   ['overview', 'Übersicht'],
   ['build', 'Umbau'],
   ['service', 'Wartung'],
+  ['fuel', 'Tanken'],
   ['logs', 'Messfahrten'],
   ['documents', 'Dokumente'],
 ] as const;
@@ -232,6 +234,15 @@ export function VehiclePage() {
           <VehicleMaintenance
             vehicleId={v.id}
             documents={documents}
+            onChanged={() => {
+              vehicle.reload();
+              setHistoryKey((k) => k + 1);
+            }}
+          />
+        )}
+        {tab === 'fuel' && (
+          <VehicleFuel
+            vehicleId={v.id}
             onChanged={() => {
               vehicle.reload();
               setHistoryKey((k) => k + 1);

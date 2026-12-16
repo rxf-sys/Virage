@@ -1,4 +1,5 @@
 import { formatDate, formatNumber } from './format';
+import { formatLitres } from './fuel';
 import { formatEuro } from './money';
 import {
   type Change,
@@ -46,6 +47,10 @@ export const FIELD_LABELS: Record<string, string> = {
   type: 'Art',
   date: 'Datum',
   costCents: 'Kosten',
+  volumeMl: 'Menge',
+  totalCents: 'Betrag',
+  fullTank: 'Vollgetankt',
+  station: 'Tankstelle',
   workshop: 'Werkstatt',
   fileId: 'Dokument',
   intervalMonths: 'Intervall (Monate)',
@@ -76,6 +81,7 @@ export function formatFieldValue(field: string, value: unknown, entity?: Change[
     case 'budgetCents':
     case 'priceCents':
     case 'costCents':
+    case 'totalCents':
       return formatEuro(Number(value));
     case 'firstRegistration':
     case 'installedAt':
@@ -83,7 +89,10 @@ export function formatFieldValue(field: string, value: unknown, entity?: Change[
     case 'lastDoneDate':
     case 'dueDate':
       return formatDate(String(value));
+    case 'volumeMl':
+      return formatLitres(Number(value));
     case 'needsApproval':
+    case 'fullTank':
       return value ? 'Ja' : 'Nein';
     case 'intervalMonths':
       return `${value} Monate`;
@@ -108,6 +117,7 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   service: 'Wartung',
   reminder: 'Erinnerung',
   log: 'Messfahrt',
+  fuel: 'Tankfüllung',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */

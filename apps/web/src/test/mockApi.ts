@@ -3,6 +3,7 @@ import type {
   Change,
   Comparison,
   CostSummary,
+  FuelLog,
   Hotspot,
   LogDetail,
   Part,
@@ -182,6 +183,7 @@ export interface MockData {
   comparison?: Comparison;
   hotspots?: Hotspot[];
   parts?: Part[];
+  fuel?: FuelLog;
 }
 
 /** In-memory fake of the API, installed as global fetch. */
@@ -195,6 +197,19 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const logs = [...(data.logs ?? [])];
   const hotspots = [...(data.hotspots ?? [])];
   const vehicleParts = data.parts ?? [];
+  const fuel: FuelLog = data.fuel ?? {
+    entries: [],
+    stats: {
+      entryCount: 0,
+      totalVolumeMl: 0,
+      totalCents: 0,
+      distanceKm: 0,
+      avgLitresPer100Km: null,
+      centsPerKm: null,
+      avgCentsPerLitre: null,
+      intervals: [],
+    },
+  };
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -248,10 +263,15 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     }
     const vehiclePartsMatch = /^\/api\/vehicles\/([^/]+)\/parts$/.exec(url);
     if (vehiclePartsMatch && method === 'GET') return json(vehicleParts.filter((p) => p.vehicleId === vehiclePartsMatch[1]));
-    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|logs)/.exec(url);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|logs|fuel)/.exec(url);
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
       service.push(created);
+      return json(created, 201);
+    }
+    if (sub && method === 'POST' && sub[2] === 'fuel') {
+      const created = { ...body, id: `f${fuel.entries.length + 1}`, vehicleId: sub[1] };
+      fuel.entries.unshift(created);
       return json(created, 201);
     }
     if (sub && method === 'POST' && url.endsWith('/logs/recorded')) {
@@ -264,6 +284,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (kind === 'reminders') return json(reminders.filter((r) => r.vehicleId === vehicleId));
       if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
       if (kind === 'costs') return json(costs);
+      if (kind === 'fuel') return json(fuel);
       if (kind === 'logs') return json(logs.filter((l) => l.vehicleId === vehicleId).map((l) => ({ ...l, series: undefined })));
       if (kind === 'projects') return json(projects.filter((p) => p.vehicleId === vehicleId));
       if (kind === 'versions') return json(versions.filter((v) => v.vehicleId === vehicleId));

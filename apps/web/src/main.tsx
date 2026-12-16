@@ -9,6 +9,7 @@ import './styles/projects.css';
 import './styles/maintenance.css';
 import './styles/logs.css';
 import './styles/garage3d.css';
+import './styles/fuel.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');
