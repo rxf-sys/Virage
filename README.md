@@ -128,7 +128,7 @@ The mark (*Apex*) is a straight approach and a curved racing line meeting in a V
 | Steel | `#415A77` | Mark on light, surfaces |
 | Cream | `#F4F1DE` | Text on dark |
 
-The app interface follows macOS conventions: system font stack (SF Pro, Inter, Segoe UI), a floating glass sidebar, segmented controls and semantic colour tokens (`apps/web/src/styles/tokens.css`) with light and dark appearance. The appearance follows the system by default and can be switched in the sidebar.
+The app interface follows macOS conventions: system font stack (SF Pro, Inter, Segoe UI), a floating glass sidebar, segmented controls and semantic colour tokens (`apps/web/src/styles/tokens.css`) with light and dark appearance. The palette carries into the interface: sage is the accent, sand and steel are the chart colours, light mode uses warm neutrals and dark mode is tinted navy with cream text. The appearance follows the system by default and can be switched in the sidebar.
 
 ## Roadmap
 
