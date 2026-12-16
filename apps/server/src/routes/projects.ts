@@ -114,6 +114,12 @@ export async function projectRoutes(app: FastifyInstance, { orm }: { orm: Orm })
     return rows.map((p) => summary(orm, p));
   });
 
+  app.get<{ Params: { id: string } }>('/api/vehicles/:id/parts', async (request, reply) => {
+    const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, request.params.id)).get();
+    if (!vehicle) return notFound(reply, 'vehicle');
+    return orm.select().from(parts).where(eq(parts.vehicleId, vehicle.id)).orderBy(asc(parts.name)).all();
+  });
+
   app.post<{ Params: { id: string }; Body: ProjectInput }>(
     '/api/vehicles/:id/projects',
     {

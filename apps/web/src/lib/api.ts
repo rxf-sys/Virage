@@ -3,6 +3,8 @@ import type {
   Comparison,
   CostSummary,
   DocumentCategory,
+  Hotspot,
+  HotspotInput,
   LogDetail,
   LogSummary,
   Part,
@@ -70,6 +72,7 @@ export const api = {
   deleteFile: (id: string) => request<void>(`/api/files/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   listProjects: () => request<ProjectSummary[]>('/api/projects'),
+  listVehicleParts: (vehicleId: string) => request<Part[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/parts`),
   listVehicleProjects: (vehicleId: string) =>
     request<ProjectSummary[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/projects`),
   createProject: (vehicleId: string, input: ProjectInput & { title: string }) =>
@@ -129,6 +132,12 @@ export const api = {
   updateLog: (id: string, input: { title?: string; notes?: string | null; versionId?: string | null }) =>
     request<LogSummary>(`/api/logs/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteLog: (id: string) => request<void>(`/api/logs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  listHotspots: (vehicleId: string) => request<Hotspot[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/hotspots`),
+  createHotspot: (vehicleId: string, input: HotspotInput) =>
+    request<Hotspot>(`/api/vehicles/${encodeURIComponent(vehicleId)}/hotspots`, json('POST', input)),
+  updateHotspot: (id: string, input: HotspotInput) => request<Hotspot>(`/api/hotspots/${encodeURIComponent(id)}`, json('PATCH', input)),
+  deleteHotspot: (id: string) => request<void>(`/api/hotspots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
 };
 

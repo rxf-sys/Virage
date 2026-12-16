@@ -5,6 +5,7 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { FilePicker } from '../components/FilePicker';
 import { PageHeader } from '../components/PageHeader';
 import { VehicleSilhouette } from '../components/VehicleSilhouette';
+import { Vehicle3D } from '../components/garage3d/Vehicle3D';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleLogs } from '../components/vehicle/VehicleLogs';
 import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
@@ -85,6 +86,7 @@ export function VehiclePage() {
   const v = vehicle.data;
   const photos = files.data?.filter((f) => f.kind === 'photo') ?? [];
   const documents = files.data?.filter((f) => f.kind === 'document') ?? [];
+  const models = files.data?.filter((f) => f.kind === 'model') ?? [];
 
   return (
     <div className="page">
@@ -147,6 +149,7 @@ export function VehiclePage() {
         </section>
       </div>
 
+      <Vehicle3D vehicleId={v.id} models={models} onModelsChanged={files.reload} />
       <VehicleProjects vehicleId={v.id} />
       <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
       <VehicleLogs vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />

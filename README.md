@@ -38,6 +38,9 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `PATCH`, `DELETE` | `/api/projects/:id` | Read (with parts), update or delete a project |
 | `POST` | `/api/projects/:id/parts` | Add a part |
 | `PATCH`, `DELETE` | `/api/parts/:id` | Update or delete a part |
+| `GET` | `/api/vehicles/:id/parts` | All parts of a vehicle across its projects |
+| `GET`, `POST` | `/api/vehicles/:id/hotspots` | List or create markers on the 3D model |
+| `PATCH`, `DELETE` | `/api/hotspots/:id` | Update or delete a marker |
 | `GET`, `POST` | `/api/vehicles/:id/versions` | List versions or save the current state |
 | `GET` | `/api/versions/:id` | A version with its full snapshot |
 | `GET` | `/api/vehicles/:id/compare?from=&to=` | Diff two versions (`to` defaults to `current`) |
@@ -54,7 +57,7 @@ The Vite dev server proxies `/api` to the API server.
 | `POST` | `/api/vehicles/:id/logs/recorded` | Save a live recording (JSON); stored as VCDS-style CSV |
 | `GET` | `/api/logs/:id/file` | Download the original CSV |
 
-Uploads accept JPEG, PNG, WebP, HEIC and PDF up to 25 MB. The first photo becomes the cover automatically.
+Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB. The first photo becomes the cover automatically.
 
 ### Versioning
 
@@ -67,6 +70,10 @@ VCDS has no API, so measuring values come in as the CSV files VCDS writes when l
 ### Live OBD
 
 The live page talks to ELM327-compatible Bluetooth LE adapters directly from the browser via Web Bluetooth (Chrome or Edge on desktop and Android; not Safari, Firefox or iOS). It reads standard OBD-II mode 01 values (rpm, speed, temperatures, manifold pressure, load, throttle, MAF, ignition timing, voltage), shows them as gauges and 60-second charts, and can record to a vehicle. Recordings are stored in the same CSV layout as VCDS logs, so they can be downloaded, re-imported and compared like any other log. A built-in simulator works without a car. Adapters locked to their vendor app (for example Carly) cannot be used.
+
+### 3D view
+
+Each vehicle page shows a stylised default car in an orbitable 3D view (three.js with React Three Fiber, loaded on demand). A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. Draco-compressed models load their decoder from Google's CDN.
 
 ### Maintenance
 
