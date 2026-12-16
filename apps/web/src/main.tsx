@@ -10,6 +10,7 @@ import './styles/maintenance.css';
 import './styles/logs.css';
 import './styles/garage3d.css';
 import './styles/fuel.css';
+import './styles/performance.css';
 import './styles/faults.css';
 import './styles/wishlist.css';
 import './styles/value.css';

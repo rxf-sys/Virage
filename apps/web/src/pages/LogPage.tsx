@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { type ChartSeries, LogChart } from '../components/logs/LogChart';
+import { PerformancePanel } from '../components/logs/PerformancePanel';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
 import { formatSeconds, formatValue } from '../lib/chart';
@@ -218,6 +219,8 @@ export function LogPage() {
             );
           })}
       </section>
+
+      <PerformancePanel runs={l.performance} />
 
       <section className="card section" aria-labelledby="stats-heading">
         <h2 id="stats-heading">Werte</h2>

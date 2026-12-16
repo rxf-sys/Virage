@@ -1,14 +1,15 @@
 /*
- * Design tokens in the style of macOS (system grays, system colours, materials).
+ * Design tokens in the style of macOS (layout, materials, type) with the Virage palette:
+ * sage accent, sand and steel for charts, warm neutrals in light and navy in dark.
  * Light is the default. lib/theme.ts resolves the user's choice (auto, light, dark)
  * and sets data-theme="dark" on <html> when the dark appearance applies.
  */
 :root {
   color-scheme: light;
 
-  --bg-window: #e8e8ea;
+  --bg-window: #e9e8e3;
   --bg-content: #ffffff;
-  --bg-group: #f5f5f7;
+  --bg-group: #f6f5f1;
   --bg-elevated: #ffffff;
   --fill: rgb(0 0 0 / 5%);
   --fill-strong: rgb(0 0 0 / 9%);
@@ -19,17 +20,17 @@
   --label-3: #6e6e73;
   --label-on-accent: #ffffff;
 
-  --accent: #0071e3;
-  --accent-hover: #0062c4;
+  --accent: #4e6b55;
+  --accent-hover: #425c48;
   --green: #248a3d;
   --orange: #c25e00;
   --red: #d70015;
   --info: #5e5ce6;
   --gray: #8e8e93;
-  --icon-tint: #0071e3;
+  --icon-tint: #4e6b55;
 
   /* Liquid Glass: translucent material with a light edge, used sparingly for navigation and floating controls. */
-  --glass: rgb(246 246 248 / 72%);
+  --glass: rgb(247 246 241 / 72%);
   --glass-strong: rgb(255 255 255 / 78%);
   --glass-edge: rgb(0 0 0 / 8%);
   --glass-highlight: rgb(255 255 255 / 90%);
@@ -39,11 +40,11 @@
   --shadow-card: 0 0 0 0.5px rgb(0 0 0 / 6%), 0 6px 20px -12px rgb(0 0 0 / 25%);
   --overlay: rgb(255 255 255 / 70%);
 
-  --stage: radial-gradient(120% 120% at 30% 0%, #ffffff, #e5e5ea 75%);
+  --stage: radial-gradient(120% 120% at 30% 0%, #ffffff, #e7e5dd 75%);
 
   /* Chart series, validated for colour-vision deficiency and 3:1 contrast on --bg-group. */
-  --chart-1: #b86e00;
-  --chart-2: #2f74d0;
+  --chart-1: #a8721f;
+  --chart-2: #2f5f96;
 
   --radius-s: 8px;
   --radius-m: 12px;
@@ -57,39 +58,39 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg-window: #161616;
-  --bg-content: #1e1e1e;
-  --bg-group: #2a2a2c;
-  --bg-elevated: #323234;
+  --bg-window: #0b1622;
+  --bg-content: #101d2b;
+  --bg-group: #182636;
+  --bg-elevated: #213245;
   --fill: rgb(255 255 255 / 7%);
   --fill-strong: rgb(255 255 255 / 12%);
   --hairline: rgb(255 255 255 / 9%);
 
-  --label: #f5f5f7;
-  --label-2: #a1a1a6;
-  --label-3: #8e8e93;
-  --label-on-accent: #ffffff;
+  --label: #f4f1de;
+  --label-2: #a9b2bd;
+  --label-3: #8d97a3;
+  --label-on-accent: #0d1b2a;
 
-  --accent: #0a84ff;
-  --accent-hover: #409cff;
+  --accent: #8fae95;
+  --accent-hover: #a3bfa8;
   --green: #30d158;
   --orange: #ff9f0a;
   --red: #ff453a;
   --info: #7d7aff;
   --gray: #8e8e93;
-  --icon-tint: #0a99ff;
+  --icon-tint: #9db8a2;
 
-  --glass: rgb(40 40 44 / 78%);
-  --glass-strong: rgb(60 60 64 / 72%);
+  --glass: rgb(22 36 52 / 78%);
+  --glass-strong: rgb(40 58 80 / 72%);
   --glass-edge: rgb(255 255 255 / 10%);
   --glass-highlight: rgb(255 255 255 / 8%);
   --shadow-glass: 0 8px 40px rgb(0 0 0 / 30%);
   --shadow-control: 0 1px 3px rgb(0 0 0 / 40%);
   --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 7%);
-  --overlay: rgb(30 30 30 / 72%);
+  --overlay: rgb(16 29 43 / 72%);
 
-  --stage: radial-gradient(120% 120% at 30% 0%, #3a3a3e, #1c1c1e 70%);
+  --stage: radial-gradient(120% 120% at 30% 0%, #2a3f57, #0d1b2a 70%);
 
-  --chart-1: #c88a2c;
-  --chart-2: #4f95e8;
+  --chart-1: #c28a3a;
+  --chart-2: #5f98e0;
 }
