@@ -117,7 +117,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -282,3 +282,26 @@ export type ServiceEntryRow = typeof serviceEntries.$inferSelect;
 export type ReminderRow = typeof reminders.$inferSelect;
 export type LogRow = typeof logs.$inferSelect;
 export type HotspotRow = typeof hotspots.$inferSelect;
+export type FuelEntryRow = typeof fuelEntries.$inferSelect;
+
+/** A refuelling: one entry of the fuel log. */
+export const fuelEntries = sqliteTable(
+  'fuel_entries',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(),
+    mileageKm: integer('mileage_km').notNull(),
+    /** Fuel in millilitres, to keep sums exact. */
+    volumeMl: integer('volume_ml').notNull(),
+    totalCents: integer('total_cents').notNull(),
+    /** Tank filled to the brim; consumption is measured between two full fills. */
+    fullTank: integer('full_tank', { mode: 'boolean' }).notNull().default(true),
+    station: text('station'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('fuel_vehicle_idx').on(table.vehicleId, table.mileageKm)],
+);

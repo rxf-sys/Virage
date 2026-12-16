@@ -240,6 +240,68 @@ describe('Maintenance', () => {
   });
 });
 
+describe('Fuel log', () => {
+  it('shows consumption stats and records a fill', async () => {
+    const { calls } = installMockApi([makeVehicle()], {
+      fuel: {
+        entries: [
+          {
+            id: 'f2',
+            vehicleId: 'v1',
+            date: '2026-11-20',
+            mileageKm: 10_800,
+            volumeMl: 52_000,
+            totalCents: 9_100,
+            fullTank: true,
+            station: 'Aral',
+            notes: null,
+            createdAt: '2026-11-20T10:00:00Z',
+            updatedAt: '2026-11-20T10:00:00Z',
+          },
+        ],
+        stats: {
+          entryCount: 2,
+          totalVolumeMl: 92_000,
+          totalCents: 16_100,
+          distanceKm: 800,
+          avgLitresPer100Km: 6.5,
+          centsPerKm: 11.38,
+          avgCentsPerLitre: 175,
+          intervals: [{ entryId: 'f2', distanceKm: 800, volumeMl: 52_000, litresPer100Km: 6.5 }],
+        },
+      },
+    });
+    renderAt('/vehicles/v1?tab=fuel');
+    expect(await screen.findByText('6,5 l/100 km')).toBeTruthy();
+    expect(screen.getByText('0,11 €/km')).toBeTruthy();
+    expect(screen.getByText(/6,5 l\/100 km auf 800 km/)).toBeTruthy();
+
+    const open = screen.getByRole('button', { name: 'Tankfüllung eintragen' });
+    await act(async () => {
+      fireEvent.click(open);
+    });
+    fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2026-12-10' } });
+    fireEvent.change(screen.getByLabelText('Kilometerstand'), { target: { value: '11.400' } });
+    fireEvent.change(screen.getByLabelText('Menge', { selector: 'input' }), { target: { value: '41,5' } });
+    fireEvent.change(screen.getByLabelText('Betrag', { selector: 'input' }), { target: { value: '72,20' } });
+    fireEvent.click(screen.getByLabelText('Vollgetankt'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    });
+    const post = calls.find((c) => c.method === 'POST');
+    expect(post?.url).toBe('/api/vehicles/v1/fuel');
+    expect(post?.body).toEqual({
+      date: '2026-12-10',
+      mileageKm: 11_400,
+      volumeMl: 41_500,
+      totalCents: 7_220,
+      fullTank: false,
+      station: null,
+      notes: null,
+    });
+  });
+});
+
 describe('Measuring logs', () => {
   it('lists logs on the vehicle page with their version', async () => {
     installMockApi([makeVehicle()], { logs: [makeLog({ versionId: 'ver1' })], versions: [makeVersion()] });

@@ -185,7 +185,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -336,4 +336,44 @@ export interface HotspotInput {
   x?: number;
   y?: number;
   z?: number;
+}
+
+export interface FuelEntry {
+  id: string;
+  vehicleId: string;
+  date: string;
+  mileageKm: number;
+  /** Fuel in millilitres. */
+  volumeMl: number;
+  totalCents: number;
+  fullTank: boolean;
+  station: string | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type FuelEntryInput = Omit<FuelEntry, 'id' | 'vehicleId' | 'createdAt' | 'updatedAt'>;
+
+export interface FuelInterval {
+  entryId: string;
+  distanceKm: number;
+  volumeMl: number;
+  litresPer100Km: number;
+}
+
+export interface FuelStats {
+  entryCount: number;
+  totalVolumeMl: number;
+  totalCents: number;
+  distanceKm: number;
+  avgLitresPer100Km: number | null;
+  centsPerKm: number | null;
+  avgCentsPerLitre: number | null;
+  intervals: FuelInterval[];
+}
+
+export interface FuelLog {
+  entries: FuelEntry[];
+  stats: FuelStats;
 }
