@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMockApi, makeLog, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
+import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 
 function renderAt(path: string) {
@@ -417,6 +417,61 @@ describe('Value tracking', () => {
       purchasePriceCents: 1_890_000,
       purchaseDate: '2023-05-20',
     });
+  });
+});
+
+describe('Export and backup', () => {
+  it('prints a dossier with installed parts, service history and the latest estimate', async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    installMockApi([makeVehicle({ licensePlate: 'B-GT 123', purchasePriceCents: 2_500_000, purchaseDate: '2024-03-01' })], {
+      parts: [
+        makePart({ id: 'pa1', vehicleId: 'v1', name: 'Downpipe', status: 'installed', priceCents: 89_900, installedAt: '2025-05-01' }),
+        makePart({ id: 'pa2', vehicleId: 'v1', name: 'Schalensitze', status: 'planned', priceCents: 150_000 }),
+      ],
+      service: [
+        {
+          id: 's1',
+          vehicleId: 'v1',
+          type: 'oil',
+          title: 'Ölwechsel 5W-30',
+          date: '2025-02-01',
+          mileageKm: 61_000,
+          costCents: 14_900,
+          workshop: 'Autohaus',
+          notes: null,
+          fileId: null,
+          createdAt: '',
+          updatedAt: '',
+        },
+      ],
+      versions: [makeVersion({ id: 'ver1', vehicleId: 'v1', number: 1, label: 'Serie' })],
+      value: {
+        purchasePriceCents: 2_500_000,
+        purchaseDate: '2024-03-01',
+        invested: { purchaseCents: 2_500_000, partsCents: 89_900, serviceCents: 14_900, totalCents: 2_604_800 },
+        estimates: [
+          { id: 'e1', vehicleId: 'v1', date: '2026-12-01', valueCents: 2_200_000, source: 'DAT', notes: null, investedCents: 0, createdAt: '' },
+        ],
+      },
+    });
+    renderAt('/vehicles/v1/dossier');
+    expect(await screen.findByRole('heading', { name: /Golf/ })).toBeTruthy();
+    expect(screen.getByText('Fahrzeugakte')).toBeTruthy();
+    expect(screen.getByText('Downpipe')).toBeTruthy();
+    expect(screen.queryByText('Schalensitze')).toBeNull();
+    expect(screen.getByText('Ölwechsel 5W-30')).toBeTruthy();
+    expect(screen.getByText(/22\.000,00\s€ \(01\.12\.2026, DAT\)/)).toBeTruthy();
+    expect(screen.getByText(/−4\.048,00\s€/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Drucken oder als PDF sichern' }));
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
+  it('links the backup download from the garage', async () => {
+    installMockApi([makeVehicle()]);
+    renderAt('/');
+    const link = await screen.findByRole('link', { name: 'Backup herunterladen' });
+    expect(link.getAttribute('href')).toBe('/api/backup');
   });
 });
 

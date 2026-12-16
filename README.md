@@ -9,7 +9,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates OBD fault codes, a parts wish list and value tracking work.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates OBD fault codes, a parts wish list, value tracking, a printable vehicle dossier and backups work.
 
 ## Structure
 
@@ -68,6 +68,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/vehicles/:id/value` | Invested sum (purchase, parts, service) and value estimates with the sum invested by each date |
 | `POST` | `/api/vehicles/:id/value-estimates` | Add a value estimate |
 | `DELETE` | `/api/value-estimates/:id` | Delete a value estimate |
+| `GET` | `/api/backup` | Full backup as ZIP: database copy and all uploads |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
@@ -122,6 +123,14 @@ docker compose up -d --build
 ```
 
 The app is then available on port 3000. The SQLite database and uploaded files live in `./data` (mounted to `/data` in the container), so back up that folder.
+
+### Backup and restore
+
+*Backup herunterladen* on the garage page (or `GET /api/backup`) downloads a ZIP with a consistent copy of the database (`virage.db`), every upload (`uploads/…`) and a `backup.json` with the date. The layout matches `DATA_DIR`, so to restore: stop the server, unpack the ZIP into an empty `DATA_DIR`, start the server. The archive is built in memory and limited to 4 GB.
+
+### Vehicle dossier
+
+*Fahrzeugakte* on a vehicle opens a print layout with master data, purchase and value, installed parts, versions, service history, consumption, documents and the last fault memory read-out. *Drucken oder als PDF sichern* opens the browser's print dialog, where it can be saved as PDF.
 
 | Variable | Default | Meaning |
 |---|---|---|
