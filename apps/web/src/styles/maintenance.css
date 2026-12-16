@@ -1,0 +1,222 @@
+/* Maintenance: reminders, service book and costs. */
+
+.status-pill--due-overdue {
+  background: rgb(217 154 126 / 18%);
+  color: var(--c-warn);
+}
+.status-pill--due-soon {
+  background: rgb(212 196 168 / 18%);
+  color: var(--c-sand);
+}
+.status-pill--due-ok,
+.status-pill--due-done {
+  background: rgb(119 141 122 / 18%);
+  color: var(--c-sage-light);
+}
+.status-pill--due-unknown {
+  background: var(--c-surface-3);
+  color: var(--c-muted);
+}
+
+.reminder-list,
+.service-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reminder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--c-surface-2);
+  border-left: 3px solid var(--c-steel);
+}
+.reminder--overdue {
+  border-left-color: var(--c-warn);
+}
+.reminder--overdue .status-pill {
+  animation: pulse-warn 2.4s ease-in-out infinite;
+}
+.reminder--soon {
+  border-left-color: var(--c-sand);
+}
+.reminder--ok,
+.reminder--done {
+  border-left-color: var(--c-sage);
+}
+.reminder__main,
+.service-entry__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.reminder__vehicle {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+.reminder__title,
+.service-entry__title {
+  font-weight: 600;
+}
+.reminder__meta,
+.service-entry__meta {
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.service-entry__meta a {
+  color: var(--c-sand);
+}
+
+.service-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--c-surface-2);
+}
+.service-entry__date {
+  flex: none;
+  width: 86px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-sand);
+  font-variant-numeric: tabular-nums;
+}
+.service-entry__notes {
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.service-entry__cost {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.collapsible {
+  overflow: hidden;
+}
+.inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 18px;
+  border-bottom: 1px solid var(--c-line);
+}
+.inline-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.inline-form__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.disclosure summary {
+  cursor: pointer;
+  color: var(--c-text-2);
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.service-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.costs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.costs__totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.costs__totals strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--c-sand);
+}
+.cost-years {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cost-year {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.cost-year__label {
+  color: var(--c-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cost-year__bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--c-surface-3);
+  overflow: hidden;
+}
+.cost-year__service {
+  background: var(--c-sage);
+}
+.cost-year__parts {
+  background: rgb(212 196 168 / 50%);
+}
+.cost-year__value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes pulse-warn {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(217 154 126 / 0%);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgb(217 154 126 / 18%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reminder--overdue .status-pill {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .service-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .reminder,
+  .service-entry {
+    flex-wrap: wrap;
+  }
+  .costs__totals {
+    grid-template-columns: 1fr;
+  }
+}

@@ -8,6 +8,8 @@ import {
   type PartStatus,
   PROJECT_STATUS_LABELS,
   type ProjectStatus,
+  SERVICE_TYPE_LABELS,
+  type ServiceType,
 } from './types';
 
 /** German labels for fields that appear in diffs and the change log. */
@@ -41,6 +43,17 @@ export const FIELD_LABELS: Record<string, string> = {
   needsApproval: 'Eintragung nötig',
   installedAt: 'Verbaut am',
   installedMileageKm: 'Verbaut bei km',
+  type: 'Art',
+  date: 'Datum',
+  costCents: 'Kosten',
+  workshop: 'Werkstatt',
+  fileId: 'Dokument',
+  intervalMonths: 'Intervall (Monate)',
+  intervalKm: 'Intervall (km)',
+  lastDoneDate: 'Zuletzt erledigt',
+  lastDoneKm: 'Zuletzt bei km',
+  dueDate: 'Fällig am',
+  dueKm: 'Fällig bei km',
 };
 
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
@@ -55,15 +68,26 @@ export function formatFieldValue(field: string, value: unknown, entity?: Change[
       return `${formatNumber(Number(value))} kg`;
     case 'mileageKm':
     case 'installedMileageKm':
+    case 'lastDoneKm':
+    case 'dueKm':
+    case 'intervalKm':
       return `${formatNumber(Number(value))} km`;
     case 'budgetCents':
     case 'priceCents':
+    case 'costCents':
       return formatEuro(Number(value));
     case 'firstRegistration':
     case 'installedAt':
+    case 'date':
+    case 'lastDoneDate':
+    case 'dueDate':
       return formatDate(String(value));
     case 'needsApproval':
       return value ? 'Ja' : 'Nein';
+    case 'intervalMonths':
+      return `${value} Monate`;
+    case 'type':
+      return SERVICE_TYPE_LABELS[value as ServiceType] ?? String(value);
     case 'category':
       return PART_CATEGORY_LABELS[value as PartCategory] ?? String(value);
     case 'status':
@@ -80,12 +104,18 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   project: 'Projekt',
   part: 'Teil',
   version: 'Version',
+  service: 'Wartung',
+  reminder: 'Erinnerung',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */
 export function describeChange(change: Change): string {
   const entity = ENTITY_LABELS[change.entity];
   if (change.entity === 'version') return `Version gespeichert: ${change.label}`;
+  if (change.entity === 'service' && change.action === 'create') return `Wartung eingetragen: ${change.label}`;
+  if (change.entity === 'reminder' && change.diff.lastDoneDate && Object.keys(change.diff).length <= 2) {
+    return `Erinnerung zurückgesetzt: ${change.label}`;
+  }
   if (change.action === 'create') return `${entity} angelegt: ${change.label}`;
   if (change.action === 'delete') return `${entity} gelöscht: ${change.label}`;
   const statusChange = change.diff.status;

@@ -185,10 +185,98 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
   diff: FieldDiff;
   createdAt: string;
+}
+
+export const SERVICE_TYPES = [
+  'oil',
+  'inspection',
+  'hu',
+  'brakes',
+  'tires',
+  'timing',
+  'gearbox',
+  'haldex',
+  'sparkPlugs',
+  'filters',
+  'fluids',
+  'repair',
+  'other',
+] as const;
+export type ServiceType = (typeof SERVICE_TYPES)[number];
+export const SERVICE_TYPE_LABELS: Record<ServiceType, string> = {
+  oil: 'Ölwechsel',
+  inspection: 'Inspektion',
+  hu: 'HU / AU',
+  brakes: 'Bremsen',
+  tires: 'Reifen',
+  timing: 'Zahnriemen / Steuerkette',
+  gearbox: 'Getriebeöl / DSG',
+  haldex: 'Haldex',
+  sparkPlugs: 'Zündkerzen',
+  filters: 'Filter',
+  fluids: 'Bremsflüssigkeit & Kühlmittel',
+  repair: 'Reparatur',
+  other: 'Sonstiges',
+};
+
+export interface ServiceEntry {
+  id: string;
+  vehicleId: string;
+  type: ServiceType;
+  title: string;
+  date: string;
+  mileageKm: number | null;
+  costCents: number | null;
+  workshop: string | null;
+  notes: string | null;
+  fileId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  vehicleLabel?: string;
+}
+
+export type ServiceEntryInput = Omit<ServiceEntry, 'id' | 'vehicleId' | 'createdAt' | 'updatedAt' | 'vehicleLabel'>;
+
+export type DueStatus = 'overdue' | 'soon' | 'ok' | 'done' | 'unknown';
+
+export interface Reminder {
+  id: string;
+  vehicleId: string;
+  vehicleLabel: string;
+  type: ServiceType;
+  title: string;
+  intervalMonths: number | null;
+  intervalKm: number | null;
+  lastDoneDate: string | null;
+  lastDoneKm: number | null;
+  dueDate: string | null;
+  dueKm: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  due: {
+    nextDate: string | null;
+    nextKm: number | null;
+    daysLeft: number | null;
+    kmLeft: number | null;
+    status: DueStatus;
+  };
+}
+
+export type ReminderInput = Pick<
+  Reminder,
+  'type' | 'title' | 'intervalMonths' | 'intervalKm' | 'lastDoneDate' | 'lastDoneKm' | 'dueDate' | 'dueKm'
+> & { notes?: string | null };
+
+export interface CostSummary {
+  totalServiceCents: number;
+  totalPartsCents: number;
+  byYear: { year: number; serviceCents: number; partsCents: number }[];
+  byServiceType: { type: ServiceType; cents: number }[];
 }

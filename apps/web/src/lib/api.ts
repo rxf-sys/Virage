@@ -1,12 +1,17 @@
 import type {
   Change,
   Comparison,
+  CostSummary,
   DocumentCategory,
   Part,
   PartInput,
   ProjectDetail,
   ProjectInput,
   ProjectSummary,
+  Reminder,
+  ReminderInput,
+  ServiceEntry,
+  ServiceEntryInput,
   StoredFile,
   Vehicle,
   VehicleInput,
@@ -85,6 +90,19 @@ export const api = {
     ),
   listChanges: (vehicleId: string, limit = 50) =>
     request<Change[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/changes?limit=${limit}`),
+
+  listService: (limit = 20) => request<ServiceEntry[]>(`/api/service?limit=${limit}`),
+  listVehicleService: (vehicleId: string) => request<ServiceEntry[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`),
+  createService: (vehicleId: string, input: ServiceEntryInput) =>
+    request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, json('POST', input)),
+  deleteService: (id: string) => request<void>(`/api/service/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listReminders: () => request<Reminder[]>('/api/reminders'),
+  listVehicleReminders: (vehicleId: string) => request<Reminder[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/reminders`),
+  createReminder: (vehicleId: string, input: ReminderInput) =>
+    request<Reminder>(`/api/vehicles/${encodeURIComponent(vehicleId)}/reminders`, json('POST', input)),
+  deleteReminder: (id: string) => request<void>(`/api/reminders/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  costs: () => request<CostSummary>('/api/costs'),
+  vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
 };
 
 export const fileUrl = (id: string) => `/api/files/${encodeURIComponent(id)}`;

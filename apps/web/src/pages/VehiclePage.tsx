@@ -6,6 +6,7 @@ import { FilePicker } from '../components/FilePicker';
 import { PageHeader } from '../components/PageHeader';
 import { VehicleSilhouette } from '../components/VehicleSilhouette';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
+import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { api, fileUrl } from '../lib/api';
@@ -147,6 +148,14 @@ export function VehiclePage() {
 
       <VehicleProjects vehicleId={v.id} />
       <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
+      <VehicleMaintenance
+        vehicleId={v.id}
+        documents={documents}
+        onChanged={() => {
+          vehicle.reload();
+          setHistoryKey((k) => k + 1);
+        }}
+      />
 
       <section className="card section" aria-labelledby="photos-heading">
         <div className="section__header">

@@ -2,7 +2,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts and versioning work; maintenance and OBD follow.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs work; VCDS import and live OBD follow.
 
 ## Structure
 
@@ -42,12 +42,23 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/versions/:id` | A version with its full snapshot |
 | `GET` | `/api/vehicles/:id/compare?from=&to=` | Diff two versions (`to` defaults to `current`) |
 | `GET` | `/api/vehicles/:id/changes?limit=` | Change log, newest first |
+| `GET` | `/api/service?limit=` | Latest service entries of all vehicles |
+| `GET`, `POST` | `/api/vehicles/:id/service` | Service book of a vehicle, add an entry |
+| `PATCH`, `DELETE` | `/api/service/:id` | Update or delete a service entry |
+| `GET` | `/api/reminders` | All reminders with due status, most urgent first |
+| `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
+| `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
+| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
 
 Uploads accept JPEG, PNG, WebP, HEIC and PDF up to 25 MB. The first photo becomes the cover automatically.
 
 ### Versioning
 
 Every create, update and delete of a vehicle, project or part is written to an append-only change log with the changed fields (before and after). A *version* is a frozen snapshot of the vehicle's spec and its installed parts. Versions are saved manually or automatically when a project is marked as done; any two versions (or a version and the current state) can be compared. Money is stored as integer euro cents.
+
+### Maintenance
+
+Reminders are due by time interval, mileage interval or a fixed date (e.g. the HU sticker). Whichever comes first decides the status: overdue, due soon (within 30 days or 1,000 km) or on track. Recording a service entry resets reminders of the same type and raises the vehicle's mileage if the entry's mileage is higher. The reminder presets are typical VW group intervals and meant as editable suggestions.
 
 ## Database
 

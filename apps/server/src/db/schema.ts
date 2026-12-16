@@ -116,7 +116,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -146,6 +146,67 @@ export const versions = sqliteTable(
   (table) => [uniqueIndex('versions_vehicle_number_idx').on(table.vehicleId, table.number)],
 );
 
+export const SERVICE_TYPES = [
+  'oil',
+  'inspection',
+  'hu',
+  'brakes',
+  'tires',
+  'timing',
+  'gearbox',
+  'haldex',
+  'sparkPlugs',
+  'filters',
+  'fluids',
+  'repair',
+  'other',
+] as const;
+
+/** A maintenance or repair done on a vehicle (service book entry). */
+export const serviceEntries = sqliteTable(
+  'service_entries',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: SERVICE_TYPES }).notNull(),
+    title: text('title').notNull(),
+    date: text('date').notNull(),
+    mileageKm: integer('mileage_km'),
+    costCents: integer('cost_cents'),
+    workshop: text('workshop'),
+    notes: text('notes'),
+    /** Invoice or report stored with the vehicle's documents. */
+    fileId: text('file_id').references(() => files.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (table) => [index('service_vehicle_idx').on(table.vehicleId, table.date)],
+);
+
+/** Recurring task, due by time interval, mileage interval or a fixed date/mileage. */
+export const reminders = sqliteTable(
+  'reminders',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: SERVICE_TYPES }).notNull(),
+    title: text('title').notNull(),
+    intervalMonths: integer('interval_months'),
+    intervalKm: integer('interval_km'),
+    lastDoneDate: text('last_done_date'),
+    lastDoneKm: integer('last_done_km'),
+    /** Fixed due date, used when there is no time interval or nothing done yet. */
+    dueDate: text('due_date'),
+    dueKm: integer('due_km'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('reminders_vehicle_idx').on(table.vehicleId)],
+);
+
 export interface SnapshotPart {
   id: string;
   name: string;
@@ -168,3 +229,5 @@ export type ProjectRow = typeof projects.$inferSelect;
 export type PartRow = typeof parts.$inferSelect;
 export type ChangeRow = typeof changes.$inferSelect;
 export type VersionRow = typeof versions.$inferSelect;
+export type ServiceEntryRow = typeof serviceEntries.$inferSelect;
+export type ReminderRow = typeof reminders.$inferSelect;
