@@ -11,6 +11,7 @@ import './styles/logs.css';
 import './styles/garage3d.css';
 import './styles/fuel.css';
 import './styles/performance.css';
+import './styles/faults.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');

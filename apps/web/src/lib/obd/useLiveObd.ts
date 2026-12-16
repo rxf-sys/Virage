@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BluetoothTransport } from './bluetooth';
+import { clearFaults, type FaultReport, readFaults } from './dtc';
 import { Elm327, type ObdTransport } from './elm327';
 import { DEFAULT_PIDS } from './pids';
 import { appendWindow, LiveSession, type Sample } from './session';
@@ -33,6 +34,7 @@ export function useLiveObd() {
   const [buffers, setBuffers] = useState<Record<string, [number[], number[]]>>({});
   const [rate, setRate] = useState(0);
   const [recording, setRecording] = useState<Recording | null>(null);
+  const [faults, setFaults] = useState<FaultReport | null>(null);
 
   const elmRef = useRef<Elm327 | null>(null);
   const sessionRef = useRef<LiveSession | null>(null);
@@ -70,6 +72,7 @@ export function useLiveObd() {
     setStatus('idle');
     setAdapter(undefined);
     setRate(0);
+    setFaults(null);
     if (elm) await elm.close().catch(() => undefined);
   }, []);
 
@@ -139,6 +142,25 @@ export function useLiveObd() {
     return rec && meta ? { startedAt: meta.startedAt, data: rec.data } : null;
   }, [recording]);
 
+  /** Reads the fault memory between polling rounds; the adapter queue keeps the commands in order. */
+  const readFaultMemory = useCallback(async () => {
+    const elm = elmRef.current;
+    if (!elm) throw new Error('Kein Adapter verbunden.');
+    const report = await readFaults(elm);
+    setFaults(report);
+    return report;
+  }, []);
+
+  /** Clears stored and pending codes, then reads the memory again to confirm. */
+  const clearFaultMemory = useCallback(async () => {
+    const elm = elmRef.current;
+    if (!elm) throw new Error('Kein Adapter verbunden.');
+    await clearFaults(elm);
+    const report = await readFaults(elm);
+    setFaults(report);
+    return report;
+  }, []);
+
   useEffect(
     () => () => {
       sessionRef.current?.stop();
@@ -162,5 +184,8 @@ export function useLiveObd() {
     toggle,
     startRecording,
     stopRecording,
+    faults,
+    readFaultMemory,
+    clearFaultMemory,
   };
 }

@@ -118,12 +118,16 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   reminder: 'Erinnerung',
   log: 'Messfahrt',
   fuel: 'Tankfüllung',
+  fault: 'Fehlerspeicher',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */
 export function describeChange(change: Change): string {
   const entity = ENTITY_LABELS[change.entity];
   if (change.entity === 'version') return `Version gespeichert: ${change.label}`;
+  if (change.entity === 'fault' && change.action === 'create') {
+    return change.label === 'Fehlerspeicher gelöscht' ? change.label : `Fehlerspeicher ausgelesen: ${change.label}`;
+  }
   if (change.entity === 'service' && change.action === 'create') return `Wartung eingetragen: ${change.label}`;
   if (change.entity === 'reminder' && change.diff.lastDoneDate && Object.keys(change.diff).length <= 2) {
     return `Erinnerung zurückgesetzt: ${change.label}`;

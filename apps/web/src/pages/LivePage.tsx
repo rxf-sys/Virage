@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { FaultPanel } from '../components/faults/FaultPanel';
 import { Gauge } from '../components/logs/Gauge';
 import { LogChart } from '../components/logs/LogChart';
 import { PageHeader } from '../components/PageHeader';
@@ -192,6 +193,15 @@ export function LivePage() {
               )}
             </AnimatePresence>
           </section>
+
+          <FaultPanel
+            faults={live.faults}
+            vehicleId={targetVehicle}
+            vehicleLabel={vehicles.data?.find((v) => v.id === targetVehicle)?.model ?? ''}
+            source={`Virage Live · ${live.adapter?.version || live.adapter?.name || 'OBD'}`}
+            read={live.readFaultMemory}
+            clear={live.clearFaultMemory}
+          />
 
           <section className="card section log-charts" aria-label="Verlauf der letzten 60 Sekunden" onPointerLeave={() => setHoverT(null)}>
             {live.selected.map((pid) => {

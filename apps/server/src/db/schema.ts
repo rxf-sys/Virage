@@ -119,7 +119,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -273,6 +273,25 @@ export interface VehicleSnapshot {
   vehicle: Record<string, string | number | null>;
   parts: SnapshotPart[];
 }
+
+/** A read-out or a clear of the engine control unit's fault memory via OBD. */
+export const faultScans = sqliteTable(
+  'fault_scans',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    action: text('action', { enum: ['read', 'clear'] }).notNull(),
+    /** Check engine light; null when the adapter did not report it. */
+    milOn: integer('mil_on', { mode: 'boolean' }),
+    stored: text('stored', { mode: 'json' }).$type<string[]>().notNull(),
+    pending: text('pending', { mode: 'json' }).$type<string[]>().notNull(),
+    source: text('source'),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [index('fault_scans_vehicle_idx').on(table.vehicleId, table.createdAt)],
+);
 
 export type VehicleRow = typeof vehicles.$inferSelect;
 export type FileRow = typeof files.$inferSelect;
