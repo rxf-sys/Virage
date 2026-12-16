@@ -47,3 +47,148 @@ export interface StoredFile {
   createdAt: string;
   url: string;
 }
+
+export const PROJECT_STATUSES = ['planned', 'active', 'done'] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+  planned: 'Geplant',
+  active: 'In Arbeit',
+  done: 'Abgeschlossen',
+};
+
+export const PART_STATUSES = ['planned', 'ordered', 'installed', 'removed'] as const;
+export type PartStatus = (typeof PART_STATUSES)[number];
+export const PART_STATUS_LABELS: Record<PartStatus, string> = {
+  planned: 'Geplant',
+  ordered: 'Bestellt',
+  installed: 'Verbaut',
+  removed: 'Ausgebaut',
+};
+
+export const PART_CATEGORIES = [
+  'engine',
+  'exhaust',
+  'intake',
+  'chassis',
+  'brakes',
+  'wheels',
+  'exterior',
+  'interior',
+  'electrics',
+  'maintenance',
+  'other',
+] as const;
+export type PartCategory = (typeof PART_CATEGORIES)[number];
+export const PART_CATEGORY_LABELS: Record<PartCategory, string> = {
+  engine: 'Motor',
+  exhaust: 'Abgasanlage',
+  intake: 'Ansaugung',
+  chassis: 'Fahrwerk',
+  brakes: 'Bremsen',
+  wheels: 'Räder & Reifen',
+  exterior: 'Karosserie',
+  interior: 'Innenraum',
+  electrics: 'Elektrik',
+  maintenance: 'Wartung',
+  other: 'Sonstiges',
+};
+
+export interface Project {
+  id: string;
+  vehicleId: string;
+  title: string;
+  description: string | null;
+  status: ProjectStatus;
+  budgetCents: number | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectSummary extends Project {
+  vehicleLabel: string;
+  partCount: number;
+  totalCents: number;
+  spentCents: number;
+}
+
+export interface Part {
+  id: string;
+  projectId: string;
+  vehicleId: string;
+  name: string;
+  brand: string | null;
+  partNumber: string | null;
+  category: PartCategory;
+  status: PartStatus;
+  priceCents: number | null;
+  quantity: number;
+  needsApproval: boolean;
+  installedAt: string | null;
+  installedMileageKm: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectDetail extends ProjectSummary {
+  parts: Part[];
+}
+
+export type ProjectInput = Partial<Pick<Project, 'title' | 'description' | 'status' | 'budgetCents'>>;
+export type PartInput = Partial<Omit<Part, 'id' | 'projectId' | 'vehicleId' | 'createdAt' | 'updatedAt'>>;
+
+export interface VersionSummary {
+  id: string;
+  vehicleId: string;
+  number: number;
+  label: string;
+  note: string | null;
+  projectId: string | null;
+  createdAt: string;
+  partCount: number;
+  partsValueCents: number;
+}
+
+export interface SnapshotPart {
+  id: string;
+  name: string;
+  brand: string | null;
+  partNumber: string | null;
+  category: PartCategory;
+  priceCents: number | null;
+  quantity: number;
+  projectId: string;
+}
+
+export type FieldDiff = Record<string, [unknown, unknown]>;
+
+export interface VersionRef {
+  id: string;
+  number: number | null;
+  label: string;
+  createdAt: string | null;
+}
+
+export interface Comparison {
+  from: VersionRef;
+  to: VersionRef;
+  diff: {
+    vehicle: FieldDiff;
+    partsAdded: SnapshotPart[];
+    partsRemoved: SnapshotPart[];
+    partsChanged: { id: string; name: string; changes: FieldDiff }[];
+    costDeltaCents: number;
+  };
+}
+
+export interface Change {
+  id: string;
+  vehicleId: string;
+  entity: 'vehicle' | 'project' | 'part' | 'version';
+  entityId: string;
+  action: 'create' | 'update' | 'delete';
+  label: string;
+  diff: FieldDiff;
+  createdAt: string;
+}

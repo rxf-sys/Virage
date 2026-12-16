@@ -5,6 +5,9 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { FilePicker } from '../components/FilePicker';
 import { PageHeader } from '../components/PageHeader';
 import { VehicleSilhouette } from '../components/VehicleSilhouette';
+import { ChangeLog } from '../components/vehicle/ChangeLog';
+import { VehicleProjects } from '../components/vehicle/VehicleProjects';
+import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { api, fileUrl } from '../lib/api';
 import { formatBytes, formatDate, formatNumber, kwToPs, vehicleTitle } from '../lib/format';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory, type Vehicle } from '../lib/types';
@@ -35,6 +38,7 @@ export function VehiclePage() {
   const [actionError, setActionError] = useState<Error>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [docCategory, setDocCategory] = useState<DocumentCategory>('registration');
+  const [historyKey, setHistoryKey] = useState(0);
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -141,6 +145,9 @@ export function VehiclePage() {
         </section>
       </div>
 
+      <VehicleProjects vehicleId={v.id} />
+      <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
+
       <section className="card section" aria-labelledby="photos-heading">
         <div className="section__header">
           <h2 id="photos-heading">Fotos</h2>
@@ -222,6 +229,8 @@ export function VehiclePage() {
           </ul>
         )}
       </section>
+
+      <ChangeLog vehicleId={v.id} refreshKey={historyKey} />
     </div>
   );
 }
