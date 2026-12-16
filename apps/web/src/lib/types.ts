@@ -200,7 +200,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -394,3 +394,16 @@ export interface FuelLog {
   entries: FuelEntry[];
   stats: FuelStats;
 }
+
+export interface FaultScan {
+  id: string;
+  vehicleId: string;
+  action: 'read' | 'clear';
+  milOn: boolean | null;
+  stored: string[];
+  pending: string[];
+  source: string | null;
+  createdAt: string;
+}
+
+export type FaultScanInput = Pick<FaultScan, 'action' | 'milOn' | 'stored' | 'pending' | 'source'>;

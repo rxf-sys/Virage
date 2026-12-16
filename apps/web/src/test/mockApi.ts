@@ -4,6 +4,7 @@ import type {
   Comparison,
   CostSummary,
   ExpiringDocument,
+  FaultScan,
   FuelLog,
   Hotspot,
   LogDetail,
@@ -186,6 +187,7 @@ export interface MockData {
   parts?: Part[];
   fuel?: FuelLog;
   expiring?: ExpiringDocument[];
+  faultScans?: FaultScan[];
 }
 
 /** In-memory fake of the API, installed as global fetch. */
@@ -199,6 +201,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const logs = [...(data.logs ?? [])];
   const hotspots = [...(data.hotspots ?? [])];
   const vehicleParts = data.parts ?? [];
+  const faultScans: FaultScan[] = [...(data.faultScans ?? [])];
   const fuel: FuelLog = data.fuel ?? {
     entries: [],
     stats: {
@@ -273,10 +276,15 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     }
     const vehiclePartsMatch = /^\/api\/vehicles\/([^/]+)\/parts$/.exec(url);
     if (vehiclePartsMatch && method === 'GET') return json(vehicleParts.filter((p) => p.vehicleId === vehiclePartsMatch[1]));
-    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|logs|fuel)/.exec(url);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|logs|fuel|fault-scans)/.exec(url);
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
       service.push(created);
+      return json(created, 201);
+    }
+    if (sub && method === 'POST' && sub[2] === 'fault-scans') {
+      const created = { ...body, id: `fs${faultScans.length + 1}`, vehicleId: sub[1], createdAt: '2026-12-16T12:00:00.000Z' };
+      faultScans.unshift(created);
       return json(created, 201);
     }
     if (sub && method === 'POST' && sub[2] === 'fuel') {
@@ -295,6 +303,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
       if (kind === 'costs') return json(costs);
       if (kind === 'fuel') return json(fuel);
+      if (kind === 'fault-scans') return json(faultScans.filter((f) => f.vehicleId === vehicleId));
       if (kind === 'logs') return json(logs.filter((l) => l.vehicleId === vehicleId).map((l) => ({ ...l, series: undefined })));
       if (kind === 'projects') return json(projects.filter((p) => p.vehicleId === vehicleId));
       if (kind === 'versions') return json(versions.filter((v) => v.vehicleId === vehicleId));

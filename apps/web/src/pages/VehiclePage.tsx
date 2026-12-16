@@ -9,6 +9,7 @@ import { Vehicle3D } from '../components/garage3d/Vehicle3D';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleLogs } from '../components/vehicle/VehicleLogs';
 import { DocumentList } from '../components/documents/DocumentList';
+import { VehicleFaults } from '../components/faults/VehicleFaults';
 import { VehicleFuel } from '../components/vehicle/VehicleFuel';
 import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
@@ -233,14 +234,17 @@ export function VehiclePage() {
           </>
         )}
         {tab === 'service' && (
-          <VehicleMaintenance
-            vehicleId={v.id}
-            documents={documents}
-            onChanged={() => {
-              vehicle.reload();
-              setHistoryKey((k) => k + 1);
-            }}
-          />
+          <>
+            <VehicleMaintenance
+              vehicleId={v.id}
+              documents={documents}
+              onChanged={() => {
+                vehicle.reload();
+                setHistoryKey((k) => k + 1);
+              }}
+            />
+            <VehicleFaults vehicleId={v.id} />
+          </>
         )}
         {tab === 'fuel' && (
           <VehicleFuel
