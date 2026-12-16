@@ -1,8 +1,15 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-horizontal.svg" />
+    <img src="docs/brand/logo-horizontal-light.svg" alt="Virage" width="320" />
+  </picture>
+</p>
+
 # Virage
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts and live OBD over Bluetooth work; the 3D view follows.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth and a 3D view with part markers work.
 
 ## Structure
 
@@ -97,6 +104,18 @@ The app is then available on port 3000. The SQLite database and uploaded files l
 | `HOST` | `0.0.0.0` | Interface the server binds to |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Database and uploads |
 | `WEB_DIST` | `apps/web/dist` | Built web app to serve |
+
+## Brand
+
+The mark (*Apex*) is a straight approach and a curved racing line meeting in a V, with the apex as a sage dot. Sources live in [`docs/brand`](docs/brand): the mark and the horizontal logo for dark and light backgrounds (the wordmark is Manrope Bold (700), converted to outlines), the app icon and a maskable variant. The PNG icons, `favicon.ico` and the web manifest in `apps/web/public` are rendered from these SVGs.
+
+| Colour | Hex | Use |
+|---|---|---|
+| Deep navy | `#0D1B2A` | Background, icon tile |
+| Sand | `#D4C4A8` | Mark on dark, accents |
+| Sage | `#778D7A` | Apex dot, success |
+| Steel | `#415A77` | Mark on light, surfaces |
+| Cream | `#F4F1DE` | Text on dark |
 
 ## Roadmap
 
