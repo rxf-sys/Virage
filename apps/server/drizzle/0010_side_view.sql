@@ -1,0 +1,1 @@
+ALTER TABLE `vehicles` ADD `side_view_file_id` text REFERENCES files(id) ON DELETE set null;

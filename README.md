@@ -38,7 +38,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles` | List or create vehicles |
 | `GET`, `PATCH`, `DELETE` | `/api/vehicles/:id` | Read, update or delete a vehicle (deleting removes its files) |
 | `PUT` | `/api/vehicles/:id/cover` | Set or clear the cover photo |
-| `GET`, `POST` | `/api/vehicles/:id/files` | List files or upload one (multipart, `?category=` for PDFs) |
+| `GET`, `POST` | `/api/vehicles/:id/files` | List files or upload one (multipart, `?category=` for PDFs, `?kind=sideview` for a 2D side view image) |
 | `GET`, `PATCH`, `DELETE` | `/api/files/:id` | Download, update (documents: category, expiry date) or delete a file |
 | `GET` | `/api/documents/expiring` | Documents with an expiry date across all vehicles, most urgent first |
 | `GET` | `/api/projects` | All projects with vehicle and cost totals |

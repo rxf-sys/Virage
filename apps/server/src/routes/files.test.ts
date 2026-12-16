@@ -54,6 +54,29 @@ describe('files API', () => {
     expect((await getVehicle()).coverFileId).toBeNull();
   });
 
+  it('stores a side view separately from the photos and replaces the previous one', async () => {
+    const first = await upload('side.png', 'image/png', PNG, '?kind=sideview');
+    expect(first.statusCode).toBe(201);
+    expect(first.json()).toMatchObject({ kind: 'sideview' });
+    const vehicle = await getVehicle();
+    expect(vehicle.sideViewFileId).toBe(first.json().id);
+    expect(vehicle.coverFileId).toBeNull();
+
+    const second = (await upload('side2.png', 'image/png', PNG, '?kind=sideview')).json();
+    expect((await getVehicle()).sideViewFileId).toBe(second.id);
+    const list = (await ctx.app.inject({ method: 'GET', url: `/api/vehicles/${vehicleId}/files` })).json();
+    expect(list.filter((f: { kind: string }) => f.kind === 'sideview').map((f: { id: string }) => f.id)).toEqual([second.id]);
+    expect((await ctx.app.inject({ method: 'GET', url: first.json().url })).statusCode).toBe(404);
+
+    expect((await ctx.app.inject({ method: 'DELETE', url: `/api/files/${second.id}` })).statusCode).toBe(204);
+    expect((await getVehicle()).sideViewFileId).toBeNull();
+  });
+
+  it('accepts only images as side view', async () => {
+    expect((await upload('x.pdf', 'application/pdf', PDF, '?kind=sideview')).statusCode).toBe(415);
+    expect((await upload('x.png', 'image/png', PNG, '?kind=photo')).statusCode).toBe(400);
+  });
+
   it('rejects unsupported file types and unknown categories', async () => {
     expect((await upload('notes.txt', 'text/plain', Buffer.from('hi'))).statusCode).toBe(415);
     expect((await upload('x.pdf', 'application/pdf', PDF, '?category=secret')).statusCode).toBe(400);

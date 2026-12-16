@@ -19,6 +19,8 @@ export interface Vehicle {
   mileageKm: number | null;
   notes: string | null;
   coverFileId: string | null;
+  /** Owner-supplied 2D side view, shown instead of the default silhouette. */
+  sideViewFileId: string | null;
   /** Budget for the parts wish list, in euro cents. */
   wishlistBudgetCents: number | null;
   /** Purchase price in euro cents, the start of the invested sum. */
@@ -28,7 +30,7 @@ export interface Vehicle {
   updatedAt: string;
 }
 
-export type VehicleInput = Omit<Vehicle, 'id' | 'coverFileId' | 'wishlistBudgetCents' | 'purchasePriceCents' | 'purchaseDate' | 'createdAt' | 'updatedAt'>;
+export type VehicleInput = Omit<Vehicle, 'id' | 'coverFileId' | 'sideViewFileId' | 'wishlistBudgetCents' | 'purchasePriceCents' | 'purchaseDate' | 'createdAt' | 'updatedAt'>;
 
 export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
@@ -45,7 +47,7 @@ export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
 export interface StoredFile {
   id: string;
   vehicleId: string;
-  kind: 'photo' | 'document' | 'model';
+  kind: 'photo' | 'document' | 'model' | 'sideview';
   category: DocumentCategory | null;
   originalName: string;
   mimeType: string;

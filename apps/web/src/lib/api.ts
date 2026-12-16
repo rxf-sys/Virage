@@ -83,6 +83,12 @@ export const api = {
     const query = category ? `?category=${category}` : '';
     return request<StoredFile>(`/api/vehicles/${encodeURIComponent(vehicleId)}/files${query}`, { method: 'POST', body });
   },
+  /** Uploads an image as the vehicle's 2D side view, replacing the previous one. */
+  uploadSideView: (vehicleId: string, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request<StoredFile>(`/api/vehicles/${encodeURIComponent(vehicleId)}/files?kind=sideview`, { method: 'POST', body });
+  },
   updateDocument: (id: string, input: DocumentUpdate) => request<StoredFile>(`/api/files/${encodeURIComponent(id)}`, json('PATCH', input)),
   listExpiringDocuments: () => request<ExpiringDocument[]>('/api/documents/expiring'),
   deleteFile: (id: string) => request<void>(`/api/files/${encodeURIComponent(id)}`, { method: 'DELETE' }),

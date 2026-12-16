@@ -117,6 +117,7 @@
 /* Silhouette */
 .silhouette {
   width: 86%;
+  max-height: 380px;
   height: auto;
 }
 
@@ -295,6 +296,7 @@ textarea.field__input {
 }
 
 .vehicle-hero {
+  position: relative;
   flex: 999 1 520px;
   min-width: 0;
   min-height: 300px;
@@ -310,6 +312,23 @@ textarea.field__input {
   height: 100%;
   max-height: 460px;
   object-fit: cover;
+}
+
+/* A side view is a cut-out drawing or render: show it whole on the stage. */
+.vehicle-hero .vehicle-image--sideview,
+.vehicle-card__media .vehicle-image--sideview {
+  object-fit: contain;
+  padding: 6% 8%;
+}
+
+.vehicle-hero__actions {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .facts {

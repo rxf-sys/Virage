@@ -39,6 +39,7 @@ export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
     mileageKm: 98420,
     notes: null,
     coverFileId: null,
+    sideViewFileId: null,
     wishlistBudgetCents: null,
     purchasePriceCents: null,
     purchaseDate: null,
