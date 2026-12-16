@@ -9,7 +9,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers and a fuel log with consumption work.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption and documents with expiry dates work.
 
 ## Structure
 
@@ -39,7 +39,8 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `PATCH`, `DELETE` | `/api/vehicles/:id` | Read, update or delete a vehicle (deleting removes its files) |
 | `PUT` | `/api/vehicles/:id/cover` | Set or clear the cover photo |
 | `GET`, `POST` | `/api/vehicles/:id/files` | List files or upload one (multipart, `?category=` for PDFs) |
-| `GET`, `DELETE` | `/api/files/:id` | Download or delete a file |
+| `GET`, `PATCH`, `DELETE` | `/api/files/:id` | Download, update (documents: category, expiry date) or delete a file |
+| `GET` | `/api/documents/expiring` | Documents with an expiry date across all vehicles, most urgent first |
 | `GET` | `/api/projects` | All projects with vehicle and cost totals |
 | `GET`, `POST` | `/api/vehicles/:id/projects` | List or create projects of a vehicle |
 | `GET`, `PATCH`, `DELETE` | `/api/projects/:id` | Read (with parts), update or delete a project |
@@ -87,6 +88,10 @@ Each vehicle page shows a stylised default car in an orbitable 3D view (three.js
 ### Maintenance
 
 Reminders are due by time interval, mileage interval or a fixed date (e.g. the HU sticker). Whichever comes first decides the status: overdue, due soon (within 30 days or 1,000 km) or on track. Recording a service entry resets reminders of the same type and raises the vehicle's mileage if the entry's mileage is higher. The reminder presets are typical VW group intervals and meant as editable suggestions.
+
+### Document expiry
+
+Documents (insurance, HU report, permits) can carry a *valid until* date. It uses the same due logic as reminders: due soon within 30 days, overdue after the date. Expiring documents of all vehicles appear under *Fällig* on the maintenance page.
 
 ### Fuel log
 

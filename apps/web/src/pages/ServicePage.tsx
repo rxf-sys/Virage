@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { CostOverview } from '../components/maintenance/CostOverview';
+import { ExpiringDocumentList } from '../components/documents/ExpiringDocumentList';
 import { ReminderList } from '../components/maintenance/ReminderList';
 import { ServiceEntryForm } from '../components/maintenance/ServiceEntryForm';
 import { ServiceList } from '../components/maintenance/ServiceList';
@@ -14,6 +15,7 @@ import { useAsync } from '../lib/useAsync';
 export function ServicePage() {
   const vehicles = useAsync(() => api.listVehicles(), []);
   const reminders = useAsync(() => api.listReminders(), []);
+  const documents = useAsync(() => api.listExpiringDocuments(), []);
   const service = useAsync(() => api.listService(20), []);
   const costs = useAsync(() => api.costs(), []);
   const [open, setOpen] = useState(false);
@@ -22,6 +24,9 @@ export function ServicePage() {
 
   const urgent = reminders.data?.filter((r) => r.due.status === 'overdue' || r.due.status === 'soon') ?? [];
   const upcoming = reminders.data?.filter((r) => r.due.status !== 'overdue' && r.due.status !== 'soon') ?? [];
+  const urgentDocs = documents.data?.filter((d) => d.due.status === 'overdue' || d.due.status === 'soon') ?? [];
+  const laterDocs = documents.data?.filter((d) => d.due.status !== 'overdue' && d.due.status !== 'soon') ?? [];
+  const attention = urgent.length + urgentDocs.length;
   const hasVehicles = (vehicles.data?.length ?? 0) > 0;
 
   async function addEntry(vehicleId: string | undefined, input: Parameters<typeof api.createService>[1]) {
@@ -49,8 +54,8 @@ export function ServicePage() {
         eyebrow="Pflege"
         title="Wartung & Kosten"
         description={
-          urgent.length > 0
-            ? `${urgent.length} ${urgent.length === 1 ? 'Erinnerung braucht' : 'Erinnerungen brauchen'} Aufmerksamkeit.`
+          attention > 0
+            ? `${attention} ${attention === 1 ? 'Termin braucht' : 'Termine brauchen'} Aufmerksamkeit.`
             : 'Erinnerungen, Wartungshistorie und Kosten aller Fahrzeuge.'
         }
         actions={
@@ -96,18 +101,26 @@ export function ServicePage() {
               <h2 id="due-heading">Fällig</h2>
             </div>
             {reminders.error && <ErrorNotice error={reminders.error} onRetry={reminders.reload} />}
-            {reminders.data && urgent.length === 0 && (
+            {documents.error && <ErrorNotice error={documents.error} onRetry={documents.reload} />}
+            {reminders.data && attention === 0 && (
               <p className="muted">
-                {reminders.data.length === 0
+                {reminders.data.length === 0 && (documents.data?.length ?? 0) === 0
                   ? 'Noch keine Erinnerungen. Lege sie auf der Seite eines Fahrzeugs an.'
                   : 'Alles im Plan. Nichts ist in den nächsten 30 Tagen oder 1.000 km fällig.'}
               </p>
             )}
             {urgent.length > 0 && <ReminderList reminders={urgent} showVehicle />}
+            {urgentDocs.length > 0 && <ExpiringDocumentList documents={urgentDocs} />}
             {upcoming.length > 0 && (
               <details className="disclosure">
                 <summary>Weitere Erinnerungen ({upcoming.length})</summary>
                 <ReminderList reminders={upcoming} showVehicle />
+              </details>
+            )}
+            {laterDocs.length > 0 && (
+              <details className="disclosure">
+                <summary>Weitere Dokumente mit Ablaufdatum ({laterDocs.length})</summary>
+                <ExpiringDocumentList documents={laterDocs} />
               </details>
             )}
           </section>

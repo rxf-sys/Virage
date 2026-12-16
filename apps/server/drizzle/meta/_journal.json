@@ -43,6 +43,13 @@
       "when": 1797423810826,
       "tag": "0005_fuel_log",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797424172862,
+      "tag": "0006_document_expiry",
+      "breakpoints": true
     }
   ]
 }

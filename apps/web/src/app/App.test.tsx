@@ -206,7 +206,7 @@ describe('Maintenance', () => {
       costs: { totalServiceCents: 14_900, totalPartsCents: 89_900, byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900 }], byServiceType: [{ type: 'oil', cents: 14_900 }] },
     });
     renderAt('/service');
-    expect(await screen.findByText('1 Erinnerung braucht Aufmerksamkeit.')).toBeTruthy();
+    expect(await screen.findByText('1 Termin braucht Aufmerksamkeit.')).toBeTruthy();
     expect(screen.getByText(/seit 45 Tagen überfällig · noch 580 km/)).toBeTruthy();
     expect(screen.getByText('Weitere Erinnerungen (1)')).toBeTruthy();
     expect((await screen.findAllByText(/1\.048,00/)).length).toBeGreaterThan(0);
@@ -237,6 +237,52 @@ describe('Maintenance', () => {
       notes: null,
       fileId: null,
     });
+  });
+});
+
+describe('Document expiry', () => {
+  const doc = {
+    id: 'd1',
+    vehicleId: 'v1',
+    kind: 'document' as const,
+    category: 'insurance' as const,
+    originalName: 'versicherung.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 2048,
+    expiresOn: null,
+    due: null,
+    createdAt: '2026-12-01T10:00:00Z',
+    url: '/api/files/d1',
+  };
+
+  it('sets an expiry date on a document', async () => {
+    const { calls } = installMockApi([makeVehicle()], { files: [doc] });
+    renderAt('/vehicles/v1?tab=documents');
+    const edit = await screen.findByRole('button', { name: 'Ablaufdatum für versicherung.pdf' });
+    fireEvent.click(edit);
+    fireEvent.change(screen.getByLabelText('Gültig bis'), { target: { value: '2027-03-31' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    });
+    const patch = calls.find((c) => c.method === 'PATCH');
+    expect(patch?.url).toBe('/api/files/d1');
+    expect(patch?.body).toEqual({ expiresOn: '2027-03-31' });
+  });
+
+  it('lists documents that expire soon under due items', async () => {
+    installMockApi([makeVehicle()], {
+      expiring: [
+        {
+          ...doc,
+          expiresOn: '2026-12-31',
+          vehicleLabel: 'Golf VII GTI',
+          due: { nextDate: '2026-12-31', nextKm: null, daysLeft: 15, kmLeft: null, status: 'soon' },
+        },
+      ],
+    });
+    renderAt('/service');
+    expect(await screen.findByText('Versicherung: versicherung.pdf')).toBeTruthy();
+    expect(screen.getByText('1 Termin braucht Aufmerksamkeit.')).toBeTruthy();
   });
 });
 

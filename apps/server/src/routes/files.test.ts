@@ -59,6 +59,29 @@ describe('files API', () => {
     expect((await upload('x.pdf', 'application/pdf', PDF, '?category=secret')).statusCode).toBe(400);
   });
 
+  it('sets an expiry date on documents and lists expiring documents by urgency', async () => {
+    const insurance = (await upload('versicherung.pdf', 'application/pdf', PDF, '?category=insurance')).json();
+    const report = (await upload('hu.pdf', 'application/pdf', PDF, '?category=inspection')).json();
+    const photo = (await upload('a.png', 'image/png', PNG)).json();
+    expect(insurance).toMatchObject({ expiresOn: null, due: null });
+
+    const patch = (id: string, payload: object) => ctx.app.inject({ method: 'PATCH', url: `/api/files/${id}`, payload });
+    const later = await patch(insurance.id, { expiresOn: '2099-12-31' });
+    expect(later.json()).toMatchObject({ expiresOn: '2099-12-31', due: { status: 'ok', nextDate: '2099-12-31' } });
+    expect((await patch(report.id, { expiresOn: '2020-01-31' })).json().due.status).toBe('overdue');
+    expect((await patch(photo.id, { expiresOn: '2099-01-01' })).statusCode).toBe(400);
+    expect((await patch(report.id, { expiresOn: 'bald' })).statusCode).toBe(400);
+    expect((await patch('missing', { expiresOn: null })).statusCode).toBe(404);
+
+    const expiring = (await ctx.app.inject({ method: 'GET', url: '/api/documents/expiring' })).json();
+    expect(expiring.map((d: { originalName: string }) => d.originalName)).toEqual(['hu.pdf', 'versicherung.pdf']);
+    expect(expiring[0].vehicleLabel).toBeTruthy();
+
+    await patch(report.id, { expiresOn: null });
+    const remaining = (await ctx.app.inject({ method: 'GET', url: '/api/documents/expiring' })).json();
+    expect(remaining).toHaveLength(1);
+  });
+
   it('lists files of a vehicle', async () => {
     await upload('a.png', 'image/png', PNG);
     await upload('b.pdf', 'application/pdf', PDF);
