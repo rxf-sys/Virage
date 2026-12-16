@@ -37,7 +37,9 @@ export const files = sqliteTable(
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
     kind: text('kind', { enum: ['photo', 'document', 'model'] }).notNull(),
-    category: text('category', { enum: ['registration', 'approval', 'invoice', 'inspection', 'other'] }),
+    category: text('category', { enum: ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] }),
+    /** Documents only: last day of validity (insurance, HU report, permit). */
+    expiresOn: text('expires_on'),
     originalName: text('original_name').notNull(),
     mimeType: text('mime_type').notNull(),
     sizeBytes: integer('size_bytes').notNull(),

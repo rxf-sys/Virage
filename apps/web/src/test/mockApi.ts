@@ -3,6 +3,7 @@ import type {
   Change,
   Comparison,
   CostSummary,
+  ExpiringDocument,
   FuelLog,
   Hotspot,
   LogDetail,
@@ -184,6 +185,7 @@ export interface MockData {
   hotspots?: Hotspot[];
   parts?: Part[];
   fuel?: FuelLog;
+  expiring?: ExpiringDocument[];
 }
 
 /** In-memory fake of the API, installed as global fetch. */
@@ -231,6 +233,14 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (url === '/api/reminders') return json(reminders);
     if (url.startsWith('/api/service?')) return json(service);
     if (url === '/api/costs') return json(costs);
+    if (url === '/api/documents/expiring') return json(data.expiring ?? []);
+    const fileMatch = /^\/api\/files\/([^/]+)$/.exec(url);
+    if (fileMatch && method === 'PATCH') {
+      const index = files.findIndex((f) => f.id === fileMatch[1]);
+      if (index < 0) return json({ error: 'Not Found', message: 'file not found' }, 404);
+      files[index] = { ...(files[index] as StoredFile), ...body };
+      return json(files[index]);
+    }
     const hotspotsMatch = /^\/api\/vehicles\/([^/]+)\/hotspots$/.exec(url);
     if (hotspotsMatch && method === 'GET') return json(hotspots.filter((h) => h.vehicleId === hotspotsMatch[1]));
     if (hotspotsMatch && method === 'POST') {

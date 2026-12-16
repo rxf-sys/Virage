@@ -73,7 +73,7 @@ describe('3D view', () => {
   it('selects, edits and deletes existing hotspots and uses an uploaded model', async () => {
     const { calls } = installMockApi([makeVehicle()], { hotspots: [makeHotspot(), makeHotspot({ id: 'h2', label: 'Auspuff' })] });
     renderSection([
-      { id: 'm1', vehicleId: 'v1', kind: 'model', category: null, originalName: 'golf.glb', mimeType: 'model/gltf-binary', sizeBytes: 10, createdAt: '', url: '/api/files/m1' },
+      { id: 'm1', vehicleId: 'v1', kind: 'model', category: null, originalName: 'golf.glb', mimeType: 'model/gltf-binary', sizeBytes: 10, expiresOn: null, due: null, createdAt: '', url: '/api/files/m1' },
     ]);
     expect(screen.getByTestId('scene').dataset.model).toBe('/api/files/m1');
     expect(screen.getByText('Modell ersetzen')).toBeTruthy();

@@ -3,6 +3,8 @@ import type {
   Comparison,
   CostSummary,
   DocumentCategory,
+  DocumentUpdate,
+  ExpiringDocument,
   FuelEntry,
   FuelEntryInput,
   FuelLog,
@@ -72,6 +74,8 @@ export const api = {
     const query = category ? `?category=${category}` : '';
     return request<StoredFile>(`/api/vehicles/${encodeURIComponent(vehicleId)}/files${query}`, { method: 'POST', body });
   },
+  updateDocument: (id: string, input: DocumentUpdate) => request<StoredFile>(`/api/files/${encodeURIComponent(id)}`, json('PATCH', input)),
+  listExpiringDocuments: () => request<ExpiringDocument[]>('/api/documents/expiring'),
   deleteFile: (id: string) => request<void>(`/api/files/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   listProjects: () => request<ProjectSummary[]>('/api/projects'),

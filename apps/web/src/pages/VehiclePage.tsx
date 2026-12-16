@@ -8,12 +8,13 @@ import { VehicleSilhouette } from '../components/VehicleSilhouette';
 import { Vehicle3D } from '../components/garage3d/Vehicle3D';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleLogs } from '../components/vehicle/VehicleLogs';
+import { DocumentList } from '../components/documents/DocumentList';
 import { VehicleFuel } from '../components/vehicle/VehicleFuel';
 import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { api, fileUrl } from '../lib/api';
-import { formatBytes, formatDate, formatNumber, kwToPs, vehicleTitle } from '../lib/format';
+import { formatDate, formatNumber, kwToPs, vehicleTitle } from '../lib/format';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory, type Vehicle } from '../lib/types';
 import { useAsync } from '../lib/useAsync';
 
@@ -65,8 +66,10 @@ export function VehiclePage() {
       await action();
       vehicle.reload();
       files.reload();
+      return true;
     } catch (error) {
       setActionError(error instanceof Error ? error : new Error(String(error)));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -220,7 +223,6 @@ export function VehiclePage() {
                 </ul>
               )}
             </section>
-
           </>
         )}
         {tab === 'build' && (
@@ -270,34 +272,16 @@ export function VehiclePage() {
                 </div>
               </div>
               {documents.length === 0 ? (
-                <p className="muted">Noch keine Dokumente. Lege hier Fahrzeugschein, Gutachten, Rechnungen und Prüfberichte als PDF ab.</p>
+                <p className="muted">Noch keine Dokumente. Lege hier Fahrzeugschein, Gutachten, Versicherung, Rechnungen und Prüfberichte als PDF ab. Mit Ablaufdatum erscheinen sie rechtzeitig unter „Fällig“.</p>
               ) : (
-                <ul className="doc-list">
-                  {documents.map((doc) => (
-                    <li key={doc.id} className="doc">
-                      <div className="doc__main">
-                        <a href={doc.url} target="_blank" rel="noreferrer" className="doc__name">
-                          {doc.originalName}
-                        </a>
-                        <span className="doc__meta">
-                          {doc.category ? DOCUMENT_CATEGORY_LABELS[doc.category] : 'Sonstiges'} · {formatBytes(doc.sizeBytes)} · {formatDate(doc.createdAt)}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        disabled={busy}
-                        aria-label={`${doc.originalName} löschen`}
-                        onClick={() => run(() => api.deleteFile(doc.id))}
-                      >
-                        Löschen
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <DocumentList
+                  documents={documents}
+                  busy={busy}
+                  onUpdate={(doc, input) => run(() => api.updateDocument(doc.id, input))}
+                  onDelete={(doc) => run(() => api.deleteFile(doc.id))}
+                />
               )}
             </section>
-
           </>
         )}
       </div>

@@ -2,11 +2,13 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Orm } from '../db/client.js';
 import { files, type FileRow, vehicles } from '../db/schema.js';
 import { newId } from '../ids.js';
+import { compareDue, computeDue, todayIso } from '../maintenance.js';
+import { vehicleLabel } from './vehicles.js';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
@@ -38,8 +40,14 @@ async function isGlb(filePath: string) {
   }
 }
 
-export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'other'] as const;
+export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] as const;
 type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
+
+/** Due status of a document's expiry date; null when it has none. */
+export const expiryDue = (expiresOn: string | null, today = todayIso()) =>
+  expiresOn
+    ? computeDue({ intervalMonths: null, intervalKm: null, lastDoneDate: null, lastDoneKm: null, dueDate: expiresOn, dueKm: null }, null, today)
+    : null;
 
 export function toFileDto(row: FileRow) {
   return {
@@ -50,6 +58,8 @@ export function toFileDto(row: FileRow) {
     originalName: row.originalName,
     mimeType: row.mimeType,
     sizeBytes: row.sizeBytes,
+    expiresOn: row.expiresOn,
+    due: expiryDue(row.expiresOn),
     createdAt: row.createdAt,
     url: `/api/files/${row.id}`,
   };
@@ -156,6 +166,45 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       .header('cache-control', 'private, max-age=31536000, immutable')
       .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(row.originalName)}`)
       .send(createReadStream(filePath));
+  });
+
+  app.patch<{ Params: { id: string }; Body: { category?: DocumentCategory; expiresOn?: string | null } }>(
+    '/api/files/:id',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          minProperties: 1,
+          additionalProperties: false,
+          properties: {
+            category: { type: 'string', enum: [...DOCUMENT_CATEGORIES] },
+            expiresOn: { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const row = orm.select().from(files).where(eq(files.id, request.params.id)).get();
+      if (!row) return reply.code(404).send({ error: 'Not Found', message: 'file not found' });
+      if (row.kind !== 'document') return reply.code(400).send({ error: 'Bad Request', message: 'only documents have a category and expiry date' });
+      const updated = orm.update(files).set(request.body).where(eq(files.id, row.id)).returning().get();
+      return toFileDto(updated);
+    },
+  );
+
+  /** Documents with an expiry date across all vehicles, most urgent first. */
+  app.get('/api/documents/expiring', async () => {
+    const rows = orm
+      .select({ file: files, vehicle: vehicles })
+      .from(files)
+      .innerJoin(vehicles, eq(files.vehicleId, vehicles.id))
+      .where(and(eq(files.kind, 'document'), isNotNull(files.expiresOn)))
+      .orderBy(asc(files.expiresOn))
+      .all();
+    const today = todayIso();
+    return rows
+      .map(({ file, vehicle }) => ({ ...toFileDto(file), due: expiryDue(file.expiresOn, today)!, vehicleLabel: vehicleLabel(vehicle) }))
+      .sort((a, b) => compareDue(a.due, b.due));
   });
 
   app.delete<{ Params: { id: string } }>('/api/files/:id', async (request, reply) => {

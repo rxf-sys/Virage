@@ -25,7 +25,7 @@ export interface Vehicle {
 
 export type VehicleInput = Omit<Vehicle, 'id' | 'coverFileId' | 'createdAt' | 'updatedAt'>;
 
-export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'other'] as const;
+export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 
 export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
@@ -33,6 +33,7 @@ export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
   approval: 'Gutachten & ABE',
   invoice: 'Rechnungen',
   inspection: 'HU & Prüfberichte',
+  insurance: 'Versicherung',
   other: 'Sonstiges',
 };
 
@@ -44,8 +45,22 @@ export interface StoredFile {
   originalName: string;
   mimeType: string;
   sizeBytes: number;
+  /** Documents only: last day of validity. */
+  expiresOn: string | null;
+  due: DueInfo | null;
   createdAt: string;
   url: string;
+}
+
+/** A document with an expiry date, as listed across all vehicles. */
+export interface ExpiringDocument extends StoredFile {
+  vehicleLabel: string;
+  due: DueInfo;
+}
+
+export interface DocumentUpdate {
+  category?: DocumentCategory;
+  expiresOn?: string | null;
 }
 
 export const PROJECT_STATUSES = ['planned', 'active', 'done'] as const;
@@ -245,6 +260,14 @@ export type ServiceEntryInput = Omit<ServiceEntry, 'id' | 'vehicleId' | 'created
 
 export type DueStatus = 'overdue' | 'soon' | 'ok' | 'done' | 'unknown';
 
+export interface DueInfo {
+  nextDate: string | null;
+  nextKm: number | null;
+  daysLeft: number | null;
+  kmLeft: number | null;
+  status: DueStatus;
+}
+
 export interface Reminder {
   id: string;
   vehicleId: string;
@@ -260,13 +283,7 @@ export interface Reminder {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
-  due: {
-    nextDate: string | null;
-    nextKm: number | null;
-    daysLeft: number | null;
-    kmLeft: number | null;
-    status: DueStatus;
-  };
+  due: DueInfo;
 }
 
 export type ReminderInput = Pick<
