@@ -103,7 +103,6 @@ export default function VehicleScene({ modelUrl, hotspots, selectedId, draft, pl
       onPointerMissed={() => !placing && onSelect(null)}
       onCreated={() => setReady(true)}
     >
-      <color attach="background" args={['#1b263b']} />
       <hemisphereLight args={['#f4f1de', '#22304a', 1.4]} />
       <directionalLight position={[5, 8, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
       <directionalLight position={[-6, 3, -5]} intensity={0.8} color="#8fa8c8" />

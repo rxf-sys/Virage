@@ -14,16 +14,16 @@
   gap: 2px;
   padding: 12px 14px;
   border-radius: var(--radius-s);
-  background: var(--c-surface-2);
+  background: var(--fill);
   color: inherit;
   text-decoration: none;
-  border-left: 3px solid #c88a2c;
+  border-left: 3px solid var(--chart-1);
   transition:
     background 0.2s,
     transform 0.25s var(--ease-out);
 }
 .log-item:hover {
-  background: var(--c-surface-3);
+  background: var(--fill-strong);
   transform: translateX(3px);
 }
 .log-item__title {
@@ -32,10 +32,10 @@
 .log-item__meta,
 .log-item__channels {
   font-size: 13px;
-  color: var(--c-text-2);
+  color: var(--label-2);
 }
 .log-item__channels {
-  color: var(--c-muted);
+  color: var(--label-2);
 }
 
 .log-controls {
@@ -62,7 +62,7 @@
   gap: 6px 16px;
   padding-bottom: 12px;
   font-size: 13px;
-  color: var(--c-text);
+  color: var(--label);
 }
 .chip-row {
   display: flex;
@@ -72,9 +72,9 @@
 .chip {
   padding: 6px 12px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--hairline);
   background: transparent;
-  color: var(--c-text-2);
+  color: var(--label-2);
   font: 500 13px var(--font);
   cursor: pointer;
   transition:
@@ -83,13 +83,13 @@
     border-color 0.2s;
 }
 .chip:hover:not(:disabled) {
-  border-color: var(--c-steel);
-  color: var(--c-text);
+  border-color: var(--gray);
+  color: var(--label);
 }
 .chip[aria-pressed='true'] {
-  background: var(--c-sand);
-  border-color: var(--c-sand);
-  color: var(--c-ground);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-content);
 }
 .chip:disabled {
   opacity: 0.45;
@@ -112,7 +112,7 @@
   font-size: 14px;
 }
 .log-chart__unit {
-  color: var(--c-muted);
+  color: var(--label-2);
   font-weight: 500;
 }
 .log-chart__plot {
@@ -125,25 +125,25 @@
   overflow: visible;
 }
 .log-chart__grid {
-  stroke: var(--c-line-soft);
+  stroke: var(--hairline);
   stroke-width: 1;
 }
 .log-chart__tick {
-  fill: var(--c-muted);
+  fill: var(--label-2);
   font: 500 11px var(--font);
   font-variant-numeric: tabular-nums;
 }
 .log-chart__marker {
-  stroke: var(--c-sand);
+  stroke: var(--accent);
   stroke-opacity: 0.45;
   stroke-dasharray: 3 4;
 }
 .log-chart__crosshair {
-  stroke: var(--c-text-2);
+  stroke: var(--label-2);
   stroke-width: 1;
 }
 .log-chart__dot {
-  stroke: var(--c-surface);
+  stroke: var(--bg-group);
   stroke-width: 2;
 }
 .log-chart__tooltip {
@@ -155,24 +155,24 @@
   min-width: 120px;
   padding: 8px 10px;
   border-radius: var(--radius-s);
-  background: var(--c-ground);
-  border: 1px solid var(--c-line);
-  box-shadow: var(--shadow-lift);
+  background: var(--bg-content);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-glass);
   font-size: 12px;
   pointer-events: none;
   z-index: 2;
 }
 .log-chart__tooltip-time {
-  color: var(--c-muted);
+  color: var(--label-2);
 }
 .log-chart__tooltip-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--c-text);
+  color: var(--label);
 }
 .log-chart__tooltip-label {
-  color: var(--c-text-2);
+  color: var(--label-2);
 }
 .log-chart__swatch {
   display: inline-block;
@@ -194,7 +194,7 @@
   gap: 10px;
   padding: 18px;
   border-radius: var(--radius-m);
-  background: var(--c-surface-2);
+  background: var(--fill);
 }
 .live-connect__option h2 {
   margin: 0;
@@ -222,26 +222,26 @@
 }
 .gauge__value {
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--c-cream);
+  color: var(--label);
 }
 .gauge__unit {
   font-size: 14px;
   font-weight: 500;
-  color: var(--c-muted);
+  color: var(--label-2);
 }
 .gauge__track {
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--c-surface-3);
+  background: var(--fill-strong);
   overflow: hidden;
 }
 .gauge__fill {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #c88a2c;
+  background: var(--chart-1);
 }
 .live-record__row {
   display: flex;
@@ -253,7 +253,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--c-warn);
+  background: var(--orange);
   animation: rec-pulse 1.2s ease-in-out infinite;
 }
 @keyframes rec-pulse {

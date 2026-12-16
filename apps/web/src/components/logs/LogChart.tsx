@@ -85,13 +85,13 @@ export function LogChart({ title, unit, series, xMax, markers = [], hoverT, onHo
             <line key={`m${i}`} x1={x(t)} x2={x(t)} y1={M.top} y2={M.top + plotH} className="log-chart__marker" />
           ))}
           {paths.map((p) => (
-            <path key={p.key} d={p.d} fill="none" stroke={p.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            <path key={p.key} d={p.d} fill="none" style={{ stroke: p.color }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           ))}
           {hoverT !== null && (
             <line x1={x(hoverT)} x2={x(hoverT)} y1={M.top} y2={M.top + plotH} className="log-chart__crosshair" />
           )}
           {hovered.map((h) => (
-            <circle key={h.key} cx={x(h.t)} cy={y(h.v)} r={4} fill={h.color} className="log-chart__dot" />
+            <circle key={h.key} cx={x(h.t)} cy={y(h.v)} r={4} style={{ fill: h.color }} className="log-chart__dot" />
           ))}
           <rect
             x={M.left}

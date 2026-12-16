@@ -1,21 +1,21 @@
 /* Maintenance: reminders, service book and costs. */
 
 .status-pill--due-overdue {
-  background: rgb(217 154 126 / 18%);
-  color: var(--c-warn);
+  background: color-mix(in srgb, var(--orange) 13%, transparent);
+  color: color-mix(in srgb, var(--orange) 82%, var(--label));
 }
 .status-pill--due-soon {
-  background: rgb(212 196 168 / 18%);
-  color: var(--c-sand);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, var(--label));
 }
 .status-pill--due-ok,
 .status-pill--due-done {
-  background: rgb(119 141 122 / 18%);
-  color: var(--c-sage-light);
+  background: color-mix(in srgb, var(--green) 13%, transparent);
+  color: color-mix(in srgb, var(--green) 82%, var(--label));
 }
 .status-pill--due-unknown {
-  background: var(--c-surface-3);
-  color: var(--c-muted);
+  background: var(--fill-strong);
+  color: color-mix(in srgb, var(--label-2) 82%, var(--label));
 }
 
 .reminder-list,
@@ -33,21 +33,21 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--radius-s);
-  background: var(--c-surface-2);
-  border-left: 3px solid var(--c-steel);
+  background: var(--fill);
+  border-left: 3px solid var(--gray);
 }
 .reminder--overdue {
-  border-left-color: var(--c-warn);
+  border-left-color: var(--orange);
 }
 .reminder--overdue .status-pill {
   animation: pulse-warn 2.4s ease-in-out infinite;
 }
 .reminder--soon {
-  border-left-color: var(--c-sand);
+  border-left-color: var(--accent);
 }
 .reminder--ok,
 .reminder--done {
-  border-left-color: var(--c-sage);
+  border-left-color: var(--green);
 }
 .reminder__main,
 .service-entry__main {
@@ -59,7 +59,7 @@
 }
 .reminder__vehicle {
   font-size: 12px;
-  color: var(--c-muted);
+  color: var(--label-2);
 }
 .reminder__title,
 .service-entry__title {
@@ -68,10 +68,10 @@
 .reminder__meta,
 .service-entry__meta {
   font-size: 13px;
-  color: var(--c-text-2);
+  color: var(--label-2);
 }
 .service-entry__meta a {
-  color: var(--c-sand);
+  color: var(--accent);
 }
 
 .service-entry {
@@ -80,19 +80,19 @@
   gap: 14px;
   padding: 12px 14px;
   border-radius: var(--radius-s);
-  background: var(--c-surface-2);
+  background: var(--fill);
 }
 .service-entry__date {
   flex: none;
   width: 86px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--c-sand);
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 .service-entry__notes {
   font-size: 13px;
-  color: var(--c-muted);
+  color: var(--label-2);
 }
 .service-entry__cost {
   font-weight: 600;
@@ -107,7 +107,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 4px 0 18px;
-  border-bottom: 1px solid var(--c-line);
+  border-bottom: 1px solid var(--hairline);
 }
 .inline-form__grid {
   display: grid;
@@ -125,7 +125,7 @@
 
 .disclosure summary {
   cursor: pointer;
-  color: var(--c-text-2);
+  color: var(--label-2);
   font-size: 14px;
   margin-bottom: 10px;
 }
@@ -150,8 +150,8 @@
 .costs__totals strong {
   display: block;
   font-size: 20px;
-  font-weight: 800;
-  color: var(--c-sand);
+  font-weight: 600;
+  color: var(--label);
 }
 .cost-years {
   margin: 0;
@@ -169,21 +169,21 @@
   font-size: 13px;
 }
 .cost-year__label {
-  color: var(--c-muted);
+  color: var(--label-2);
   font-variant-numeric: tabular-nums;
 }
 .cost-year__bar {
   display: flex;
   height: 10px;
   border-radius: var(--radius-pill);
-  background: var(--c-surface-3);
+  background: var(--fill-strong);
   overflow: hidden;
 }
 .cost-year__service {
-  background: var(--c-sage);
+  background: var(--green);
 }
 .cost-year__parts {
-  background: rgb(212 196 168 / 50%);
+  background: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .cost-year__value {
   font-weight: 600;
@@ -193,10 +193,10 @@
 @keyframes pulse-warn {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(217 154 126 / 0%);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--orange) 0%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 4px rgb(217 154 126 / 18%);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--orange) 18%, transparent);
   }
 }
 

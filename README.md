@@ -117,6 +117,8 @@ The mark (*Apex*) is a straight approach and a curved racing line meeting in a V
 | Steel | `#415A77` | Mark on light, surfaces |
 | Cream | `#F4F1DE` | Text on dark |
 
+The app interface follows macOS conventions: system font stack (SF Pro, Inter, Segoe UI), a floating glass sidebar, segmented controls and semantic colour tokens (`apps/web/src/styles/tokens.css`) with light and dark appearance. The appearance follows the system by default and can be switched in the sidebar.
+
 ## Roadmap
 
 1. Scaffold: web app, server, Docker, CI
@@ -127,3 +129,11 @@ The mark (*Apex*) is a straight approach and a curved racing line meeting in a V
 6. Live OBD via Web Bluetooth (ELM327)
 7. 3D vehicle view
 8. Logo, app icon and favicon
+9. macOS-style redesign with light and dark appearance
+10. Fuel log and consumption
+11. Documents with expiry dates and reminders
+12. Read and clear OBD fault codes
+13. Performance runs (0–100, 100–200 km/h)
+14. Parts wish list with budget
+15. Value tracking
+16. Export and backup

@@ -9,12 +9,12 @@
   aspect-ratio: 16 / 10;
   border-radius: var(--radius-m);
   overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 20%, var(--c-surface-3), var(--c-surface) 70%);
-  border: 1px solid var(--c-line-soft);
+  background: var(--stage);
+  border: 0.5px solid var(--hairline);
 }
 
 .garage3d__stage--placing {
-  border-color: var(--c-sand);
+  border-color: var(--accent);
 }
 
 .scene-canvas {
@@ -31,7 +31,7 @@
   height: 100%;
   margin: 0;
   padding: 24px;
-  color: var(--c-muted);
+  color: var(--label-2);
   text-align: center;
 }
 
@@ -43,9 +43,12 @@
   margin: 0;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  background: rgb(13 27 42 / 85%);
-  color: var(--c-sand-light);
-  font-size: 0.85rem;
+  background: var(--overlay);
+  border: 0.5px solid var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--label);
+  font-size: 13px;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -70,7 +73,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(212 196 168 / 22%);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
   cursor: pointer;
 }
 
@@ -79,7 +82,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1.5px solid var(--c-sand);
+  border: 1.5px solid var(--accent);
   animation: hotspot-pulse 2.4s var(--ease-out) infinite;
 }
 
@@ -87,8 +90,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--c-sand);
-  box-shadow: 0 0 0 2px var(--c-ground);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-content);
   transition: transform 0.2s var(--ease-out);
 }
 
@@ -98,17 +101,17 @@
 }
 
 .hotspot-marker--active {
-  background: rgb(157 181 159 / 30%);
+  background: color-mix(in srgb, var(--green) 30%, transparent);
 }
 
 .hotspot-marker--active::before,
 .hotspot-marker--draft::before {
-  border-color: var(--c-sage-light);
+  border-color: var(--green);
 }
 
 .hotspot-marker--active .hotspot-marker__dot,
 .hotspot-marker--draft .hotspot-marker__dot {
-  background: var(--c-sage-light);
+  background: var(--green);
 }
 
 .hotspot-marker__label {
@@ -118,9 +121,12 @@
   translate: 0 -50%;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: rgb(13 27 42 / 90%);
-  color: var(--c-text);
-  font: 600 0.78rem var(--font);
+  background: var(--overlay);
+  border: 0.5px solid var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--label);
+  font: 600 12px var(--font);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -142,7 +148,7 @@
   gap: 8px;
   padding: 14px;
   border-radius: var(--radius-s);
-  background: var(--c-surface-2);
+  background: var(--fill);
 }
 
 .hotspot-detail h3 {
@@ -162,7 +168,7 @@
 }
 
 .hotspot-detail__note {
-  color: var(--c-text-2);
+  color: var(--label-2);
   white-space: pre-wrap;
 }
 
@@ -184,7 +190,7 @@
   border: 0;
   border-radius: var(--radius-s);
   background: transparent;
-  color: var(--c-text);
+  color: var(--label);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -193,7 +199,7 @@
 
 .hotspot-list__item:hover,
 .hotspot-list__item--active {
-  background: var(--c-surface-2);
+  background: var(--fill);
 }
 
 .hotspot-list__dot {
@@ -201,32 +207,32 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--c-sand);
+  background: var(--accent);
 }
 
 .hotspot-list__item--active .hotspot-list__dot {
-  background: var(--c-sage-light);
+  background: var(--green);
 }
 
 .hotspot-list__meta {
   margin-left: auto;
-  color: var(--c-muted);
+  color: var(--label-2);
   font-size: 0.8rem;
 }
 
 .status-pill--ordered {
-  background: rgb(212 196 168 / 18%);
-  color: var(--c-sand);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, var(--label));
 }
 
 .status-pill--installed {
-  background: rgb(157 181 159 / 18%);
-  color: var(--c-sage-light);
+  background: color-mix(in srgb, var(--green) 13%, transparent);
+  color: color-mix(in srgb, var(--green) 82%, var(--label));
 }
 
 .status-pill--removed {
-  background: rgb(169 179 193 / 14%);
-  color: var(--c-muted);
+  background: color-mix(in srgb, var(--gray) 13%, transparent);
+  color: color-mix(in srgb, var(--label-2) 82%, var(--label));
 }
 
 @media (max-width: 900px) {
