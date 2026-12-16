@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installMockApi, makeLog, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
@@ -31,6 +31,22 @@ describe('App shell', () => {
     installMockApi();
     renderAt('/');
     expect(await screen.findByText('Server verbunden')).toBeTruthy();
+  });
+
+  it('lists the vehicles in the sidebar and switches the appearance', async () => {
+    installMockApi([makeVehicle()]);
+    renderAt('/');
+    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
+    const vehicleLink = await within(nav).findByRole('link', { name: 'Golf VII GTI Performance' });
+    expect(vehicleLink.getAttribute('href')).toBe('/vehicles/v1');
+
+    expect(within(nav).getByRole('radio', { name: 'Automatisch' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(within(nav).getByRole('radio', { name: 'Dunkel' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem('virage.theme')).toBe('dark');
+    fireEvent.click(within(nav).getByRole('radio', { name: 'Hell' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    localStorage.removeItem('virage.theme');
   });
 
   it('shows a not-found page for unknown routes', async () => {
@@ -146,6 +162,12 @@ describe('Versions', () => {
       ],
     });
     renderAt('/vehicles/v1');
+    const buildTab = await screen.findByRole('tab', { name: 'Umbau' });
+    expect(screen.getByRole('tab', { name: 'Übersicht' }).getAttribute('aria-selected')).toBe('true');
+    await act(async () => {
+      fireEvent.click(buildTab);
+    });
+    expect(buildTab.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByText('Stage 1')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'V2 mit V1 vergleichen' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
     expect(await screen.findByText('Downpipe: Verbaut')).toBeTruthy();
@@ -192,7 +214,7 @@ describe('Maintenance', () => {
 
   it('records a service entry for a vehicle with a default title', async () => {
     const { calls } = installMockApi([makeVehicle()]);
-    renderAt('/vehicles/v1');
+    renderAt('/vehicles/v1?tab=service');
     const open = await screen.findByRole('button', { name: 'Wartung eintragen' });
     await act(async () => {
       fireEvent.click(open);
@@ -221,7 +243,7 @@ describe('Maintenance', () => {
 describe('Measuring logs', () => {
   it('lists logs on the vehicle page with their version', async () => {
     installMockApi([makeVehicle()], { logs: [makeLog({ versionId: 'ver1' })], versions: [makeVersion()] });
-    renderAt('/vehicles/v1');
+    renderAt('/vehicles/v1?tab=logs');
     const link = await screen.findByRole('link', { name: /Vollgas 3\. Gang/ });
     expect(link.getAttribute('href')).toBe('/logs/l1');
     expect(await screen.findByText(/1,5 s · 2 Messwerte · V1 · Serie/)).toBeTruthy();

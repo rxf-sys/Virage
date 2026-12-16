@@ -14,79 +14,82 @@ body,
 
 body {
   margin: 0;
-  background: var(--c-ground);
-  color: var(--c-text);
+  background: var(--bg-window);
+  color: var(--label);
   font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
 a {
-  color: var(--c-sand);
+  color: var(--accent);
+  text-decoration: none;
 }
 
 a:hover {
-  color: var(--c-cream);
+  text-decoration: underline;
 }
 
 h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 h1 {
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 :focus-visible {
-  outline: 2px solid var(--c-sand);
-  outline-offset: 2px;
+  outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline-offset: 1px;
 }
 
+/* Section and field captions: title case, never shouting capitals. */
 .label {
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-muted);
+  font-weight: 600;
+  color: var(--label-2);
 }
 
 .card {
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  border-radius: var(--radius-l);
+  background: var(--bg-group);
+  border: 0.5px solid var(--hairline);
+  border-radius: var(--radius-m);
   transition:
-    transform 0.35s var(--ease-out),
-    border-color 0.35s,
-    box-shadow 0.35s;
+    transform 0.3s var(--ease-out),
+    box-shadow 0.3s;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
   border-radius: var(--radius-pill);
-  border: 1px solid #34445f;
-  background: var(--c-surface-2);
-  color: var(--c-text);
-  font: 600 14px var(--font);
+  border: 0.5px solid var(--hairline);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-control);
+  color: var(--label);
+  font: 500 13px var(--font);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background 0.25s,
-    transform 0.2s;
+    background 0.2s,
+    transform 0.15s;
 }
 
 .btn:hover {
-  background: var(--c-surface-3);
-  color: var(--c-text);
+  background: var(--fill-strong);
+  color: var(--label);
+  text-decoration: none;
 }
 
 .btn:active {
@@ -94,19 +97,46 @@ h1 {
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .btn--primary {
-  background: var(--c-sand);
-  border-color: var(--c-sand);
-  color: var(--c-ground);
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--label-on-accent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--accent) 40%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 25%);
 }
 
 .btn--primary:hover {
-  background: var(--c-sand-light);
-  color: var(--c-ground);
+  background: var(--accent-hover);
+  color: var(--label-on-accent);
+}
+
+/* Floating glass controls (toolbar groups, buttons over the 3D stage). */
+.glass {
+  background: var(--glass-strong);
+  border: 0.5px solid var(--glass-edge);
+  box-shadow:
+    var(--shadow-control),
+    inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--bg-group);
+    --glass-strong: var(--bg-elevated);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

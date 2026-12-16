@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { FilePicker } from '../components/FilePicker';
 import { PageHeader } from '../components/PageHeader';
@@ -31,8 +31,21 @@ function facts(v: Vehicle): [string, string][] {
   ];
 }
 
+const TABS = [
+  ['overview', 'Übersicht'],
+  ['build', 'Umbau'],
+  ['service', 'Wartung'],
+  ['logs', 'Messfahrten'],
+  ['documents', 'Dokumente'],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
 export function VehiclePage() {
   const { id = '' } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const tab: Tab = TABS.some(([key]) => key === requestedTab) ? (requestedTab as Tab) : 'overview';
+  const selectTab = (next: Tab) => setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
   const navigate = useNavigate();
   const vehicle = useAsync(() => api.getVehicle(id), [id]);
   const files = useAsync(() => api.listFiles(id), [id]);
@@ -131,120 +144,152 @@ export function VehiclePage() {
 
       {actionError && <ErrorNotice error={actionError} />}
 
-      <div className="vehicle-layout">
-        <section className="card vehicle-hero" aria-label="Titelbild">
-          {v.coverFileId ? <img src={fileUrl(v.coverFileId)} alt={`Titelbild ${vehicleTitle(v)}`} /> : <VehicleSilhouette />}
-        </section>
-        <section className="card facts" aria-labelledby="facts-heading">
-          <h2 id="facts-heading">Stammdaten</h2>
-          <dl>
-            {facts(v).map(([label, value]) => (
-              <div key={label} className="facts__row">
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {v.notes && <p className="facts__notes">{v.notes}</p>}
-        </section>
+      <div className="segmented vehicle-tabs" role="tablist" aria-label="Bereiche">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls="vehicle-panel"
+            className="segmented__item"
+            onClick={() => selectTab(key)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      <Vehicle3D vehicleId={v.id} models={models} onModelsChanged={files.reload} />
-      <VehicleProjects vehicleId={v.id} />
-      <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
-      <VehicleLogs vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
-      <VehicleMaintenance
-        vehicleId={v.id}
-        documents={documents}
-        onChanged={() => {
-          vehicle.reload();
-          setHistoryKey((k) => k + 1);
-        }}
-      />
+      <div id="vehicle-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="page">
+        {tab === 'overview' && (
+          <>
+            <div className="vehicle-layout">
+              <section className="card vehicle-hero" aria-label="Titelbild">
+                {v.coverFileId ? <img src={fileUrl(v.coverFileId)} alt={`Titelbild ${vehicleTitle(v)}`} /> : <VehicleSilhouette />}
+              </section>
+              <section className="card facts" aria-labelledby="facts-heading">
+                <h2 id="facts-heading">Stammdaten</h2>
+                <dl>
+                  {facts(v).map(([label, value]) => (
+                    <div key={label} className="facts__row">
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {v.notes && <p className="facts__notes">{v.notes}</p>}
+              </section>
+            </div>
 
-      <section className="card section" aria-labelledby="photos-heading">
-        <div className="section__header">
-          <h2 id="photos-heading">Fotos</h2>
-          <FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp,image/heic" multiple disabled={busy} onFiles={(list) => uploadAll(list)} />
-        </div>
-        {files.error && <ErrorNotice error={files.error} onRetry={files.reload} />}
-        {photos.length === 0 ? (
-          <p className="muted">Noch keine Fotos. Das erste Foto wird automatisch zum Titelbild.</p>
-        ) : (
-          <ul className="photo-grid">
-            {photos.map((photo) => (
-              <li key={photo.id} className="photo">
-                <img src={photo.url} alt={photo.originalName} loading="lazy" />
-                {photo.id === v.coverFileId && <span className="badge">Titelbild</span>}
-                <div className="photo__actions">
-                  {photo.id !== v.coverFileId && (
-                    <button type="button" className="btn btn--small" disabled={busy} onClick={() => run(() => api.setCover(v.id, photo.id))}>
-                      Als Titelbild
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn--small"
-                    disabled={busy}
-                    aria-label={`${photo.originalName} löschen`}
-                    onClick={() => run(() => api.deleteFile(photo.id))}
-                  >
-                    Löschen
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+            <Vehicle3D vehicleId={v.id} models={models} onModelsChanged={files.reload} />
+            <section className="card section" aria-labelledby="photos-heading">
+              <div className="section__header">
+                <h2 id="photos-heading">Fotos</h2>
+                <FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp,image/heic" multiple disabled={busy} onFiles={(list) => uploadAll(list)} />
+              </div>
+              {files.error && <ErrorNotice error={files.error} onRetry={files.reload} />}
+              {photos.length === 0 ? (
+                <p className="muted">Noch keine Fotos. Das erste Foto wird automatisch zum Titelbild.</p>
+              ) : (
+                <ul className="photo-grid">
+                  {photos.map((photo) => (
+                    <li key={photo.id} className="photo">
+                      <img src={photo.url} alt={photo.originalName} loading="lazy" />
+                      {photo.id === v.coverFileId && <span className="badge">Titelbild</span>}
+                      <div className="photo__actions">
+                        {photo.id !== v.coverFileId && (
+                          <button type="button" className="btn btn--small" disabled={busy} onClick={() => run(() => api.setCover(v.id, photo.id))}>
+                            Als Titelbild
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn--small"
+                          disabled={busy}
+                          aria-label={`${photo.originalName} löschen`}
+                          onClick={() => run(() => api.deleteFile(photo.id))}
+                        >
+                          Löschen
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+          </>
         )}
-      </section>
-
-      <section className="card section" aria-labelledby="docs-heading">
-        <div className="section__header">
-          <h2 id="docs-heading">Dokumente</h2>
-          <div className="actions">
-            <label className="select">
-              <span className="visually-hidden">Kategorie</span>
-              <select value={docCategory} onChange={(e) => setDocCategory(e.target.value as DocumentCategory)}>
-                {DOCUMENT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {DOCUMENT_CATEGORY_LABELS[c]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <FilePicker label="PDF hochladen" accept="application/pdf" multiple disabled={busy} onFiles={(list) => uploadAll(list, docCategory)} />
-          </div>
-        </div>
-        {documents.length === 0 ? (
-          <p className="muted">Noch keine Dokumente. Lege hier Fahrzeugschein, Gutachten, Rechnungen und Prüfberichte als PDF ab.</p>
-        ) : (
-          <ul className="doc-list">
-            {documents.map((doc) => (
-              <li key={doc.id} className="doc">
-                <div className="doc__main">
-                  <a href={doc.url} target="_blank" rel="noreferrer" className="doc__name">
-                    {doc.originalName}
-                  </a>
-                  <span className="doc__meta">
-                    {doc.category ? DOCUMENT_CATEGORY_LABELS[doc.category] : 'Sonstiges'} · {formatBytes(doc.sizeBytes)} · {formatDate(doc.createdAt)}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn--small"
-                  disabled={busy}
-                  aria-label={`${doc.originalName} löschen`}
-                  onClick={() => run(() => api.deleteFile(doc.id))}
-                >
-                  Löschen
-                </button>
-              </li>
-            ))}
-          </ul>
+        {tab === 'build' && (
+          <>
+            <VehicleProjects vehicleId={v.id} />
+            <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
+            <ChangeLog vehicleId={v.id} refreshKey={historyKey} />
+          </>
         )}
-      </section>
+        {tab === 'service' && (
+          <VehicleMaintenance
+            vehicleId={v.id}
+            documents={documents}
+            onChanged={() => {
+              vehicle.reload();
+              setHistoryKey((k) => k + 1);
+            }}
+          />
+        )}
+        {tab === 'logs' && <VehicleLogs vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />}
+        {tab === 'documents' && (
+          <>
+            <section className="card section" aria-labelledby="docs-heading">
+              <div className="section__header">
+                <h2 id="docs-heading">Dokumente</h2>
+                <div className="actions">
+                  <label className="select">
+                    <span className="visually-hidden">Kategorie</span>
+                    <select value={docCategory} onChange={(e) => setDocCategory(e.target.value as DocumentCategory)}>
+                      {DOCUMENT_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {DOCUMENT_CATEGORY_LABELS[c]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <FilePicker label="PDF hochladen" accept="application/pdf" multiple disabled={busy} onFiles={(list) => uploadAll(list, docCategory)} />
+                </div>
+              </div>
+              {documents.length === 0 ? (
+                <p className="muted">Noch keine Dokumente. Lege hier Fahrzeugschein, Gutachten, Rechnungen und Prüfberichte als PDF ab.</p>
+              ) : (
+                <ul className="doc-list">
+                  {documents.map((doc) => (
+                    <li key={doc.id} className="doc">
+                      <div className="doc__main">
+                        <a href={doc.url} target="_blank" rel="noreferrer" className="doc__name">
+                          {doc.originalName}
+                        </a>
+                        <span className="doc__meta">
+                          {doc.category ? DOCUMENT_CATEGORY_LABELS[doc.category] : 'Sonstiges'} · {formatBytes(doc.sizeBytes)} · {formatDate(doc.createdAt)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn--small"
+                        disabled={busy}
+                        aria-label={`${doc.originalName} löschen`}
+                        onClick={() => run(() => api.deleteFile(doc.id))}
+                      >
+                        Löschen
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
-      <ChangeLog vehicleId={v.id} refreshKey={historyKey} />
+          </>
+        )}
+      </div>
     </div>
   );
 }

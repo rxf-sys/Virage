@@ -14,7 +14,7 @@ const CURVE = 'M58 94 C66 66 78 40 100 24';
 const EASE = [0.6, 0, 0.2, 1] as const;
 
 /** Virage mark: a straight approach and a curved racing line meeting in a V, with the apex dot. */
-export function LogoMark({ size = 32, animate = false, color = 'var(--c-sand)', title }: LogoMarkProps) {
+export function LogoMark({ size = 32, animate = false, color = 'var(--label)', title }: LogoMarkProps) {
   const reduceMotion = useReducedMotion();
   const draw = animate && !reduceMotion;
 

@@ -1,7 +1,8 @@
 import type { LogChannel, VersionSummary } from './types';
 
 /** Validated against the dark chart surface (dataviz palette check): this log, comparison log. */
-export const LOG_COLORS = ['#c88a2c', '#4f95e8'] as const;
+/** Chart series colours as CSS variables (validated per appearance in tokens.css): this log, comparison. */
+export const LOG_COLORS = ['var(--chart-1)', 'var(--chart-2)'] as const;
 
 export const channelLabel = (c: Pick<LogChannel, 'name' | 'group'>) => (c.group ? `${c.name} (${c.group})` : c.name);
 

@@ -1,30 +1,95 @@
-/* Holst palette and design tokens. */
+/*
+ * Design tokens in the style of macOS (system grays, system colours, materials).
+ * Light is the default. lib/theme.ts resolves the user's choice (auto, light, dark)
+ * and sets data-theme="dark" on <html> when the dark appearance applies.
+ */
 :root {
-  --c-ground: #0d1b2a;
-  --c-sidebar: #0a1622;
-  --c-surface: #1b263b;
-  --c-surface-2: #22304a;
-  --c-surface-3: #2b3a55;
-  --c-line: #2e3d58;
-  --c-line-soft: #243149;
-  --c-steel: #415a77;
-  --c-sage: #778d7a;
-  --c-sage-light: #9db59f;
-  --c-sand: #d4c4a8;
-  --c-sand-light: #e8ddc8;
-  --c-cream: #f4f1de;
-  --c-text: var(--c-cream);
-  --c-text-2: #dcd6c2;
-  --c-muted: #a9b3c1;
-  --c-info: #8fa8c8;
-  --c-warn: #d99a7e;
+  color-scheme: light;
 
-  --radius-s: 10px;
-  --radius-m: 14px;
-  --radius-l: 18px;
+  --bg-window: #e8e8ea;
+  --bg-content: #ffffff;
+  --bg-group: #f5f5f7;
+  --bg-elevated: #ffffff;
+  --fill: rgb(0 0 0 / 5%);
+  --fill-strong: rgb(0 0 0 / 9%);
+  --hairline: rgb(0 0 0 / 9%);
+
+  --label: #1d1d1f;
+  --label-2: #636366;
+  --label-3: #6e6e73;
+  --label-on-accent: #ffffff;
+
+  --accent: #0071e3;
+  --accent-hover: #0062c4;
+  --green: #248a3d;
+  --orange: #c25e00;
+  --red: #d70015;
+  --info: #5e5ce6;
+  --gray: #8e8e93;
+  --icon-tint: #0071e3;
+
+  /* Liquid Glass: translucent material with a light edge, used sparingly for navigation and floating controls. */
+  --glass: rgb(246 246 248 / 72%);
+  --glass-strong: rgb(255 255 255 / 78%);
+  --glass-edge: rgb(0 0 0 / 8%);
+  --glass-highlight: rgb(255 255 255 / 90%);
+  --glass-blur: blur(30px) saturate(180%);
+  --shadow-glass: 0 8px 40px rgb(0 0 0 / 10%);
+  --shadow-control: 0 1px 3px rgb(0 0 0 / 12%);
+  --shadow-card: 0 0 0 0.5px rgb(0 0 0 / 6%), 0 6px 20px -12px rgb(0 0 0 / 25%);
+  --overlay: rgb(255 255 255 / 70%);
+
+  --stage: radial-gradient(120% 120% at 30% 0%, #ffffff, #e5e5ea 75%);
+
+  /* Chart series, validated for colour-vision deficiency and 3:1 contrast on --bg-group. */
+  --chart-1: #b86e00;
+  --chart-2: #2f74d0;
+
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 16px;
   --radius-pill: 999px;
 
-  --font: Manrope, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'Segoe UI', system-ui, sans-serif;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --shadow-lift: 0 18px 40px -18px rgb(0 0 0 / 60%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-window: #161616;
+  --bg-content: #1e1e1e;
+  --bg-group: #2a2a2c;
+  --bg-elevated: #323234;
+  --fill: rgb(255 255 255 / 7%);
+  --fill-strong: rgb(255 255 255 / 12%);
+  --hairline: rgb(255 255 255 / 9%);
+
+  --label: #f5f5f7;
+  --label-2: #a1a1a6;
+  --label-3: #8e8e93;
+  --label-on-accent: #ffffff;
+
+  --accent: #0a84ff;
+  --accent-hover: #409cff;
+  --green: #30d158;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+  --info: #7d7aff;
+  --gray: #8e8e93;
+  --icon-tint: #0a99ff;
+
+  --glass: rgb(40 40 44 / 78%);
+  --glass-strong: rgb(60 60 64 / 72%);
+  --glass-edge: rgb(255 255 255 / 10%);
+  --glass-highlight: rgb(255 255 255 / 8%);
+  --shadow-glass: 0 8px 40px rgb(0 0 0 / 30%);
+  --shadow-control: 0 1px 3px rgb(0 0 0 / 40%);
+  --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 7%);
+  --overlay: rgb(30 30 30 / 72%);
+
+  --stage: radial-gradient(120% 120% at 30% 0%, #3a3a3e, #1c1c1e 70%);
+
+  --chart-1: #c88a2c;
+  --chart-2: #4f95e8;
 }
