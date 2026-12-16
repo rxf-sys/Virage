@@ -9,7 +9,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates and OBD fault codes work.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates OBD fault codes and a parts wish list work.
 
 ## Structure
 
@@ -62,6 +62,9 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
 | `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
 | `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
+| `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |
+| `PATCH`, `DELETE` | `/api/wishlist/:id` | Update or delete a wish |
+| `POST` | `/api/wishlist/:id/move` | Turn a wish into a planned part of a project of the same vehicle |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |

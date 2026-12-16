@@ -15,6 +15,7 @@ import type {
   StoredFile,
   Vehicle,
   VersionSummary,
+  Wishlist,
 } from '../lib/types';
 
 export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
@@ -37,6 +38,7 @@ export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
     mileageKm: 98420,
     notes: null,
     coverFileId: null,
+    wishlistBudgetCents: null,
     createdAt: '2026-12-15T10:00:00.000Z',
     updatedAt: '2026-12-15T10:00:00.000Z',
     ...patch,
@@ -188,6 +190,7 @@ export interface MockData {
   fuel?: FuelLog;
   expiring?: ExpiringDocument[];
   faultScans?: FaultScan[];
+  wishlist?: Wishlist;
 }
 
 /** In-memory fake of the API, installed as global fetch. */
@@ -244,6 +247,11 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       files[index] = { ...(files[index] as StoredFile), ...body };
       return json(files[index]);
     }
+    const wishMatch = /^\/api\/vehicles\/([^/]+)\/wishlist$/.exec(url);
+    if (wishMatch && method === 'GET') return json(data.wishlist ?? { items: [], budgetCents: null, totalCents: 0, unpricedCount: 0 });
+    if (wishMatch && method === 'POST') return json({ ...body, id: 'w-new', vehicleId: wishMatch[1] }, 201);
+    const moveMatch = /^\/api\/wishlist\/([^/]+)\/move$/.exec(url);
+    if (moveMatch) return json(makePart({ id: 'part-moved', projectId: body.projectId }), 201);
     const hotspotsMatch = /^\/api\/vehicles\/([^/]+)\/hotspots$/.exec(url);
     if (hotspotsMatch && method === 'GET') return json(hotspots.filter((h) => h.vehicleId === hotspotsMatch[1]));
     if (hotspotsMatch && method === 'POST') {

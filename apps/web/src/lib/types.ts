@@ -19,11 +19,13 @@ export interface Vehicle {
   mileageKm: number | null;
   notes: string | null;
   coverFileId: string | null;
+  /** Budget for the parts wish list, in euro cents. */
+  wishlistBudgetCents: number | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export type VehicleInput = Omit<Vehicle, 'id' | 'coverFileId' | 'createdAt' | 'updatedAt'>;
+export type VehicleInput = Omit<Vehicle, 'id' | 'coverFileId' | 'wishlistBudgetCents' | 'createdAt' | 'updatedAt'>;
 
 export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
@@ -200,7 +202,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -407,3 +409,35 @@ export interface FaultScan {
 }
 
 export type FaultScanInput = Pick<FaultScan, 'action' | 'milOn' | 'stored' | 'pending' | 'source'>;
+
+export const WISH_PRIORITIES = ['high', 'medium', 'low'] as const;
+export type WishPriority = (typeof WISH_PRIORITIES)[number];
+export const WISH_PRIORITY_LABELS: Record<WishPriority, string> = {
+  high: 'Hoch',
+  medium: 'Mittel',
+  low: 'Niedrig',
+};
+
+export interface WishItem {
+  id: string;
+  vehicleId: string;
+  name: string;
+  brand: string | null;
+  category: PartCategory;
+  url: string | null;
+  priceCents: number | null;
+  quantity: number;
+  priority: WishPriority;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WishItemInput = Omit<WishItem, 'id' | 'vehicleId' | 'createdAt' | 'updatedAt'>;
+
+export interface Wishlist {
+  items: WishItem[];
+  budgetCents: number | null;
+  totalCents: number;
+  unpricedCount: number;
+}

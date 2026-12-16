@@ -12,6 +12,7 @@ import { DocumentList } from '../components/documents/DocumentList';
 import { VehicleFaults } from '../components/faults/VehicleFaults';
 import { VehicleFuel } from '../components/vehicle/VehicleFuel';
 import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
+import { VehicleWishlist } from '../components/vehicle/VehicleWishlist';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { api, fileUrl } from '../lib/api';
@@ -228,7 +229,8 @@ export function VehiclePage() {
         )}
         {tab === 'build' && (
           <>
-            <VehicleProjects vehicleId={v.id} />
+            <VehicleProjects vehicleId={v.id} refreshKey={historyKey} />
+            <VehicleWishlist vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
             <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
             <ChangeLog vehicleId={v.id} refreshKey={historyKey} />
           </>

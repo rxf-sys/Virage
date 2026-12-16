@@ -27,6 +27,9 @@ import type {
   Vehicle,
   VehicleInput,
   VersionSummary,
+  WishItem,
+  WishItemInput,
+  Wishlist,
 } from './types';
 
 export class ApiError extends Error {
@@ -113,6 +116,14 @@ export const api = {
   saveFaultScan: (vehicleId: string, input: FaultScanInput) =>
     request<FaultScan>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`, json('POST', input)),
   deleteFaultScan: (id: string) => request<void>(`/api/fault-scans/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  getWishlist: (vehicleId: string) => request<Wishlist>(`/api/vehicles/${encodeURIComponent(vehicleId)}/wishlist`),
+  createWish: (vehicleId: string, input: WishItemInput) =>
+    request<WishItem>(`/api/vehicles/${encodeURIComponent(vehicleId)}/wishlist`, json('POST', input)),
+  updateWish: (id: string, input: Partial<WishItemInput>) => request<WishItem>(`/api/wishlist/${encodeURIComponent(id)}`, json('PATCH', input)),
+  deleteWish: (id: string) => request<void>(`/api/wishlist/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  moveWish: (id: string, projectId: string) => request<Part>(`/api/wishlist/${encodeURIComponent(id)}/move`, json('POST', { projectId })),
+  setWishlistBudget: (vehicleId: string, budgetCents: number | null) =>
+    request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { wishlistBudgetCents: budgetCents })),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
   createFuel: (vehicleId: string, input: FuelEntryInput) =>
     request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),

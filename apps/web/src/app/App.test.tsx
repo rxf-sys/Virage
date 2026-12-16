@@ -300,6 +300,64 @@ describe('Fault history', () => {
   });
 });
 
+describe('Wish list', () => {
+  const wish = {
+    id: 'w1',
+    vehicleId: 'v1',
+    name: 'Downpipe',
+    brand: 'Milltek',
+    category: 'exhaust' as const,
+    url: 'https://example.com/downpipe',
+    priceCents: 89_900,
+    quantity: 1,
+    priority: 'high' as const,
+    notes: null,
+    createdAt: '2026-12-16T10:00:00Z',
+    updatedAt: '2026-12-16T10:00:00Z',
+  };
+
+  it('shows totals against the budget and moves a wish into a project', async () => {
+    const { calls } = installMockApi([makeVehicle()], {
+      projects: [makeProject({ id: 'p1', title: 'Abgasanlage', status: 'active' })],
+      wishlist: { items: [wish], budgetCents: 50_000, totalCents: 89_900, unpricedCount: 0 },
+    });
+    renderAt('/vehicles/v1?tab=build');
+    expect(await screen.findByText('Downpipe')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Zum Händler' }).getAttribute('href')).toBe('https://example.com/downpipe');
+    expect(screen.getByText(/399,00\s€ drüber/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ins Projekt' }));
+    });
+    expect(calls.find((c) => c.url === '/api/wishlist/w1/move')?.body).toEqual({ projectId: 'p1' });
+  });
+
+  it('adds a wish with price and dealer link', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1?tab=build');
+    const open = await screen.findByRole('button', { name: 'Wunsch hinzufügen' });
+    await act(async () => {
+      fireEvent.click(open);
+    });
+    fireEvent.change(screen.getByLabelText('Teil'), { target: { value: 'Felgen' } });
+    fireEvent.change(screen.getByLabelText('Preis', { selector: 'input' }), { target: { value: '450' } });
+    fireEvent.change(screen.getByLabelText('Anzahl'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Link zum Händler'), { target: { value: 'https://example.com/felgen' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    });
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/vehicles/v1/wishlist')?.body).toEqual({
+      name: 'Felgen',
+      brand: null,
+      category: 'other',
+      priceCents: 45_000,
+      quantity: 4,
+      url: 'https://example.com/felgen',
+      priority: 'medium',
+      notes: null,
+    });
+  });
+});
+
 describe('Fuel log', () => {
   it('shows consumption stats and records a fill', async () => {
     const { calls } = installMockApi([makeVehicle()], {
