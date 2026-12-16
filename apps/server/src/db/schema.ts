@@ -26,6 +26,8 @@ export const vehicles = sqliteTable('vehicles', {
   mileageKm: integer('mileage_km'),
   notes: text('notes'),
   coverFileId: text('cover_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
+  /** Budget for the parts wish list, in euro cents. */
+  wishlistBudgetCents: integer('wishlist_budget_cents'),
   ...timestamps,
 });
 
@@ -119,7 +121,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -293,6 +295,31 @@ export const faultScans = sqliteTable(
   (table) => [index('fault_scans_vehicle_idx').on(table.vehicleId, table.createdAt)],
 );
 
+export const WISH_PRIORITIES = ['high', 'medium', 'low'] as const;
+
+/** A part the owner would like to buy, not yet planned in a project. */
+export const wishItems = sqliteTable(
+  'wish_items',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    category: text('category', { enum: PART_CATEGORIES }).notNull().default('other'),
+    /** Dealer or product page. */
+    url: text('url'),
+    /** Unit price in euro cents. */
+    priceCents: integer('price_cents'),
+    quantity: integer('quantity').notNull().default(1),
+    priority: text('priority', { enum: WISH_PRIORITIES }).notNull().default('medium'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('wish_items_vehicle_idx').on(table.vehicleId)],
+);
+
 export type VehicleRow = typeof vehicles.$inferSelect;
 export type FileRow = typeof files.$inferSelect;
 export type ProjectRow = typeof projects.$inferSelect;
@@ -304,6 +331,7 @@ export type ReminderRow = typeof reminders.$inferSelect;
 export type LogRow = typeof logs.$inferSelect;
 export type HotspotRow = typeof hotspots.$inferSelect;
 export type FuelEntryRow = typeof fuelEntries.$inferSelect;
+export type WishItemRow = typeof wishItems.$inferSelect;
 
 /** A refuelling: one entry of the fuel log. */
 export const fuelEntries = sqliteTable(

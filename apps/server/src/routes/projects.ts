@@ -46,7 +46,7 @@ const partProperties = {
 } as const;
 
 const PROJECT_LOGGED_FIELDS = ['title', 'description', 'status', 'budgetCents'];
-const PART_LOGGED_FIELDS = Object.keys(partProperties);
+export const PART_LOGGED_FIELDS = Object.keys(partProperties);
 
 type ProjectInput = Partial<Pick<ProjectRow, 'title' | 'description' | 'status' | 'budgetCents'>>;
 type PartInput = Partial<Omit<PartRow, 'id' | 'projectId' | 'vehicleId' | 'createdAt' | 'updatedAt'>>;

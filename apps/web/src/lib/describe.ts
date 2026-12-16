@@ -119,6 +119,7 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   log: 'Messfahrt',
   fuel: 'Tankfüllung',
   fault: 'Fehlerspeicher',
+  wish: 'Wunsch',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */
@@ -132,6 +133,7 @@ export function describeChange(change: Change): string {
   if (change.entity === 'reminder' && change.diff.lastDoneDate && Object.keys(change.diff).length <= 2) {
     return `Erinnerung zurückgesetzt: ${change.label}`;
   }
+  if (change.entity === 'wish' && change.action === 'create') return `Auf die Wunschliste: ${change.label}`;
   if (change.action === 'create') return `${entity} angelegt: ${change.label}`;
   if (change.action === 'delete') return `${entity} gelöscht: ${change.label}`;
   const statusChange = change.diff.status;
