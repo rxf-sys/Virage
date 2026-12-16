@@ -1,14 +1,51 @@
+import { motion, useReducedMotion } from 'motion/react';
+import { Link } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
+import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
+import { VehicleCard } from '../components/VehicleCard';
+import { api } from '../lib/api';
+import { useAsync } from '../lib/useAsync';
 
 export function GaragePage() {
+  const { data: vehicles, error, loading, reload } = useAsync(() => api.listVehicles(), []);
+  const reduceMotion = useReducedMotion();
+
+  const addLink = (
+    <Link to="/vehicles/new" className="btn btn--primary">
+      Fahrzeug hinzufügen
+    </Link>
+  );
+
   return (
     <div className="page">
-      <PageHeader eyebrow="Virtuelle Garage" title="Meine Garage" description="Deine Fahrzeuge, ihre Umbauten und ihre Geschichte." />
-      <EmptyState title="Noch keine Fahrzeuge">
-        Hier erscheinen deine Fahrzeuge mit Stammdaten, Fotos und aktuellem Umbaustand. Das Anlegen von Fahrzeugen folgt als
-        nächster Ausbauschritt.
-      </EmptyState>
+      <PageHeader
+        eyebrow="Virtuelle Garage"
+        title="Meine Garage"
+        description={vehicles?.length ? `${vehicles.length} ${vehicles.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'}` : 'Deine Fahrzeuge, ihre Umbauten und ihre Geschichte.'}
+        actions={vehicles?.length ? addLink : undefined}
+      />
+      {error && <ErrorNotice error={error} onRetry={reload} />}
+      {loading && !vehicles && <p className="muted">Lade Fahrzeuge …</p>}
+      {vehicles && vehicles.length === 0 && (
+        <EmptyState title="Noch keine Fahrzeuge" action={addLink}>
+          Lege dein erstes Fahrzeug an. Stammdaten, Fotos und Dokumente kannst du jederzeit ergänzen.
+        </EmptyState>
+      )}
+      {vehicles && vehicles.length > 0 && (
+        <section className="vehicle-grid" aria-label="Fahrzeuge">
+          {vehicles.map((vehicle, index) => (
+            <motion.div
+              key={vehicle.id}
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: index * 0.07, ease: [0.2, 0.7, 0.2, 1] }}
+            >
+              <VehicleCard vehicle={vehicle} />
+            </motion.div>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

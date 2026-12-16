@@ -25,7 +25,14 @@ export function AppLayout() {
           Virage
         </Link>
         {NAV_ITEMS.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.to === '/'} className="sidebar__link">
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            className={({ isActive }) =>
+              isActive || (item.to === '/' && location.pathname.startsWith('/vehicles')) ? 'sidebar__link active' : 'sidebar__link'
+            }
+          >
             <Icon name={item.icon} />
             {item.label}
           </NavLink>

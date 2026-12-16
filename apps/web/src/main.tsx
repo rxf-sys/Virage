@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router';
 import { App } from './app/App';
 import './styles/global.css';
 import './styles/layout.css';
+import './styles/components.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');
