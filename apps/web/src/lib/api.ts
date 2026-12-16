@@ -29,6 +29,9 @@ import type {
   VersionSummary,
   WishItem,
   WishItemInput,
+  ValueEstimate,
+  ValueEstimateInput,
+  VehicleValue,
   Wishlist,
 } from './types';
 
@@ -124,6 +127,12 @@ export const api = {
   moveWish: (id: string, projectId: string) => request<Part>(`/api/wishlist/${encodeURIComponent(id)}/move`, json('POST', { projectId })),
   setWishlistBudget: (vehicleId: string, budgetCents: number | null) =>
     request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { wishlistBudgetCents: budgetCents })),
+  getValue: (vehicleId: string) => request<VehicleValue>(`/api/vehicles/${encodeURIComponent(vehicleId)}/value`),
+  createValueEstimate: (vehicleId: string, input: ValueEstimateInput) =>
+    request<ValueEstimate>(`/api/vehicles/${encodeURIComponent(vehicleId)}/value-estimates`, json('POST', input)),
+  deleteValueEstimate: (id: string) => request<void>(`/api/value-estimates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  setPurchase: (vehicleId: string, purchasePriceCents: number | null, purchaseDate: string | null) =>
+    request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { purchasePriceCents, purchaseDate })),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
   createFuel: (vehicleId: string, input: FuelEntryInput) =>
     request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),
