@@ -17,24 +17,10 @@ import { VehicleWishlist } from '../components/vehicle/VehicleWishlist';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { api, fileUrl } from '../lib/api';
-import { formatDate, formatNumber, kwToPs, vehicleTitle } from '../lib/format';
-import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory, type Vehicle } from '../lib/types';
+import { vehicleFacts } from '../lib/facts';
+import { vehicleTitle } from '../lib/format';
+import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from '../lib/types';
 import { useAsync } from '../lib/useAsync';
-
-function facts(v: Vehicle): [string, string][] {
-  return [
-    ['Leistung', v.powerKw ? `${v.powerKw} kW · ${kwToPs(v.powerKw)} PS` : '–'],
-    ['Kilometerstand', v.mileageKm !== null ? `${formatNumber(v.mileageKm)} km` : '–'],
-    ['Erstzulassung', formatDate(v.firstRegistration)],
-    ['Kennzeichen', v.licensePlate ?? '–'],
-    ['FIN', v.vin ?? '–'],
-    ['HSN / TSN', v.hsn || v.tsn ? `${v.hsn ?? '–'} / ${v.tsn ?? '–'}` : '–'],
-    ['Motor', v.engineCode ?? '–'],
-    ['Getriebe', v.gearbox ?? '–'],
-    ['Farbe', [v.colorName, v.colorCode].filter(Boolean).join(' · ') || '–'],
-    ['Leergewicht', v.weightKg !== null ? `${formatNumber(v.weightKg)} kg` : '–'],
-  ];
-}
 
 const TABS = [
   ['overview', 'Übersicht'],
@@ -117,6 +103,9 @@ export function VehiclePage() {
         description={[v.engineCode, v.gearbox, v.colorName, v.licensePlate].filter(Boolean).join(' · ') || undefined}
         actions={
           <div className="actions">
+            <Link to={`/vehicles/${v.id}/dossier`} className="btn">
+              Fahrzeugakte
+            </Link>
             <Link to={`/vehicles/${v.id}/edit`} className="btn">
               Bearbeiten
             </Link>
@@ -179,7 +168,7 @@ export function VehiclePage() {
               <section className="card facts" aria-labelledby="facts-heading">
                 <h2 id="facts-heading">Stammdaten</h2>
                 <dl>
-                  {facts(v).map(([label, value]) => (
+                  {vehicleFacts(v).map(([label, value]) => (
                     <div key={label} className="facts__row">
                       <dt>{label}</dt>
                       <dd>{value}</dd>

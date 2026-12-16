@@ -178,4 +178,7 @@ export const api = {
   vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
 };
 
+/** Full backup (database and uploads) as ZIP download. */
+export const BACKUP_URL = '/api/backup';
+
 export const fileUrl = (id: string) => `/api/files/${encodeURIComponent(id)}`;

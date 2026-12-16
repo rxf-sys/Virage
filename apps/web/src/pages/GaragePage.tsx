@@ -4,7 +4,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
 import { VehicleCard } from '../components/VehicleCard';
-import { api } from '../lib/api';
+import { api, BACKUP_URL } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 
 export function GaragePage() {
@@ -23,7 +23,16 @@ export function GaragePage() {
         eyebrow="Virtuelle Garage"
         title="Meine Garage"
         description={vehicles?.length ? `${vehicles.length} ${vehicles.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'}` : 'Deine Fahrzeuge, ihre Umbauten und ihre Geschichte.'}
-        actions={vehicles?.length ? addLink : undefined}
+        actions={
+          vehicles?.length ? (
+            <div className="actions">
+              <a href={BACKUP_URL} className="btn" download>
+                Backup herunterladen
+              </a>
+              {addLink}
+            </div>
+          ) : undefined
+        }
       />
       {error && <ErrorNotice error={error} onRetry={reload} />}
       {loading && !vehicles && <p className="muted">Lade Fahrzeuge …</p>}

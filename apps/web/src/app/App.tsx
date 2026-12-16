@@ -4,6 +4,7 @@ import { LivePage } from '../pages/LivePage';
 import { LogPage } from '../pages/LogPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { ComparePage } from '../pages/ComparePage';
+import { DossierPage } from '../pages/DossierPage';
 import { ProjectFormPage } from '../pages/ProjectFormPage';
 import { ProjectPage } from '../pages/ProjectPage';
 import { ProjectsPage } from '../pages/ProjectsPage';
@@ -21,6 +22,7 @@ export function App() {
         <Route path="vehicles/:id" element={<VehiclePage />} />
         <Route path="vehicles/:id/edit" element={<VehicleFormPage />} />
         <Route path="vehicles/:id/compare" element={<ComparePage />} />
+        <Route path="vehicles/:id/dossier" element={<DossierPage />} />
         <Route path="logs/:id" element={<LogPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/new" element={<ProjectFormPage />} />
