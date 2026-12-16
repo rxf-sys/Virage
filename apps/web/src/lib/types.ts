@@ -39,7 +39,7 @@ export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
 export interface StoredFile {
   id: string;
   vehicleId: string;
-  kind: 'photo' | 'document';
+  kind: 'photo' | 'document' | 'model';
   category: DocumentCategory | null;
   originalName: string;
   mimeType: string;
@@ -314,4 +314,26 @@ export interface LogSummary {
 
 export interface LogDetail extends LogSummary {
   series: Record<string, [number[], number[]]>;
+}
+
+export type Vec3 = [number, number, number];
+
+export interface Hotspot {
+  id: string;
+  vehicleId: string;
+  label: string;
+  note: string | null;
+  position: Vec3;
+  part: Pick<Part, 'id' | 'name' | 'status' | 'projectId'> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HotspotInput {
+  label?: string;
+  note?: string | null;
+  partId?: string | null;
+  x?: number;
+  y?: number;
+  z?: number;
 }

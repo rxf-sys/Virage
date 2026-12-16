@@ -3,7 +3,9 @@ import type {
   Change,
   Comparison,
   CostSummary,
+  Hotspot,
   LogDetail,
+  Part,
   ProjectDetail,
   Reminder,
   ServiceEntry,
@@ -94,6 +96,42 @@ export function makeReminder(patch: Partial<Reminder> = {}): Reminder {
   };
 }
 
+export function makeHotspot(patch: Partial<Hotspot> = {}): Hotspot {
+  return {
+    id: 'h1',
+    vehicleId: 'v1',
+    label: 'Bremse vorne',
+    note: null,
+    position: [1.3, 0.4, 0.8],
+    part: null,
+    createdAt: '2026-12-16T08:00:00.000Z',
+    updatedAt: '2026-12-16T08:00:00.000Z',
+    ...patch,
+  };
+}
+
+export function makePart(patch: Partial<Part> = {}): Part {
+  return {
+    id: 'part1',
+    projectId: 'p1',
+    vehicleId: 'v1',
+    name: 'Gewindefahrwerk',
+    brand: null,
+    partNumber: null,
+    category: 'chassis',
+    status: 'installed',
+    priceCents: null,
+    quantity: 1,
+    needsApproval: false,
+    installedAt: null,
+    installedMileageKm: null,
+    notes: null,
+    createdAt: '2026-12-16T08:00:00.000Z',
+    updatedAt: '2026-12-16T08:00:00.000Z',
+    ...patch,
+  };
+}
+
 export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
   return {
     id: 'l1',
@@ -142,6 +180,8 @@ export interface MockData {
   versions?: VersionSummary[];
   changes?: Change[];
   comparison?: Comparison;
+  hotspots?: Hotspot[];
+  parts?: Part[];
 }
 
 /** In-memory fake of the API, installed as global fetch. */
@@ -153,6 +193,8 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const service = [...(data.service ?? [])];
   const costs = data.costs ?? EMPTY_COSTS;
   const logs = [...(data.logs ?? [])];
+  const hotspots = [...(data.hotspots ?? [])];
+  const vehicleParts = data.parts ?? [];
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -174,6 +216,38 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (url === '/api/reminders') return json(reminders);
     if (url.startsWith('/api/service?')) return json(service);
     if (url === '/api/costs') return json(costs);
+    const hotspotsMatch = /^\/api\/vehicles\/([^/]+)\/hotspots$/.exec(url);
+    if (hotspotsMatch && method === 'GET') return json(hotspots.filter((h) => h.vehicleId === hotspotsMatch[1]));
+    if (hotspotsMatch && method === 'POST') {
+      const part = vehicleParts.find((p) => p.id === body.partId);
+      const created = makeHotspot({
+        id: `h${hotspots.length + 1}`,
+        vehicleId: hotspotsMatch[1],
+        label: body.label,
+        note: body.note,
+        position: [body.x, body.y, body.z],
+        part: part ? { id: part.id, name: part.name, status: part.status, projectId: part.projectId } : null,
+      });
+      hotspots.push(created);
+      return json(created, 201);
+    }
+    const hotspotMatch = /^\/api\/hotspots\/([^/]+)$/.exec(url);
+    if (hotspotMatch) {
+      const index = hotspots.findIndex((h) => h.id === hotspotMatch[1]);
+      if (index < 0) return json({ error: 'Not Found', message: 'hotspot not found' }, 404);
+      if (method === 'DELETE') {
+        hotspots.splice(index, 1);
+        return new Response(null, { status: 204 });
+      }
+      if (method === 'PATCH') {
+        const current = hotspots[index] as Hotspot;
+        const part = body.partId === undefined ? current.part : (vehicleParts.find((p) => p.id === body.partId) ?? null);
+        hotspots[index] = { ...current, label: body.label ?? current.label, note: body.note ?? null, part };
+        return json(hotspots[index]);
+      }
+    }
+    const vehiclePartsMatch = /^\/api\/vehicles\/([^/]+)\/parts$/.exec(url);
+    if (vehiclePartsMatch && method === 'GET') return json(vehicleParts.filter((p) => p.vehicleId === vehiclePartsMatch[1]));
     const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|logs)/.exec(url);
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };

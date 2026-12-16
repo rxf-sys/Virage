@@ -36,7 +36,7 @@ export const files = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['photo', 'document'] }).notNull(),
+    kind: text('kind', { enum: ['photo', 'document', 'model'] }).notNull(),
     category: text('category', { enum: ['registration', 'approval', 'invoice', 'inspection', 'other'] }),
     originalName: text('original_name').notNull(),
     mimeType: text('mime_type').notNull(),
@@ -236,6 +236,26 @@ export const logs = sqliteTable(
   (table) => [index('logs_vehicle_idx').on(table.vehicleId)],
 );
 
+/** A marker on the vehicle's 3D model, optionally linked to a part. */
+export const hotspots = sqliteTable(
+  'hotspots',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    partId: text('part_id').references(() => parts.id, { onDelete: 'set null' }),
+    label: text('label').notNull(),
+    note: text('note'),
+    /** Position in model space (metres, y up). */
+    x: real('x').notNull(),
+    y: real('y').notNull(),
+    z: real('z').notNull(),
+    ...timestamps,
+  },
+  (table) => [index('hotspots_vehicle_idx').on(table.vehicleId)],
+);
+
 export interface SnapshotPart {
   id: string;
   name: string;
@@ -261,3 +281,4 @@ export type VersionRow = typeof versions.$inferSelect;
 export type ServiceEntryRow = typeof serviceEntries.$inferSelect;
 export type ReminderRow = typeof reminders.$inferSelect;
 export type LogRow = typeof logs.$inferSelect;
+export type HotspotRow = typeof hotspots.$inferSelect;

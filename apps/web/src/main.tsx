@@ -8,6 +8,7 @@ import './styles/components.css';
 import './styles/projects.css';
 import './styles/maintenance.css';
 import './styles/logs.css';
+import './styles/garage3d.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');
