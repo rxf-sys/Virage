@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { type AnySQLiteColumn, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { LogChannel } from '../vcds.js';
+import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const timestamps = {
   createdAt: text('created_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
@@ -116,7 +117,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -207,6 +208,34 @@ export const reminders = sqliteTable(
   (table) => [index('reminders_vehicle_idx').on(table.vehicleId)],
 );
 
+/** An imported measuring log (e.g. a VCDS CSV) with its parsed channels. */
+export const logs = sqliteTable(
+  'logs',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    /** Build version the log was recorded with, for before/after comparisons. */
+    versionId: text('version_id').references(() => versions.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    notes: text('notes'),
+    format: text('format', { enum: ['vcds'] }).notNull(),
+    recordedAt: text('recorded_at'),
+    source: text('source'),
+    originalName: text('original_name').notNull(),
+    storageName: text('storage_name').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    durationS: real('duration_s').notNull(),
+    sampleCount: integer('sample_count').notNull(),
+    channels: text('channels', { mode: 'json' }).$type<LogChannel[]>().notNull(),
+    series: text('series', { mode: 'json' }).$type<Record<string, [number[], number[]]>>().notNull(),
+    markers: text('markers', { mode: 'json' }).$type<number[]>().notNull(),
+    ...timestamps,
+  },
+  (table) => [index('logs_vehicle_idx').on(table.vehicleId)],
+);
+
 export interface SnapshotPart {
   id: string;
   name: string;
@@ -231,3 +260,4 @@ export type ChangeRow = typeof changes.$inferSelect;
 export type VersionRow = typeof versions.$inferSelect;
 export type ServiceEntryRow = typeof serviceEntries.$inferSelect;
 export type ReminderRow = typeof reminders.$inferSelect;
+export type LogRow = typeof logs.$inferSelect;

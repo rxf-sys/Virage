@@ -185,7 +185,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -279,4 +279,39 @@ export interface CostSummary {
   totalPartsCents: number;
   byYear: { year: number; serviceCents: number; partsCents: number }[];
   byServiceType: { type: ServiceType; cents: number }[];
+}
+
+export interface LogChannel {
+  id: string;
+  name: string;
+  unit: string | null;
+  group: string | null;
+  min: number;
+  max: number;
+  avg: number;
+  count: number;
+}
+
+export interface LogSummary {
+  id: string;
+  vehicleId: string;
+  versionId: string | null;
+  title: string;
+  notes: string | null;
+  format: 'vcds';
+  recordedAt: string | null;
+  source: string | null;
+  originalName: string;
+  sizeBytes: number;
+  durationS: number;
+  sampleCount: number;
+  channels: LogChannel[];
+  markers: number[];
+  createdAt: string;
+  updatedAt: string;
+  fileUrl: string;
+}
+
+export interface LogDetail extends LogSummary {
+  series: Record<string, [number[], number[]]>;
 }

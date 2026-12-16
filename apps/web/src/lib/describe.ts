@@ -54,6 +54,7 @@ export const FIELD_LABELS: Record<string, string> = {
   lastDoneKm: 'Zuletzt bei km',
   dueDate: 'Fällig am',
   dueKm: 'Fällig bei km',
+  versionId: 'Version',
 };
 
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
@@ -106,6 +107,7 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   version: 'Version',
   service: 'Wartung',
   reminder: 'Erinnerung',
+  log: 'Messfahrt',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */

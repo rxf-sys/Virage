@@ -1,0 +1,8 @@
+Saturday,14,December,2026,10:05:33:12345,VCDS Version: Release 25.3.0 (x64),Data version: 20250901 DS356.0
+,,G000,G001,G002
+Marker,TIME,Engine speed,Boost pressure actual,Oil temperature
+,STAMP,/min,hPa,°C
+,0.10,850,1013,88
+x,0.60,2500,1600,89
+,1.10,4800,2350,
+,1.60,5200,2400,90

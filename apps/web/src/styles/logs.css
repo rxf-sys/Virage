@@ -1,0 +1,182 @@
+/* Measuring logs: list, controls and charts. */
+
+.log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.log-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius-s);
+  background: var(--c-surface-2);
+  color: inherit;
+  text-decoration: none;
+  border-left: 3px solid #c88a2c;
+  transition:
+    background 0.2s,
+    transform 0.25s var(--ease-out);
+}
+.log-item:hover {
+  background: var(--c-surface-3);
+  transform: translateX(3px);
+}
+.log-item__title {
+  font-weight: 600;
+}
+.log-item__meta,
+.log-item__channels {
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.log-item__channels {
+  color: var(--c-muted);
+}
+
+.log-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+.log-controls__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+.log-controls .select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+}
+.log-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-bottom: 12px;
+  font-size: 13px;
+  color: var(--c-text);
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--c-line);
+  background: transparent;
+  color: var(--c-text-2);
+  font: 500 13px var(--font);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--c-steel);
+  color: var(--c-text);
+}
+.chip[aria-pressed='true'] {
+  background: var(--c-sand);
+  border-color: var(--c-sand);
+  color: var(--c-ground);
+}
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.log-charts {
+  gap: 22px;
+}
+.log-charts__note {
+  margin: 4px 0 0 56px;
+  font-size: 12px;
+}
+.log-chart {
+  margin: 0;
+}
+.log-chart__title {
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.log-chart__unit {
+  color: var(--c-muted);
+  font-weight: 500;
+}
+.log-chart__plot {
+  position: relative;
+  width: 100%;
+  touch-action: pan-y;
+}
+.log-chart__plot svg {
+  display: block;
+  overflow: visible;
+}
+.log-chart__grid {
+  stroke: var(--c-line-soft);
+  stroke-width: 1;
+}
+.log-chart__tick {
+  fill: var(--c-muted);
+  font: 500 11px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.log-chart__marker {
+  stroke: var(--c-sand);
+  stroke-opacity: 0.45;
+  stroke-dasharray: 3 4;
+}
+.log-chart__crosshair {
+  stroke: var(--c-text-2);
+  stroke-width: 1;
+}
+.log-chart__dot {
+  stroke: var(--c-surface);
+  stroke-width: 2;
+}
+.log-chart__tooltip {
+  position: absolute;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  background: var(--c-ground);
+  border: 1px solid var(--c-line);
+  box-shadow: var(--shadow-lift);
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 2;
+}
+.log-chart__tooltip-time {
+  color: var(--c-muted);
+}
+.log-chart__tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-text);
+}
+.log-chart__tooltip-label {
+  color: var(--c-text-2);
+}
+.log-chart__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}

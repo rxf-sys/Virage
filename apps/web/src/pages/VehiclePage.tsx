@@ -6,6 +6,7 @@ import { FilePicker } from '../components/FilePicker';
 import { PageHeader } from '../components/PageHeader';
 import { VehicleSilhouette } from '../components/VehicleSilhouette';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
+import { VehicleLogs } from '../components/vehicle/VehicleLogs';
 import { VehicleMaintenance } from '../components/vehicle/VehicleMaintenance';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
@@ -148,6 +149,7 @@ export function VehiclePage() {
 
       <VehicleProjects vehicleId={v.id} />
       <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
+      <VehicleLogs vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
       <VehicleMaintenance
         vehicleId={v.id}
         documents={documents}

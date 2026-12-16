@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMockApi, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
+import { installMockApi, makeLog, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 
 function renderAt(path: string) {
@@ -215,5 +215,42 @@ describe('Maintenance', () => {
       notes: null,
       fileId: null,
     });
+  });
+});
+
+describe('Measuring logs', () => {
+  it('lists logs on the vehicle page with their version', async () => {
+    installMockApi([makeVehicle()], { logs: [makeLog({ versionId: 'ver1' })], versions: [makeVersion()] });
+    renderAt('/vehicles/v1');
+    const link = await screen.findByRole('link', { name: /Vollgas 3\. Gang/ });
+    expect(link.getAttribute('href')).toBe('/logs/l1');
+    expect(await screen.findByText(/1,5 s · 2 Messwerte · V1 · Serie/)).toBeTruthy();
+  });
+
+  it('charts the selected channels and overlays a comparison log', async () => {
+    installMockApi([makeVehicle()], {
+      versions: [makeVersion(), makeVersion({ id: 'ver2', number: 2, label: 'Stage 1' })],
+      logs: [
+        makeLog({ versionId: 'ver2' }),
+        makeLog({
+          id: 'l2',
+          title: 'Serie Vollgas',
+          versionId: 'ver1',
+          channels: [{ id: 'c0', name: 'Boost pressure actual', unit: 'hPa', group: null, min: 1000, max: 1800, avg: 1400, count: 2 }],
+          series: { c0: [[0, 1], [1000, 1800]] },
+        }),
+      ],
+    });
+    renderAt('/logs/l1');
+    expect(await screen.findByRole('img', { name: 'Verlauf Engine speed' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Verlauf Boost pressure actual' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Engine speed' }));
+    expect(screen.queryByRole('img', { name: 'Verlauf Engine speed' })).toBeNull();
+
+    fireEvent.change(await screen.findByLabelText('Vergleichen mit'), { target: { value: 'l2' } });
+    expect(await screen.findByText('V1 · Serie')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Max Vergleich' })).toBeTruthy();
+    expect(screen.getByText('1.800')).toBeTruthy();
   });
 });

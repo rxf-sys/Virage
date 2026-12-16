@@ -1,0 +1,7 @@
+Thursday,04,September,2003,16:11:49,038 906 019 KE
+Group A:,'003,,,,Group B:,'008,,,,Group C:,'011
+,RPM's,Air/Stroke,Air/Stroke,Duty Cycle,,RPM's,Inj. Quantity,Limit,Limit,,RPM's,Boost,Boost,Duty Cycle
+TIME STAMP,/min,mg/R,mg/R,%,TIME STAMP,/min,mg/H,mg/H,mg/H,TIME STAMP,/min,mbar,mbar,%
+0.32,819,250.0,245.0,60.2,0.66,840,0.0,30.5,20.9,1.00,840,1044.0,984.0,19.9
+1.32,1720,410.0,402.0,55.0,1.66,1900,12.5,30.5,20.9,2.00,2100,1450.0,1390.0,40.0
+2.30,3100,720.0,715.0,48.0,2.64,3200,28.0,45.0,40.0,2.98,3300,2300.0,2250.0,72.5
