@@ -152,7 +152,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const reminders = data.reminders ?? [];
   const service = [...(data.service ?? [])];
   const costs = data.costs ?? EMPTY_COSTS;
-  const logs = data.logs ?? [];
+  const logs = [...(data.logs ?? [])];
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -178,6 +178,11 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
       service.push(created);
+      return json(created, 201);
+    }
+    if (sub && method === 'POST' && url.endsWith('/logs/recorded')) {
+      const created = makeLog({ id: 'rec1', vehicleId: sub[1], title: body.title, format: 'obd' });
+      logs.push(created);
       return json(created, 201);
     }
     if (sub && method === 'GET') {

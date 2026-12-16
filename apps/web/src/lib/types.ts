@@ -298,7 +298,7 @@ export interface LogSummary {
   versionId: string | null;
   title: string;
   notes: string | null;
-  format: 'vcds';
+  format: 'vcds' | 'obd';
   recordedAt: string | null;
   source: string | null;
   originalName: string;

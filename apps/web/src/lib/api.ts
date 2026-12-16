@@ -114,6 +114,17 @@ export const api = {
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs${suffix}`, { method: 'POST', body });
   },
+  saveRecording: (
+    vehicleId: string,
+    input: {
+      title: string;
+      versionId: string | null;
+      recordedAt: string;
+      source: string;
+      channels: { name: string; unit: string | null }[];
+      series: [number[], number[]][];
+    },
+  ) => request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs/recorded`, json('POST', input)),
   getLog: (id: string) => request<LogDetail>(`/api/logs/${encodeURIComponent(id)}`),
   updateLog: (id: string, input: { title?: string; notes?: string | null; versionId?: string | null }) =>
     request<LogSummary>(`/api/logs/${encodeURIComponent(id)}`, json('PATCH', input)),

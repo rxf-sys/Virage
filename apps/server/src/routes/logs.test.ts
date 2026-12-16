@@ -92,3 +92,50 @@ describe('logs API', () => {
     ]);
   });
 });
+
+describe('recorded live logs', () => {
+  const body = {
+    title: 'Live 16.12.',
+    recordedAt: '2026-12-16T09:15:00',
+    source: 'Virage Live · ELM327 v1.5',
+    channels: [
+      { name: 'Drehzahl', unit: '1/min' },
+      { name: 'Kühlmitteltemperatur', unit: '°C' },
+    ],
+    series: [
+      [
+        [0, 0.2, 0.4],
+        [820, 1500, 2400],
+      ],
+      [[0.1], [90]],
+    ],
+  };
+  const post = (payload: object) => ctx.app.inject({ method: 'POST', url: `/api/vehicles/${vehicleId}/logs/recorded`, payload });
+
+  it('stores a live recording as a re-importable VCDS-style CSV', async () => {
+    const res = await post(body);
+    expect(res.statusCode).toBe(201);
+    const log = res.json();
+    expect(log).toMatchObject({ format: 'obd', recordedAt: '2026-12-16T09:15:00', source: 'Virage Live · ELM327 v1.5', durationS: 0.4 });
+    expect(log.channels.map((c: { name: string; unit: string }) => `${c.name} [${c.unit}]`)).toEqual([
+      'Drehzahl [1/min]',
+      'Kühlmitteltemperatur [°C]',
+    ]);
+    const full = (await ctx.app.inject({ method: 'GET', url: `/api/logs/${log.id}` })).json();
+    expect(full.series.c0).toEqual(body.series[0]);
+    expect(full.series.c1).toEqual([[0.1], [90]]);
+
+    const csv = (await ctx.app.inject({ method: 'GET', url: log.fileUrl })).body;
+    expect(csv.split('\r\n')[0]).toBe('Wednesday,16,December,2026,09:15:00,Virage Live · ELM327 v1.5');
+    const { payload, headers } = multipartFile('again.csv', 'text/csv', Buffer.from(csv));
+    const reimport = await ctx.app.inject({ method: 'POST', url: `/api/vehicles/${vehicleId}/logs`, payload, headers });
+    expect(reimport.json().channels).toEqual(log.channels);
+  });
+
+  it('validates the recording', async () => {
+    expect((await post({ ...body, series: [body.series[0]] })).statusCode).toBe(400);
+    expect((await post({ ...body, series: [[[0, 1], [1]], body.series[1]] })).statusCode).toBe(400);
+    expect((await post({ ...body, recordedAt: 'gestern' })).statusCode).toBe(400);
+    expect((await post({ ...body, series: [[[], []], [[], []]] })).statusCode).toBe(422);
+  });
+});

@@ -220,7 +220,7 @@ export const logs = sqliteTable(
     versionId: text('version_id').references(() => versions.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     notes: text('notes'),
-    format: text('format', { enum: ['vcds'] }).notNull(),
+    format: text('format', { enum: ['vcds', 'obd'] }).notNull(),
     recordedAt: text('recorded_at'),
     source: text('source'),
     originalName: text('original_name').notNull(),
