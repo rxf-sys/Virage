@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMockApi, makeLog, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
+import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 
 function renderAt(path: string) {
@@ -310,6 +310,9 @@ describe('Performance runs', () => {
     expect(await screen.findByText('6,42 s')).toBeTruthy();
     expect(screen.getByText('0–100 km/h')).toBeTruthy();
     expect(screen.getByText('ab 12,4 s')).toBeTruthy();
+  });
+});
+
 describe('Fault history', () => {
   it('shows read-outs and clears on the service tab', async () => {
     installMockApi([makeVehicle()], {
@@ -321,6 +324,181 @@ describe('Fault history', () => {
     renderAt('/vehicles/v1?tab=service');
     expect(await screen.findByText('Ladedruck zu niedrig (Underboost)')).toBeTruthy();
     expect(screen.getByText('Fehlerspeicher gelöscht')).toBeTruthy();
+  });
+});
+
+describe('Wish list', () => {
+  const wish = {
+    id: 'w1',
+    vehicleId: 'v1',
+    name: 'Downpipe',
+    brand: 'Milltek',
+    category: 'exhaust' as const,
+    url: 'https://example.com/downpipe',
+    priceCents: 89_900,
+    quantity: 1,
+    priority: 'high' as const,
+    notes: null,
+    createdAt: '2026-12-16T10:00:00Z',
+    updatedAt: '2026-12-16T10:00:00Z',
+  };
+
+  it('shows totals against the budget and moves a wish into a project', async () => {
+    const { calls } = installMockApi([makeVehicle()], {
+      projects: [makeProject({ id: 'p1', title: 'Abgasanlage', status: 'active' })],
+      wishlist: { items: [wish], budgetCents: 50_000, totalCents: 89_900, unpricedCount: 0 },
+    });
+    renderAt('/vehicles/v1?tab=build');
+    expect(await screen.findByText('Downpipe')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Zum Händler' }).getAttribute('href')).toBe('https://example.com/downpipe');
+    expect(screen.getByText(/399,00\s€ drüber/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ins Projekt' }));
+    });
+    expect(calls.find((c) => c.url === '/api/wishlist/w1/move')?.body).toEqual({ projectId: 'p1' });
+  });
+
+  it('adds a wish with price and dealer link', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1?tab=build');
+    const open = await screen.findByRole('button', { name: 'Wunsch hinzufügen' });
+    await act(async () => {
+      fireEvent.click(open);
+    });
+    fireEvent.change(screen.getByLabelText('Teil'), { target: { value: 'Felgen' } });
+    fireEvent.change(screen.getByLabelText('Preis', { selector: 'input' }), { target: { value: '450' } });
+    fireEvent.change(screen.getByLabelText('Anzahl'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Link zum Händler'), { target: { value: 'https://example.com/felgen' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    });
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/vehicles/v1/wishlist')?.body).toEqual({
+      name: 'Felgen',
+      brand: null,
+      category: 'other',
+      priceCents: 45_000,
+      quantity: 4,
+      url: 'https://example.com/felgen',
+      priority: 'medium',
+      notes: null,
+    });
+  });
+});
+
+describe('Value tracking', () => {
+  it('compares the latest estimate with the invested sum and records a new one', async () => {
+    const { calls } = installMockApi([makeVehicle()], {
+      value: {
+        purchasePriceCents: 2_500_000,
+        purchaseDate: '2024-03-01',
+        invested: { purchaseCents: 2_500_000, partsCents: 189_000, serviceCents: 14_900, totalCents: 2_703_900 },
+        estimates: [
+          {
+            id: 'e1',
+            vehicleId: 'v1',
+            date: '2026-12-01',
+            valueCents: 2_200_000,
+            source: 'mobile.de',
+            notes: null,
+            investedCents: 2_703_900,
+            createdAt: '2026-12-01T10:00:00Z',
+          },
+        ],
+      },
+    });
+    renderAt('/vehicles/v1?tab=build');
+    expect(await screen.findByText('vom 01.12.2026')).toBeTruthy();
+    expect(screen.getAllByText(/−5\.039,00\s€/)).toHaveLength(2);
+    expect(screen.getByText(/Kaufpreis 25\.000,00\s€ am 01\.03\.2024/)).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Schätzwert eintragen' }));
+    });
+    fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2026-12-16' } });
+    fireEvent.change(screen.getByLabelText('Schätzwert', { selector: 'input' }), { target: { value: '21.500' } });
+    fireEvent.change(screen.getByLabelText('Quelle', { selector: 'input' }), { target: { value: 'DAT' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    });
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/vehicles/v1/value-estimates')?.body).toEqual({
+      date: '2026-12-16',
+      valueCents: 2_150_000,
+      source: 'DAT',
+      notes: null,
+    });
+  });
+
+  it('saves the purchase price on the vehicle', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1?tab=build');
+    const edit = await screen.findByRole('button', { name: 'Kaufpreis bearbeiten' });
+    await act(async () => {
+      fireEvent.click(edit);
+    });
+    fireEvent.change(screen.getByLabelText('Kaufpreis', { selector: 'input' }), { target: { value: '18.900' } });
+    fireEvent.change(screen.getByLabelText('Kaufdatum'), { target: { value: '2023-05-20' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    });
+    expect(calls.find((c) => c.method === 'PATCH' && c.url === '/api/vehicles/v1')?.body).toEqual({
+      purchasePriceCents: 1_890_000,
+      purchaseDate: '2023-05-20',
+    });
+  });
+});
+
+describe('Export and backup', () => {
+  it('prints a dossier with installed parts, service history and the latest estimate', async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    installMockApi([makeVehicle({ licensePlate: 'B-GT 123', purchasePriceCents: 2_500_000, purchaseDate: '2024-03-01' })], {
+      parts: [
+        makePart({ id: 'pa1', vehicleId: 'v1', name: 'Downpipe', status: 'installed', priceCents: 89_900, installedAt: '2025-05-01' }),
+        makePart({ id: 'pa2', vehicleId: 'v1', name: 'Schalensitze', status: 'planned', priceCents: 150_000 }),
+      ],
+      service: [
+        {
+          id: 's1',
+          vehicleId: 'v1',
+          type: 'oil',
+          title: 'Ölwechsel 5W-30',
+          date: '2025-02-01',
+          mileageKm: 61_000,
+          costCents: 14_900,
+          workshop: 'Autohaus',
+          notes: null,
+          fileId: null,
+          createdAt: '',
+          updatedAt: '',
+        },
+      ],
+      versions: [makeVersion({ id: 'ver1', vehicleId: 'v1', number: 1, label: 'Serie' })],
+      value: {
+        purchasePriceCents: 2_500_000,
+        purchaseDate: '2024-03-01',
+        invested: { purchaseCents: 2_500_000, partsCents: 89_900, serviceCents: 14_900, totalCents: 2_604_800 },
+        estimates: [
+          { id: 'e1', vehicleId: 'v1', date: '2026-12-01', valueCents: 2_200_000, source: 'DAT', notes: null, investedCents: 0, createdAt: '' },
+        ],
+      },
+    });
+    renderAt('/vehicles/v1/dossier');
+    expect(await screen.findByRole('heading', { name: /Golf/ })).toBeTruthy();
+    expect(screen.getByText('Fahrzeugakte')).toBeTruthy();
+    expect(screen.getByText('Downpipe')).toBeTruthy();
+    expect(screen.queryByText('Schalensitze')).toBeNull();
+    expect(screen.getByText('Ölwechsel 5W-30')).toBeTruthy();
+    expect(screen.getByText(/22\.000,00\s€ \(01\.12\.2026, DAT\)/)).toBeTruthy();
+    expect(screen.getByText(/−4\.048,00\s€/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Drucken oder als PDF sichern' }));
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
+  it('links the backup download from the garage', async () => {
+    installMockApi([makeVehicle()]);
+    renderAt('/');
+    const link = await screen.findByRole('link', { name: 'Backup herunterladen' });
+    expect(link.getAttribute('href')).toBe('/api/backup');
   });
 });
 

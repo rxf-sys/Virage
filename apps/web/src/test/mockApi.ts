@@ -15,6 +15,8 @@ import type {
   StoredFile,
   Vehicle,
   VersionSummary,
+  VehicleValue,
+  Wishlist,
 } from '../lib/types';
 
 export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
@@ -37,6 +39,9 @@ export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
     mileageKm: 98420,
     notes: null,
     coverFileId: null,
+    wishlistBudgetCents: null,
+    purchasePriceCents: null,
+    purchaseDate: null,
     createdAt: '2026-12-15T10:00:00.000Z',
     updatedAt: '2026-12-15T10:00:00.000Z',
     ...patch,
@@ -189,6 +194,8 @@ export interface MockData {
   fuel?: FuelLog;
   expiring?: ExpiringDocument[];
   faultScans?: FaultScan[];
+  wishlist?: Wishlist;
+  value?: VehicleValue;
 }
 
 /** In-memory fake of the API, installed as global fetch. */
@@ -245,6 +252,24 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       files[index] = { ...(files[index] as StoredFile), ...body };
       return json(files[index]);
     }
+    const wishMatch = /^\/api\/vehicles\/([^/]+)\/wishlist$/.exec(url);
+    if (wishMatch && method === 'GET') return json(data.wishlist ?? { items: [], budgetCents: null, totalCents: 0, unpricedCount: 0 });
+    if (wishMatch && method === 'POST') return json({ ...body, id: 'w-new', vehicleId: wishMatch[1] }, 201);
+    const valueMatch = /^\/api\/vehicles\/([^/]+)\/value$/.exec(url);
+    if (valueMatch) {
+      return json(
+        data.value ?? {
+          purchasePriceCents: null,
+          purchaseDate: null,
+          invested: { purchaseCents: 0, partsCents: 0, serviceCents: 0, totalCents: 0 },
+          estimates: [],
+        },
+      );
+    }
+    const estimateMatch = /^\/api\/vehicles\/([^/]+)\/value-estimates$/.exec(url);
+    if (estimateMatch) return json({ ...body, id: 'e-new', vehicleId: estimateMatch[1], investedCents: 0 }, 201);
+    const moveMatch = /^\/api\/wishlist\/([^/]+)\/move$/.exec(url);
+    if (moveMatch) return json(makePart({ id: 'part-moved', projectId: body.projectId }), 201);
     const perfMatch = /^\/api\/vehicles\/([^/]+)\/performance$/.exec(url);
     if (perfMatch) {
       return json(
@@ -352,6 +377,10 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       const found = vehicles.find((v) => v.id === vehicleMatch[1]);
       if (!found) return json({ error: 'Not Found', message: 'vehicle not found' }, 404);
       if (method === 'GET') return json(found);
+      if (method === 'PATCH') {
+        Object.assign(found, body);
+        return json(found);
+      }
     }
     return json({ error: 'Not Found', message: `unmocked ${method} ${url}` }, 404);
   });

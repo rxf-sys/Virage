@@ -4,8 +4,9 @@ import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 import { ProjectCard } from '../ProjectCard';
 
-export function VehicleProjects({ vehicleId }: { vehicleId: string }) {
-  const projects = useAsync(() => api.listVehicleProjects(vehicleId), [vehicleId]);
+/** `refreshKey` reloads the list after changes elsewhere on the page (e.g. a wish moved into a project). */
+export function VehicleProjects({ vehicleId, refreshKey }: { vehicleId: string; refreshKey?: number }) {
+  const projects = useAsync(() => api.listVehicleProjects(vehicleId), [vehicleId, refreshKey]);
   return (
     <section className="card section" aria-labelledby="projects-heading">
       <div className="section__header">

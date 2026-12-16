@@ -57,6 +57,20 @@
       "when": 1797424707959,
       "tag": "0007_fault_scans",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797425151880,
+      "tag": "0008_wishlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797425399978,
+      "tag": "0009_value_tracking",
+      "breakpoints": true
     }
   ]
 }

@@ -28,6 +28,12 @@ import type {
   Vehicle,
   VehicleInput,
   VersionSummary,
+  WishItem,
+  WishItemInput,
+  ValueEstimate,
+  ValueEstimateInput,
+  VehicleValue,
+  Wishlist,
 } from './types';
 
 export class ApiError extends Error {
@@ -115,6 +121,20 @@ export const api = {
   saveFaultScan: (vehicleId: string, input: FaultScanInput) =>
     request<FaultScan>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`, json('POST', input)),
   deleteFaultScan: (id: string) => request<void>(`/api/fault-scans/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  getWishlist: (vehicleId: string) => request<Wishlist>(`/api/vehicles/${encodeURIComponent(vehicleId)}/wishlist`),
+  createWish: (vehicleId: string, input: WishItemInput) =>
+    request<WishItem>(`/api/vehicles/${encodeURIComponent(vehicleId)}/wishlist`, json('POST', input)),
+  updateWish: (id: string, input: Partial<WishItemInput>) => request<WishItem>(`/api/wishlist/${encodeURIComponent(id)}`, json('PATCH', input)),
+  deleteWish: (id: string) => request<void>(`/api/wishlist/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  moveWish: (id: string, projectId: string) => request<Part>(`/api/wishlist/${encodeURIComponent(id)}/move`, json('POST', { projectId })),
+  setWishlistBudget: (vehicleId: string, budgetCents: number | null) =>
+    request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { wishlistBudgetCents: budgetCents })),
+  getValue: (vehicleId: string) => request<VehicleValue>(`/api/vehicles/${encodeURIComponent(vehicleId)}/value`),
+  createValueEstimate: (vehicleId: string, input: ValueEstimateInput) =>
+    request<ValueEstimate>(`/api/vehicles/${encodeURIComponent(vehicleId)}/value-estimates`, json('POST', input)),
+  deleteValueEstimate: (id: string) => request<void>(`/api/value-estimates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  setPurchase: (vehicleId: string, purchasePriceCents: number | null, purchaseDate: string | null) =>
+    request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { purchasePriceCents, purchaseDate })),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
   createFuel: (vehicleId: string, input: FuelEntryInput) =>
     request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),
@@ -159,5 +179,8 @@ export const api = {
   deleteHotspot: (id: string) => request<void>(`/api/hotspots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
 };
+
+/** Full backup (database and uploads) as ZIP download. */
+export const BACKUP_URL = '/api/backup';
 
 export const fileUrl = (id: string) => `/api/files/${encodeURIComponent(id)}`;

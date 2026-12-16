@@ -9,7 +9,7 @@
 
 Virage is a self-hosted virtual garage for your vehicles: master data, builds and parts, versioned upgrades you can compare, maintenance and documents, and live engine data via OBD.
 
-> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers a fuel log with consumption, documents with expiry dates and OBD fault codes work.
+> Status: early development. Vehicles, photos, documents, build projects with parts, versioning, maintenance with reminders and costs, VCDS log import with charts, live OBD over Bluetooth, a 3D view with part markers, a fuel log with consumption, documents with expiry dates, OBD fault codes, performance runs, a parts wish list, value tracking, a printable vehicle dossier and backups work.
 
 ## Structure
 
@@ -62,6 +62,13 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
 | `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
 | `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
+| `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |
+| `PATCH`, `DELETE` | `/api/wishlist/:id` | Update or delete a wish |
+| `POST` | `/api/wishlist/:id/move` | Turn a wish into a planned part of a project of the same vehicle |
+| `GET` | `/api/vehicles/:id/value` | Invested sum (purchase, parts, service) and value estimates with the sum invested by each date |
+| `POST` | `/api/vehicles/:id/value-estimates` | Add a value estimate |
+| `DELETE` | `/api/value-estimates/:id` | Delete a value estimate |
+| `GET` | `/api/backup` | Full backup as ZIP: database copy and all uploads |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
@@ -102,6 +109,10 @@ Documents (insurance, HU report, permits) can carry a *valid until* date. It use
 
 Consumption uses the full-tank method: the fuel added after one full fill up to and including the next full fill was burned over the distance between them, so partial fills count towards the next full fill. Fills are ordered by odometer. Cost per kilometre leaves out the first fill, because that fuel was driven before the log started. Volumes are stored in millilitres.
 
+### Value tracking
+
+The invested sum is the purchase price plus ordered and installed parts (price × quantity) plus service costs. Fuel is left out as a running cost. Each value estimate the owner enters (for example from mobile.de or an appraisal) is compared with what had been invested by its date: parts count from their install date, else from when they were added.
+
 ## Database
 
 SQLite via Drizzle ORM. Migrations live in `apps/server/drizzle` and are applied on startup. After changing `apps/server/src/db/schema.ts`, run `npm run db:generate --workspace @virage/server` and commit the generated SQL.
@@ -113,6 +124,14 @@ docker compose up -d --build
 ```
 
 The app is then available on port 3000. The SQLite database and uploaded files live in `./data` (mounted to `/data` in the container), so back up that folder.
+
+### Backup and restore
+
+*Backup herunterladen* on the garage page (or `GET /api/backup`) downloads a ZIP with a consistent copy of the database (`virage.db`), every upload (`uploads/…`) and a `backup.json` with the date. The layout matches `DATA_DIR`, so to restore: stop the server, unpack the ZIP into an empty `DATA_DIR`, start the server. The archive is built in memory and limited to 4 GB.
+
+### Vehicle dossier
+
+*Fahrzeugakte* on a vehicle opens a print layout with master data, purchase and value, installed parts, versions, service history, consumption, documents and the last fault memory read-out. *Drucken oder als PDF sichern* opens the browser's print dialog, where it can be saved as PDF.
 
 | Variable | Default | Meaning |
 |---|---|---|

@@ -19,11 +19,16 @@ export interface Vehicle {
   mileageKm: number | null;
   notes: string | null;
   coverFileId: string | null;
+  /** Budget for the parts wish list, in euro cents. */
+  wishlistBudgetCents: number | null;
+  /** Purchase price in euro cents, the start of the invested sum. */
+  purchasePriceCents: number | null;
+  purchaseDate: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-export type VehicleInput = Omit<Vehicle, 'id' | 'coverFileId' | 'createdAt' | 'updatedAt'>;
+export type VehicleInput = Omit<Vehicle, 'id' | 'coverFileId' | 'wishlistBudgetCents' | 'purchasePriceCents' | 'purchaseDate' | 'createdAt' | 'updatedAt'>;
 
 export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
@@ -200,7 +205,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish' | 'value';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -426,3 +431,57 @@ export interface FaultScan {
 }
 
 export type FaultScanInput = Pick<FaultScan, 'action' | 'milOn' | 'stored' | 'pending' | 'source'>;
+
+export const WISH_PRIORITIES = ['high', 'medium', 'low'] as const;
+export type WishPriority = (typeof WISH_PRIORITIES)[number];
+export const WISH_PRIORITY_LABELS: Record<WishPriority, string> = {
+  high: 'Hoch',
+  medium: 'Mittel',
+  low: 'Niedrig',
+};
+
+export interface WishItem {
+  id: string;
+  vehicleId: string;
+  name: string;
+  brand: string | null;
+  category: PartCategory;
+  url: string | null;
+  priceCents: number | null;
+  quantity: number;
+  priority: WishPriority;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WishItemInput = Omit<WishItem, 'id' | 'vehicleId' | 'createdAt' | 'updatedAt'>;
+
+export interface Wishlist {
+  items: WishItem[];
+  budgetCents: number | null;
+  totalCents: number;
+  unpricedCount: number;
+}
+
+export interface ValueEstimate {
+  id: string;
+  vehicleId: string;
+  date: string;
+  valueCents: number;
+  source: string | null;
+  notes: string | null;
+  /** What had been invested by the estimate's date. */
+  investedCents: number;
+  createdAt: string;
+}
+
+export type ValueEstimateInput = Pick<ValueEstimate, 'date' | 'valueCents' | 'source' | 'notes'>;
+
+export interface VehicleValue {
+  purchasePriceCents: number | null;
+  purchaseDate: string | null;
+  invested: { purchaseCents: number; partsCents: number; serviceCents: number; totalCents: number };
+  /** Oldest first. */
+  estimates: ValueEstimate[];
+}

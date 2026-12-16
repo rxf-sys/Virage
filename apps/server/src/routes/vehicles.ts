@@ -37,6 +37,9 @@ const vehicleProperties = {
   licensePlate: nullableString(15),
   mileageKm: nullableInt(0, 3_000_000),
   notes: nullableString(5000),
+  wishlistBudgetCents: nullableInt(0, 100_000_000),
+  purchasePriceCents: nullableInt(0, 100_000_000),
+  purchaseDate: { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] },
 } as const;
 
 export type VehicleInput = {
