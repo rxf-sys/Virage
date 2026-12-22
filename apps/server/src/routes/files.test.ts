@@ -77,6 +77,17 @@ describe('files API', () => {
     expect((await upload('x.png', 'image/png', PNG, '?kind=photo')).statusCode).toBe(400);
   });
 
+  it('goes by the content, not by the claimed type', async () => {
+    const mislabelled = await upload('photo.jpg', 'image/jpeg', PNG);
+    expect(mislabelled.json()).toMatchObject({ kind: 'photo', mimeType: 'image/png' });
+
+    const html = await upload('photo.png', 'image/png', Buffer.from('<script>alert(1)</script>'));
+    expect(html.statusCode).toBe(415);
+    expect((await upload('empty.pdf', 'application/pdf', Buffer.alloc(0))).statusCode).toBe(415);
+    // Rejected uploads leave nothing behind.
+    expect(fs.readdirSync(path.join(ctx.uploadsDir, vehicleId))).toHaveLength(1);
+  });
+
   it('rejects unsupported file types and unknown categories', async () => {
     expect((await upload('notes.txt', 'text/plain', Buffer.from('hi'))).statusCode).toBe(415);
     expect((await upload('x.pdf', 'application/pdf', PDF, '?category=secret')).statusCode).toBe(400);
