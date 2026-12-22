@@ -45,7 +45,7 @@ h1 {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline: 3px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -124,12 +124,6 @@ h1 {
     inset 0 1px 0 var(--glass-highlight);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-}
-
-@media (pointer: coarse) {
-  .btn {
-    min-height: 44px;
-  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
