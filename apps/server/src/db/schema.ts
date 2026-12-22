@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { LogChannel } from '../vcds.js';
-import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { type AnySQLiteColumn, blob, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const timestamps = {
   createdAt: text('created_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
@@ -342,6 +342,32 @@ export const valueEstimates = sqliteTable(
   (table) => [index('value_estimates_vehicle_idx').on(table.vehicleId, table.date)],
 );
 
+/** Passkeys that may log in to this instance. */
+export const passkeys = sqliteTable('passkeys', {
+  /** Credential ID, base64url. */
+  id: text('id').primaryKey(),
+  publicKey: blob('public_key', { mode: 'buffer' }).notNull(),
+  /** Signature counter reported by the authenticator; most synced passkeys stay at 0. */
+  counter: integer('counter').notNull(),
+  transports: text('transports', { mode: 'json' }).$type<string[]>().notNull(),
+  name: text('name').notNull(),
+  lastUsedAt: text('last_used_at'),
+  createdAt: timestamps.createdAt,
+});
+
+/** Logged-in browsers and the one-time login code created on the server. */
+export const sessions = sqliteTable('sessions', {
+  /** SHA-256 of the cookie value or code, so the database never holds a usable secret. */
+  secretHash: text('secret_hash').primaryKey(),
+  kind: text('kind', { enum: ['session', 'code'] }).notNull(),
+  /** Removing a passkey ends the sessions it opened. */
+  passkeyId: text('passkey_id').references(() => passkeys.id, { onDelete: 'cascade' }),
+  expiresAt: text('expires_at').notNull(),
+  createdAt: timestamps.createdAt,
+});
+
+export type PasskeyRow = typeof passkeys.$inferSelect;
+export type SessionRow = typeof sessions.$inferSelect;
 export type VehicleRow = typeof vehicles.$inferSelect;
 export type FileRow = typeof files.$inferSelect;
 export type ProjectRow = typeof projects.$inferSelect;

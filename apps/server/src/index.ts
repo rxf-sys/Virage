@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { buildApp } from './app.js';
+import { hasPasskeys } from './auth.js';
 import { startAutoBackup } from './backup.js';
 import { loadConfig } from './config.js';
 import { openDatabase } from './db/client.js';
@@ -12,6 +13,8 @@ const app = await buildApp({
   uploadsDir,
   backupsDir: config.backupsDir,
   webDist: config.webDist,
+  appOrigin: config.appOrigin,
+  allowedHosts: config.allowedHosts,
   logger: true,
 });
 
@@ -29,3 +32,6 @@ process.once('SIGINT', (signal) => void shutdown(signal));
 process.once('SIGTERM', (signal) => void shutdown(signal));
 
 await app.listen({ port: config.port, host: config.host });
+if (config.appOrigin && !hasPasskeys(db.orm)) {
+  app.log.warn('no passkey registered yet: create a login code on the server with "node apps/server/dist/cli/login-code.js"');
+}

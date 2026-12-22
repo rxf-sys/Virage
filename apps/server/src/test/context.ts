@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { buildApp } from '../app.js';
+import { type AppOptions, buildApp } from '../app.js';
 import { DEFAULT_MIGRATIONS_DIR } from '../config.js';
 import { type DatabaseHandle, openDatabase } from '../db/client.js';
 
@@ -15,12 +15,12 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
-export async function createTestContext(options: { webDist?: string } = {}): Promise<TestContext> {
+export async function createTestContext(options: Pick<AppOptions, 'webDist' | 'appOrigin' | 'allowedHosts'> = {}): Promise<TestContext> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'virage-test-'));
   const uploadsDir = path.join(dir, 'uploads');
   const backupsDir = path.join(dir, 'backups');
   const db = openDatabase(':memory:', DEFAULT_MIGRATIONS_DIR);
-  const app = await buildApp({ db, uploadsDir, backupsDir, webDist: options.webDist });
+  const app = await buildApp({ db, uploadsDir, backupsDir, ...options });
   return {
     app,
     db,

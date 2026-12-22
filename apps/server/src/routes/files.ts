@@ -159,6 +159,8 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       return reply.code(404).send({ error: 'Not Found', message: 'file content missing' });
     }
     return reply
+      // Browsers apply the page's policy to their built-in PDF viewer, which it would break.
+      .removeHeader('content-security-policy')
       .type(row.mimeType)
       .header('content-length', row.sizeBytes)
       .header('cache-control', 'private, max-age=31536000, immutable')

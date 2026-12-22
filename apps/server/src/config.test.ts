@@ -16,4 +16,22 @@ describe('loadConfig', () => {
   it.each(['-1', '1.5', 'all'])('rejects BACKUP_KEEP=%s', (value) => {
     expect(() => loadConfig({ BACKUP_KEEP: value })).toThrow('Invalid BACKUP_KEEP');
   });
+
+  it('takes the address of the app as origin', () => {
+    expect(loadConfig({ APP_ORIGIN: 'https://virage.example.ts.net/' }).appOrigin).toBe('https://virage.example.ts.net');
+    expect(loadConfig({ APP_ORIGIN: 'http://localhost:3000' }).appOrigin).toBe('http://localhost:3000');
+    expect(loadConfig({ APP_ORIGIN: '' }).appOrigin).toBeUndefined();
+  });
+
+  it.each(['virage.ts.net', 'http://virage.ts.net', 'https://192.168.1.20', 'https://virage.ts.net/app', 'ftp://virage.ts.net'])(
+    'rejects APP_ORIGIN=%s, where passkeys would not work',
+    (value) => {
+      expect(() => loadConfig({ APP_ORIGIN: value })).toThrow('Invalid APP_ORIGIN');
+    },
+  );
+
+  it('splits the list of allowed hosts', () => {
+    expect(loadConfig({ ALLOWED_HOSTS: 'Garage.example, cars.example' }).allowedHosts).toEqual(['garage.example', 'cars.example']);
+    expect(loadConfig({}).allowedHosts).toEqual([]);
+  });
 });
