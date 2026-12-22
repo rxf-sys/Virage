@@ -22,6 +22,7 @@ import { vehicleFacts } from '../lib/facts';
 import { vehicleTitle } from '../lib/format';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from '../lib/types';
 import { useAsync } from '../lib/useAsync';
+import { useReloadOnReturn } from '../lib/useReloadOnReturn';
 
 const TABS = [
   ['overview', 'Übersicht'],
@@ -42,6 +43,8 @@ export function VehiclePage() {
   const navigate = useNavigate();
   const vehicle = useAsync(() => api.getVehicle(id), [id]);
   const files = useAsync(() => api.listFiles(id), [id]);
+  // Files are often uploaded on another device while this page stays open on the phone.
+  useReloadOnReturn(files.reload);
 
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();

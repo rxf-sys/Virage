@@ -17,7 +17,8 @@ interface Settled<T> {
 /**
  * Runs an async loader when `deps` change and exposes its result.
  * `deps` must be JSON-serialisable (ids, flags). On `reload()` the previous data stays visible
- * until the new result arrives; when `deps` change it is dropped. Results of superseded runs are ignored.
+ * until the new result arrives, also when the reload fails; when `deps` change it is dropped.
+ * Results of superseded runs are ignored.
  */
 export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): AsyncState<T> {
   const [version, setVersion] = useState(0);
@@ -31,7 +32,14 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): Async
     let active = true;
     load().then(
       (data) => active && setSettled({ depsKey, runKey, data }),
-      (err: unknown) => active && setSettled({ depsKey, runKey, error: err instanceof Error ? err : new Error(String(err)) }),
+      (err: unknown) =>
+        active &&
+        setSettled((previous) => ({
+          depsKey,
+          runKey,
+          data: previous.depsKey === depsKey ? previous.data : undefined,
+          error: err instanceof Error ? err : new Error(String(err)),
+        })),
     );
     return () => {
       active = false;
