@@ -13,6 +13,14 @@ function renderAt(path: string) {
 // Compiling a page takes longer than the queries below wait on a busy machine.
 beforeAll(preloadPages, 30_000);
 
+/** Opens the "…" menu with this name and chooses an entry. */
+async function choose(menu: string | RegExp, entry: string) {
+  fireEvent.click(await screen.findByRole('button', { name: menu }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('menuitem', { name: entry }));
+  });
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -201,11 +209,13 @@ describe('Projects', () => {
   it('adds a part and announces the version created on completion', async () => {
     const { calls } = installMockApi([makeVehicle()], { projects: [makeProject()] });
     renderAt('/projects/p1');
-    fireEvent.change(await screen.findByLabelText('Name *'), { target: { value: 'Downpipe' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Teil hinzufügen' }));
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Downpipe' } });
     fireEvent.change(screen.getByLabelText('Stückpreis'), { target: { value: '899,90' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Teil hinzufügen' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     });
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ name: 'Downpipe', priceCents: 89_990, quantity: 1 });
 
     await act(async () => {
@@ -241,8 +251,9 @@ describe('Versions', () => {
     });
     expect(buildTab.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByText('Stage 1')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Was ist neu? V2 gegenüber V1' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
     expect(await screen.findByText('Downpipe: Verbaut')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Aktionen für V2' }));
+    expect(screen.getByRole('menuitem', { name: 'Was ist neu seit V1?' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
   });
 
   it('shows spec changes and parts in the comparison', async () => {
@@ -330,8 +341,7 @@ describe('Document expiry', () => {
   it('sets an expiry date on a document', async () => {
     const { calls } = installMockApi([makeVehicle()], { files: [doc] });
     renderAt('/vehicles/v1?tab=documents');
-    const edit = await screen.findByRole('button', { name: 'Ablaufdatum für versicherung.pdf' });
-    fireEvent.click(edit);
+    await choose('Aktionen für versicherung.pdf', 'Ablaufdatum festlegen');
     fireEvent.change(screen.getByLabelText('Gültig bis'), { target: { value: '2027-03-31' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -386,14 +396,14 @@ describe('Performance runs', () => {
 });
 
 describe('Fault history', () => {
-  it('shows read-outs and clears on the service tab', async () => {
+  it('shows read-outs and clears on the data tab', async () => {
     installMockApi([makeVehicle()], {
       faultScans: [
         { id: 'fs2', vehicleId: 'v1', action: 'clear', milOn: false, stored: [], pending: [], source: null, createdAt: '2026-12-16T12:05:00.000Z' },
         { id: 'fs1', vehicleId: 'v1', action: 'read', milOn: true, stored: ['P0299'], pending: [], source: null, createdAt: '2026-12-16T12:00:00.000Z' },
       ],
     });
-    renderAt('/vehicles/v1?tab=service');
+    renderAt('/vehicles/v1?tab=data');
     expect(await screen.findByText('Ladedruck zu niedrig (Underboost)')).toBeTruthy();
     expect(screen.getByText('Fehlerspeicher gelöscht')).toBeTruthy();
   });
@@ -424,9 +434,7 @@ describe('Wish list', () => {
     expect(await screen.findByText('Downpipe')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Zum Händler' }).getAttribute('href')).toBe('https://example.com/downpipe');
     expect(screen.getByText(/399,00\s€ drüber/)).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Ins Projekt' }));
-    });
+    await choose('Aktionen für Downpipe', 'In „Abgasanlage“ übernehmen');
     expect(calls.find((c) => c.url === '/api/wishlist/w1/move')?.body).toEqual({ projectId: 'p1' });
   });
 
@@ -503,10 +511,8 @@ describe('Value tracking', () => {
   it('saves the purchase price on the vehicle', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderAt('/vehicles/v1?tab=build');
-    const edit = await screen.findByRole('button', { name: 'Kaufpreis bearbeiten' });
-    await act(async () => {
-      fireEvent.click(edit);
-    });
+    await screen.findByText('Kein Kaufpreis hinterlegt.');
+    await choose('Weitere Aktionen zur Wertentwicklung', 'Kaufpreis bearbeiten');
     fireEvent.change(screen.getByLabelText('Kaufpreis', { selector: 'input' }), { target: { value: '18.900' } });
     fireEvent.change(screen.getByLabelText('Kaufdatum'), { target: { value: '2023-05-20' } });
     await act(async () => {
@@ -785,8 +791,8 @@ describe('Login', () => {
       ],
     });
     renderAt('/access');
-    expect(await screen.findByRole('button', { name: 'Passkey iPhone entfernen' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Passkey Mac entfernen' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Aktionen für den Passkey iPhone' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aktionen für den Passkey Mac' })).toBeNull();
     expect(await screen.findByRole('link', { name: 'Zugang' })).toBeTruthy();
   });
 

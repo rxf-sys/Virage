@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { useAuth } from '../app/auth';
+import { ActionMenu } from '../components/ActionMenu';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
 import { List, ListRow, ListText } from '../components/List';
@@ -79,9 +80,21 @@ export function AccessPage() {
                 actions={
                   !passkey.current &&
                   passkeys.length > 1 && (
-                    <button type="button" className="btn btn--small" disabled={busy} aria-label={`Passkey ${passkey.name} entfernen`} onClick={() => void run(() => api.deletePasskey(passkey.id))}>
-                      Entfernen
-                    </button>
+                    <ActionMenu
+                      label={`Aktionen für den Passkey ${passkey.name}`}
+                      disabled={busy}
+                      items={[
+                        {
+                          label: 'Entfernen',
+                          onAction: () => void run(() => api.deletePasskey(passkey.id)),
+                          confirm: {
+                            title: 'Passkey entfernen?',
+                            text: `Mit „${passkey.name}“ ist danach keine Anmeldung mehr möglich. Geräte, die sich damit angemeldet haben, werden abgemeldet.`,
+                            confirmLabel: 'Entfernen',
+                          },
+                        },
+                      ]}
+                    />
                   )
                 }
               >

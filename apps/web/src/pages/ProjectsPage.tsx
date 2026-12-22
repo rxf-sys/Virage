@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
+import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
@@ -18,12 +19,6 @@ export function ProjectsPage() {
   const list = projects.data ?? [];
   const spent = list.reduce((sum, p) => sum + p.spentCents, 0);
 
-  const newLink = (
-    <Link to="/projects/new" className="btn btn--primary">
-      Neues Projekt
-    </Link>
-  );
-
   return (
     <div className="page">
       <PageHeader
@@ -33,7 +28,13 @@ export function ProjectsPage() {
             ? `${list.length} ${list.length === 1 ? 'Projekt' : 'Projekte'} · ${formatEuro(spent)} ausgegeben`
             : 'Geplante Umbauten mit Teilen, Budget und Eintragungsstatus.'
         }
-        actions={hasVehicles && list.length > 0 ? newLink : undefined}
+        add={
+          hasVehicles && list.length > 0 ? (
+            <Link to="/projects/new" className="btn btn--primary">
+              <AddLabel>Neues Projekt</AddLabel>
+            </Link>
+          ) : undefined
+        }
       />
       {projects.error && <ErrorNotice error={projects.error} onRetry={projects.refetch} />}
       {projects.isPending && <p className="muted">Lade Projekte …</p>}
@@ -42,7 +43,9 @@ export function ProjectsPage() {
           title="Noch keine Projekte"
           action={
             hasVehicles ? (
-              newLink
+              <Link to="/projects/new" className="btn btn--primary">
+                Neues Projekt
+              </Link>
             ) : (
               <Link to="/vehicles/new" className="btn btn--primary">
                 Fahrzeug hinzufügen

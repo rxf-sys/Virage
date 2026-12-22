@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { type ChartSeries, LogChart } from '../components/logs/LogChart';
+import { LogStats } from '../components/logs/LogStats';
 import { PerformancePanel } from '../components/logs/PerformancePanel';
 import { PageHeader } from '../components/PageHeader';
-import { Table } from '../components/Table';
 import { api } from '../lib/api';
-import { formatSeconds, formatValue } from '../lib/chart';
+import { formatSeconds } from '../lib/chart';
 import { formatDate, formatNumber } from '../lib/format';
 import { channelLabel, LOG_COLORS, matchChannel, versionLabel } from '../lib/logs';
 import { queries } from '../lib/queries';
 import type { LogDetail } from '../lib/types';
+import { useAction } from '../lib/useAction';
 
 const DEFAULT_CHANNELS = 3;
 const MAX_CHANNELS = 6;
@@ -30,9 +30,7 @@ export function LogPage() {
   const compare = useQuery({ ...queries.log(compareId), enabled: compareId !== '' });
   const [picked, setPicked] = useState<string[] | null>(null);
   const [hoverT, setHoverT] = useState<number | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<Error>();
+  const { busy, error, run } = useAction();
 
   if (log.error && !log.data) {
     return (
@@ -57,27 +55,8 @@ export function LogPage() {
     });
   }
 
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setActionError(undefined);
-    try {
-      await action();
-    } catch (error) {
-      setActionError(error instanceof Error ? error : new Error(String(error)));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function deleteLog() {
-    setBusy(true);
-    try {
-      await api.deleteLog(l.id);
-      navigate(`/vehicles/${l.vehicleId}`);
-    } catch (error) {
-      setActionError(error instanceof Error ? error : new Error(String(error)));
-      setBusy(false);
-    }
+    if (await run(() => api.deleteLog(l.id))) navigate(`/vehicles/${l.vehicleId}?tab=data`);
   }
 
   const seriesLabel = (entry: LogDetail) => versionLabel(versions.data, entry.versionId) ?? entry.title;
@@ -85,7 +64,7 @@ export function LogPage() {
   return (
     <div className="page">
       <PageHeader
-        back={{ to: `/vehicles/${l.vehicleId}?tab=logs`, label: 'Messfahrten' }}
+        back={{ to: `/vehicles/${l.vehicleId}?tab=data`, label: 'Daten' }}
         title={l.title}
         description={[
           l.recordedAt ? formatDate(l.recordedAt) : null,
@@ -96,41 +75,21 @@ export function LogPage() {
         ]
           .filter(Boolean)
           .join(' · ')}
-        actions={
-          <div className="actions">
-            <a href={l.fileUrl} className="btn" download>
-              CSV herunterladen
-            </a>
-            <button type="button" className="btn" onClick={() => setConfirmDelete(true)} disabled={busy}>
-              Löschen
-            </button>
-          </div>
-        }
+        menu={{
+          label: 'Aktionen für die Messfahrt',
+          disabled: busy,
+          items: [
+            { label: 'CSV herunterladen', href: l.fileUrl, download: true, prominent: true },
+            {
+              label: 'Messfahrt löschen',
+              onAction: () => void deleteLog(),
+              confirm: { title: 'Messfahrt löschen?', text: 'Die Messfahrt wird mit der Originaldatei endgültig gelöscht.', confirmLabel: 'Endgültig löschen' },
+            },
+          ],
+        }}
       />
 
-      <AnimatePresence>
-        {confirmDelete && (
-          <motion.div
-            className="notice notice--danger"
-            role="alertdialog"
-            aria-label="Messfahrt löschen"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-          >
-            <span>Messfahrt mit der Originaldatei endgültig löschen?</span>
-            <div className="actions">
-              <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
-                Abbrechen
-              </button>
-              <button type="button" className="btn btn--danger" onClick={deleteLog} disabled={busy}>
-                Endgültig löschen
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {actionError && <ErrorNotice error={actionError} />}
+      {error && <ErrorNotice error={error} />}
 
       <section className="card log-controls" aria-label="Darstellung">
         <div className="log-controls__row">
@@ -139,7 +98,7 @@ export function LogPage() {
             <select
               value={l.versionId ?? ''}
               disabled={busy}
-              onChange={(e) => run(() => api.updateLog(l.id, { versionId: e.target.value || null }))}
+              onChange={(e) => void run(() => api.updateLog(l.id, { versionId: e.target.value || null }))}
             >
               <option value="">Ohne Version</option>
               {versions.data?.map((v) => (
@@ -223,48 +182,7 @@ export function LogPage() {
 
       <PerformancePanel runs={l.performance} />
 
-      <section className="card section" aria-labelledby="stats-heading">
-        <h2 id="stats-heading">Werte</h2>
-        <Table label="Werte je Messkanal">
-            <thead>
-              <tr>
-                <th scope="col">Messwert</th>
-                <th scope="col">Einheit</th>
-                <th scope="col" className="num">
-                  Min
-                </th>
-                <th scope="col" className="num">
-                  Ø
-                </th>
-                <th scope="col" className="num">
-                  Max
-                </th>
-                {other && (
-                  <th scope="col" className="num">
-                    Max Vergleich
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {l.channels.map((c) => {
-                const match = other ? matchChannel(c, other.channels) : undefined;
-                return (
-                  <tr key={c.id}>
-                    <th scope="row">
-                      {channelLabel(c)}
-                    </th>
-                    <td>{c.unit ?? '–'}</td>
-                    <td className="num">{formatValue(c.min)}</td>
-                    <td className="num">{formatValue(c.avg)}</td>
-                    <td className="num">{formatValue(c.max)}</td>
-                    {other && <td className="num">{match ? formatValue(match.max) : '–'}</td>}
-                  </tr>
-                );
-              })}
-            </tbody>
-        </Table>
-      </section>
+      <LogStats log={l} other={other} />
     </div>
   );
 }

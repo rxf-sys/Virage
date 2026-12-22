@@ -1,17 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion, useReducedMotion } from 'motion/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { List, ListRow, ListText, ListValue } from '../components/List';
+import { type Metric, Metrics } from '../components/Metrics';
 import { PageHeader } from '../components/PageHeader';
-import { Table } from '../components/Table';
+import { Section } from '../components/Section';
 import { queries } from '../lib/queries';
 import { fieldLabel, formatFieldValue } from '../lib/describe';
 import { formatDate } from '../lib/format';
 import { formatEuro, formatEuroDelta } from '../lib/money';
 import { type Comparison, PART_CATEGORY_LABELS, type SnapshotPart } from '../lib/types';
 import { CURRENT, resolvePair } from '../lib/compare';
-import { DURATION, EASE_OUT, STAGGER } from '../lib/motion';
 
 export function ComparePage() {
   const { id = '' } = useParams();
@@ -46,7 +45,7 @@ export function ComparePage() {
       {versions.error && <ErrorNotice error={versions.error} onRetry={versions.refetch} />}
       {versions.data && list.length === 0 && (
         <p className="muted">
-          Es gibt noch keine Version. Speichere zuerst einen Stand auf der <Link to={`/vehicles/${id}`}>Fahrzeugseite</Link>.
+          Es gibt noch keine Version. Speichere zuerst einen Stand auf der <Link to={`/vehicles/${id}?tab=build`}>Fahrzeugseite</Link>.
         </p>
       )}
       {list.length > 0 && pair && (
@@ -80,77 +79,48 @@ const refLabel = (ref: Comparison['from']) =>
 
 function ComparisonView({ comparison }: { comparison: Comparison }) {
   const { diff } = comparison;
-  const reduceMotion = useReducedMotion();
   const fields = Object.entries(diff.vehicle);
   const power = diff.vehicle.powerKw as [number | null, number | null] | undefined;
   const powerDelta = power && power[0] !== null && power[1] !== null ? power[1] - power[0] : undefined;
   const empty =
     fields.length === 0 && diff.partsAdded.length === 0 && diff.partsRemoved.length === 0 && diff.partsChanged.length === 0;
 
-  const appear = (index: number) => ({
-    initial: reduceMotion ? false : { opacity: 0, y: 10 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: DURATION.slow, delay: index * STAGGER, ease: EASE_OUT },
-  });
+  const metrics: Metric[] = [
+    { label: 'Teile', value: `+${diff.partsAdded.length} / −${diff.partsRemoved.length}` },
+    { label: 'Teilewert', value: formatEuroDelta(diff.costDeltaCents) },
+  ];
+  if (powerDelta !== undefined) metrics.push({ label: 'Leistung', value: `${powerDelta >= 0 ? '+' : '−'}${Math.abs(powerDelta)} kW` });
 
   return (
     <div className="compare">
-      <p className="compare__range">
-        {refLabel(comparison.from)} → {refLabel(comparison.to)}
-      </p>
-      <div className="compare-stats">
-        <motion.div className="card compare-stat" {...appear(0)}>
-          <span className="label">Teile</span>
-          <strong>
-            +{diff.partsAdded.length} / −{diff.partsRemoved.length}
-          </strong>
-        </motion.div>
-        <motion.div className="card compare-stat" {...appear(1)}>
-          <span className="label">Teilewert</span>
-          <strong>{formatEuroDelta(diff.costDeltaCents)}</strong>
-        </motion.div>
-        {powerDelta !== undefined && (
-          <motion.div className="card compare-stat" {...appear(2)}>
-            <span className="label">Leistung</span>
-            <strong>
-              {powerDelta >= 0 ? '+' : '−'}
-              {Math.abs(powerDelta)} kW
-            </strong>
-          </motion.div>
-        )}
-      </div>
-
-      {empty && <p className="muted">Keine Unterschiede zwischen diesen Ständen.</p>}
+      <Section title={`${refLabel(comparison.from)} → ${refLabel(comparison.to)}`}>
+        {empty ? <p className="muted">Keine Unterschiede zwischen diesen Ständen.</p> : <Metrics items={metrics} />}
+      </Section>
 
       {fields.length > 0 && (
-        <section className="card section" aria-labelledby="diff-spec">
-          <h2 id="diff-spec">Stammdaten</h2>
-          <Table label="Geänderte Stammdaten">
-              <thead>
-                <tr>
-                  <th scope="col">Feld</th>
-                  <th scope="col">Vorher</th>
-                  <th scope="col">Nachher</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fields.map(([field, [before, after]]) => (
-                  <tr key={field}>
-                    <th scope="row">{fieldLabel(field)}</th>
-                    <td className="diff-before">{formatFieldValue(field, before)}</td>
-                    <td className="diff-after">{formatFieldValue(field, after)}</td>
-                  </tr>
-                ))}
-              </tbody>
-          </Table>
-        </section>
+        <Section title="Stammdaten">
+          <List label="Geänderte Stammdaten">
+            {fields.map(([field, [before, after]]) => (
+              <ListRow
+                key={field}
+                title={fieldLabel(field)}
+                trailing={
+                  <span className="diff">
+                    <span className="diff__before">{formatFieldValue(field, before)}</span>
+                    <span aria-hidden="true">→</span>
+                    <span className="diff__after">{formatFieldValue(field, after)}</span>
+                  </span>
+                }
+              />
+            ))}
+          </List>
+        </Section>
       )}
 
       {diff.partsAdded.length > 0 && <PartList title="Neu verbaut" kind="added" parts={diff.partsAdded} />}
       {diff.partsRemoved.length > 0 && <PartList title="Ausgebaut" kind="removed" parts={diff.partsRemoved} />}
       {diff.partsChanged.length > 0 && (
-        <section className="card section" aria-labelledby="diff-changed">
-          <h2 id="diff-changed">Geänderte Teile</h2>
+        <Section title="Geänderte Teile">
           <List>
             {diff.partsChanged.map((part) => (
               <ListRow key={part.id} title={part.name}>
@@ -162,17 +132,15 @@ function ComparisonView({ comparison }: { comparison: Comparison }) {
               </ListRow>
             ))}
           </List>
-        </section>
+        </Section>
       )}
     </div>
   );
 }
 
 function PartList({ title, kind, parts }: { title: string; kind: 'added' | 'removed'; parts: SnapshotPart[] }) {
-  const headingId = `diff-${kind}`;
   return (
-    <section className="card section" aria-labelledby={headingId}>
-      <h2 id={headingId}>{title}</h2>
+    <Section title={title}>
       <List>
         {parts.map((part) => (
           <ListRow
@@ -191,6 +159,6 @@ function PartList({ title, kind, parts }: { title: string; kind: 'added' | 'remo
           </ListRow>
         ))}
       </List>
-    </section>
+    </Section>
   );
 }

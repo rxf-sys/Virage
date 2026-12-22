@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
+import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
@@ -13,32 +14,31 @@ export function GaragePage() {
   const { data: vehicles, error, isPending, refetch } = useQuery(queries.vehicles());
   const reduceMotion = useReducedMotion();
 
-  const addLink = (
-    <Link to="/vehicles/new" className="btn btn--primary">
-      Fahrzeug hinzufügen
-    </Link>
-  );
-
   return (
     <div className="page">
       <PageHeader
         title="Meine Garage"
         description={vehicles?.length ? `${vehicles.length} ${vehicles.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'}` : 'Deine Fahrzeuge, ihre Umbauten und ihre Geschichte.'}
-        actions={
+        add={
           vehicles?.length ? (
-            <div className="actions">
-              <a href={BACKUP_URL} className="btn" download>
-                Backup herunterladen
-              </a>
-              {addLink}
-            </div>
+            <Link to="/vehicles/new" className="btn btn--primary">
+              <AddLabel>Fahrzeug hinzufügen</AddLabel>
+            </Link>
           ) : undefined
         }
+        menu={vehicles?.length ? { label: 'Weitere Aktionen', items: [{ label: 'Backup herunterladen', href: BACKUP_URL, download: true, prominent: true }] } : undefined}
       />
       {error && <ErrorNotice error={error} onRetry={refetch} />}
       {isPending && <p className="muted">Lade Fahrzeuge …</p>}
       {vehicles && vehicles.length === 0 && (
-        <EmptyState title="Noch keine Fahrzeuge" action={addLink}>
+        <EmptyState
+          title="Noch keine Fahrzeuge"
+          action={
+            <Link to="/vehicles/new" className="btn btn--primary">
+              Fahrzeug hinzufügen
+            </Link>
+          }
+        >
           Lege dein erstes Fahrzeug an. Stammdaten, Fotos und Dokumente kannst du jederzeit ergänzen.
         </EmptyState>
       )}
