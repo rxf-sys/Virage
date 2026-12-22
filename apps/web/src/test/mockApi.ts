@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type {
+  AuthStatus,
   Change,
   Comparison,
   CostSummary,
@@ -9,6 +10,7 @@ import type {
   Hotspot,
   LogDetail,
   Part,
+  Passkey,
   ProjectDetail,
   Reminder,
   ServiceEntry,
@@ -181,6 +183,8 @@ export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
 const EMPTY_COSTS: CostSummary = { totalServiceCents: 0, totalPartsCents: 0, byYear: [], byServiceType: [] };
 
 export interface MockData {
+  auth?: AuthStatus;
+  passkeys?: Passkey[];
   logs?: LogDetail[];
   reminders?: Reminder[];
   service?: ServiceEntry[];
@@ -234,6 +238,8 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ method, url, body });
 
+    if (url === '/api/auth') return json(data.auth ?? { required: false });
+    if (url === '/api/auth/passkeys') return json(data.passkeys ?? []);
     if (url === '/api/health') return json({ status: 'ok' });
     if (url === '/api/vehicles' && method === 'GET') return json(vehicles);
     if (url === '/api/vehicles' && method === 'POST') {

@@ -12,3 +12,6 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/service', label: 'Wartung & Kosten', icon: 'service' },
   { to: '/live', label: 'Live-Daten', icon: 'live' },
 ];
+
+/** Only shown when the server has the login turned on. */
+export const ACCESS_ITEM: NavItem = { to: '/access', label: 'Zugang', icon: 'key' };

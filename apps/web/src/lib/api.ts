@@ -1,4 +1,11 @@
 import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from '@simplewebauthn/browser';
+import type {
+  AuthStatus,
   Change,
   Comparison,
   CostSummary,
@@ -17,6 +24,7 @@ import type {
   LogSummary,
   Part,
   PartInput,
+  Passkey,
   ProjectDetail,
   ProjectInput,
   ProjectSummary,
@@ -46,9 +54,13 @@ export class ApiError extends Error {
   }
 }
 
+/** Fired on `window` when the server wants a login, e.g. because the session ended. */
+export const LOGIN_REQUIRED_EVENT = 'virage:login-required';
+
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
     let message = `${res.status} ${res.statusText}`;
     try {
       const body = (await res.json()) as { message?: string };
@@ -68,6 +80,15 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export const api = {
+  authStatus: () => request<AuthStatus>('/api/auth'),
+  loginOptions: () => request<PublicKeyCredentialRequestOptionsJSON>('/api/auth/login/options', { method: 'POST' }),
+  login: (response: AuthenticationResponseJSON) => request<void>('/api/auth/login', json('POST', response)),
+  loginWithCode: (code: string) => request<void>('/api/auth/code', json('POST', { code })),
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  listPasskeys: () => request<Passkey[]>('/api/auth/passkeys'),
+  passkeyOptions: () => request<PublicKeyCredentialCreationOptionsJSON>('/api/auth/passkeys/options', { method: 'POST' }),
+  addPasskey: (name: string, response: RegistrationResponseJSON) => request<Passkey>('/api/auth/passkeys', json('POST', { name, response })),
+  deletePasskey: (id: string) => request<void>(`/api/auth/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listVehicles: () => request<Vehicle[]>('/api/vehicles'),
   getVehicle: (id: string) => request<Vehicle>(`/api/vehicles/${encodeURIComponent(id)}`),
   createVehicle: (input: VehicleInput) => request<Vehicle>('/api/vehicles', json('POST', input)),

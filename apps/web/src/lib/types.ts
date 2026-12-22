@@ -487,3 +487,15 @@ export interface VehicleValue {
   /** Oldest first. */
   estimates: ValueEstimate[];
 }
+
+/** `required` is false when the server runs without a login. */
+export type AuthStatus = { required: false } | { required: true; authenticated: boolean; hasPasskeys: boolean };
+
+export interface Passkey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** The passkey this session was opened with. */
+  current: boolean;
+}

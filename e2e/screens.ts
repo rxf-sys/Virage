@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export const IDS_FILE = path.join(import.meta.dirname, '.output-ids.json');
 
@@ -67,6 +67,10 @@ export const SCREENS: Screen[] = [
 ];
 
 export async function openScreen(page: Page, screen: Screen) {
+  const blocked: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) blocked.push(message.text());
+  });
   await page.goto(screen.url(readIds()), { waitUntil: 'networkidle' });
   await screen.open?.(page);
   // Colours and sizes are only meaningful once everything has faded in.
@@ -75,4 +79,5 @@ export async function openScreen(page: Page, screen: Screen) {
     const fading = [...document.querySelectorAll<HTMLElement>('main [style*="opacity"]:not(svg *)')].some((el) => Number(el.style.opacity) < 1);
     return !running && !fading;
   }, undefined, { timeout: 5_000 });
+  expect(blocked, 'blocked by the Content Security Policy').toEqual([]);
 }
