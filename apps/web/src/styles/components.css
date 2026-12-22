@@ -21,8 +21,8 @@
 .muted {
   margin: 0;
   color: var(--label-2);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
 }
 
 .muted a {
@@ -41,7 +41,7 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-8);
   align-items: center;
 }
 
@@ -59,15 +59,15 @@
   transform: translateY(-2px);
   box-shadow:
     var(--shadow-card),
-    0 14px 30px -16px rgb(0 0 0 / 30%);
+    var(--shadow-lift);
   color: inherit;
   text-decoration: none;
 }
 
 .btn--small {
   min-height: 26px;
-  padding: 0 11px;
-  font-size: 12px;
+  padding: 0 var(--space-12);
+  font-size: var(--text-caption);
 }
 
 .btn--danger {
@@ -90,11 +90,11 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  padding: 4px 10px;
+  padding: var(--space-4) var(--space-12);
   border-radius: var(--radius-pill);
   background: var(--overlay);
   color: var(--label);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   border: 0.5px solid var(--glass-edge);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -106,10 +106,10 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
   border-radius: var(--radius-m);
-  font-size: 13px;
+  font-size: var(--text-secondary);
 }
 
 .notice--error,
@@ -126,20 +126,20 @@
 }
 
 .silhouette__car--drive {
-  animation: drive-in 1.1s var(--ease-out) 0.15s both;
+  animation: drive-in var(--duration-entrance) var(--ease-out) var(--duration-fast) both;
 }
 
 .silhouette__wheel {
   transform-box: fill-box;
   transform-origin: center;
-  animation: wheel-spin 1.1s var(--ease-out) 0.15s both;
+  animation: wheel-spin var(--duration-entrance) var(--ease-out) var(--duration-fast) both;
 }
 
 /* Garage */
 .vehicle-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  gap: var(--space-16);
 }
 
 .vehicle-card {
@@ -163,19 +163,19 @@
 }
 
 .vehicle-card__body {
-  padding: 12px 14px 14px;
+  padding: var(--space-12) var(--space-16) var(--space-16);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-8);
 }
 
 .vehicle-card__title {
-  font-size: 15px;
+  font-size: var(--text-headline);
 }
 
 .vehicle-card__subtitle {
-  margin: 2px 0 0;
-  font-size: 12px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-caption);
   color: var(--label-2);
 }
 
@@ -183,17 +183,17 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .stats dt {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--label-2);
 }
 
 .stats dd {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-headline);
   font-weight: 600;
 }
 
@@ -201,15 +201,15 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-20);
 }
 
 .form__section {
   margin: 0;
-  padding: 20px 24px 24px;
+  padding: var(--inset);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px 20px;
+  gap: var(--space-16) var(--space-20);
   min-width: 0;
 }
 
@@ -217,7 +217,7 @@
   float: left;
   grid-column: 1 / -1;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--label-2);
 }
@@ -225,13 +225,13 @@
 .form__actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: var(--space-8);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-8);
   min-width: 0;
 }
 
@@ -240,9 +240,15 @@
 }
 
 .field__label {
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--label-2);
+}
+
+/* A long option must not widen the page. */
+.select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field__input,
@@ -250,16 +256,16 @@
   min-height: 32px;
   min-width: 0;
   max-width: 100%;
-  padding: 0 10px;
-  border-radius: 7px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-s);
   border: 1px solid var(--control-border);
   background: var(--bg-elevated);
-  box-shadow: inset 0 0.5px 1px rgb(0 0 0 / 6%);
+  box-shadow: var(--shadow-field);
   color: var(--label);
-  font: 400 13px var(--font);
+  font: 400 var(--text-secondary) var(--font);
   transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+    border-color var(--duration-base),
+    box-shadow var(--duration-base);
 }
 
 .field__input:focus,
@@ -270,7 +276,7 @@
 }
 
 textarea.field__input {
-  padding: 8px 10px;
+  padding: var(--space-8) var(--space-12);
   resize: vertical;
 }
 
@@ -284,12 +290,12 @@ textarea.field__input {
 }
 
 .field__hint {
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--label-2);
 }
 
 .field__error {
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--red);
 }
 
@@ -297,7 +303,7 @@ textarea.field__input {
 .vehicle-layout {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: var(--space-24);
   align-items: stretch;
 }
 
@@ -334,21 +340,21 @@ textarea.field__input {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .facts {
   flex: 1 1 320px;
   min-width: 0;
-  padding: 20px 22px;
+  padding: var(--space-16) var(--inset);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-12);
 }
 
 .facts h2,
 .section h2 {
-  font-size: 15px;
+  font-size: var(--text-headline);
 }
 
 .facts dl {
@@ -360,10 +366,10 @@ textarea.field__input {
 .facts__row {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
+  gap: var(--space-16);
+  padding: var(--space-8) 0;
   border-top: 0.5px solid var(--hairline);
-  font-size: 13px;
+  font-size: var(--text-secondary);
 }
 
 .facts__row:first-child {
@@ -382,19 +388,19 @@ textarea.field__input {
 
 .facts__notes {
   margin: 0;
-  padding-top: 12px;
+  padding-top: var(--space-12);
   border-top: 1px solid var(--hairline);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.6;
   color: var(--label-2);
   white-space: pre-line;
 }
 
 .section {
-  padding: 16px 18px;
+  padding: var(--space-16) var(--inset);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .section__header {
@@ -402,7 +408,7 @@ textarea.field__input {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 
 .file-picker__input {
@@ -423,7 +429,7 @@ textarea.field__input {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 14px;
+  gap: var(--space-12);
 }
 
 .photo {
@@ -438,7 +444,7 @@ textarea.field__input {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s var(--ease-out);
+  transition: transform var(--duration-slow) var(--ease-out);
 }
 
 .photo:hover img {
@@ -448,13 +454,13 @@ textarea.field__input {
 .photo__actions {
   position: absolute;
   inset: auto 0 0;
-  padding: 10px;
+  padding: var(--space-12);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
   background: linear-gradient(transparent, var(--overlay));
   opacity: 0;
-  transition: opacity 0.25s;
+  transition: opacity var(--duration-base);
 }
 
 .photo:hover .photo__actions,
@@ -468,66 +474,15 @@ textarea.field__input {
   }
 }
 
-.doc-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.doc {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--radius-s);
-  background: var(--fill);
-}
-
-.doc__main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.doc__name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.doc__meta {
-  font-size: 13px;
-  color: var(--label-2);
-}
-
-.doc__expiry {
-  font-size: 13px;
-  color: var(--label-2);
-}
-
 .doc__expiry-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
 }
 
 .doc__expiry-form .field__input {
   width: auto;
 }
 
-@media (max-width: 720px) {
-  .doc {
-    flex-wrap: wrap;
-  }
-
-  .doc__main {
-    flex-basis: 100%;
-  }
-}

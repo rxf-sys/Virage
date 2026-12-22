@@ -1,7 +1,7 @@
 .dossier {
   max-width: 880px;
   margin: 0 auto;
-  padding: 28px 36px 36px;
+  padding: var(--space-24) var(--space-32) var(--space-32);
   border-radius: var(--radius-l);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-control);
@@ -10,50 +10,51 @@
 .dossier__toolbar {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 20px;
+  gap: var(--space-8);
+  margin-bottom: var(--space-20);
 }
 .dossier__header {
   display: flex;
-  gap: 14px;
+  gap: var(--space-12);
   align-items: flex-start;
-  padding-bottom: 16px;
+  padding-bottom: var(--space-16);
   border-bottom: 1px solid var(--hairline);
 }
 .dossier__header h1 {
   margin: 0;
-  font-size: 26px;
+  font-size: var(--text-large-title);
   font-weight: 700;
 }
 .dossier__header p {
-  margin: 2px 0 0;
+  margin: var(--space-2) 0 0;
 }
 .dossier__eyebrow {
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--accent);
 }
 .dossier__section {
-  padding: 18px 0 4px;
+  padding: var(--space-16) 0 var(--space-4);
   break-inside: avoid-page;
 }
 .dossier__section h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
+  margin: 0 0 var(--space-12);
+  font-size: var(--text-headline);
   font-weight: 600;
 }
 .dossier__facts {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 24px;
+  gap: var(--space-8) var(--space-24);
 }
 .dossier__facts > div {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
+  gap: var(--space-12);
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--hairline);
 }
 .dossier__facts dt {
@@ -64,74 +65,46 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.dossier__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.dossier .table {
+  font-size: var(--text-secondary);
 }
-.dossier__table th {
-  text-align: left;
-  font-weight: 500;
-  color: var(--label-2);
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--hairline);
-}
-.dossier__table td {
-  padding: 6px;
-  border-bottom: 1px solid var(--hairline);
+.dossier .table td {
   vertical-align: top;
 }
-.dossier__table tr {
-  break-inside: avoid;
-}
-.dossier__table tfoot td {
+.dossier .table tfoot td {
   font-weight: 600;
-  border-bottom: none;
 }
-.dossier__table .num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.dossier .table tr {
+  break-inside: avoid;
 }
 .dossier__list {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--space-16);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .dossier__footer {
-  margin-top: 24px;
-  font-size: 12px;
+  margin-top: var(--space-24);
+  font-size: var(--text-caption);
   text-align: right;
 }
 @media (max-width: 720px) {
   .dossier {
-    padding: 20px;
+    padding: var(--space-20);
   }
   .dossier__facts {
     grid-template-columns: 1fr;
   }
 }
 
-/* Print: only the dossier, black on white, whatever the screen appearance. */
+/* Print: only the dossier. The colours for paper are in tokens.css. */
 @media print {
   @page {
     margin: 16mm 14mm;
   }
-  :root,
-  :root[data-theme='dark'] {
-    --label: #000;
-    --label-2: #555;
-    --hairline: #d0d0d0;
-    --accent: #4e6b55;
-    --bg-elevated: #fff;
-    --bg-content: #fff;
-    --bg-window: #fff;
-    color-scheme: light;
-  }
   body {
-    background: #fff;
+    background: var(--bg-window);
   }
   .shell__sidebar,
   .dossier__toolbar {

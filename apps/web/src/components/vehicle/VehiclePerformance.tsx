@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { queries } from '../../lib/queries';
 import { bestByVersion, formatRunTime, PRECISE_GAP_S, SEGMENTS, segmentLabel } from '../../lib/performance';
 import { ErrorNotice } from '../ErrorNotice';
-import { TableWrap } from '../TableWrap';
+import { Table } from '../Table';
 
 /** Measuring logs tab: best acceleration times per build version. */
 export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
@@ -26,13 +26,12 @@ export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
         <p className="muted">Noch keine Beschleunigung gefunden. Messfahrten mit Geschwindigkeitskanal werden automatisch ausgewertet.</p>
       )}
       {groups.length > 0 && (
-        <TableWrap label="Bestzeiten je Version">
-          <table className="perf-table">
+        <Table label="Bestzeiten je Version">
             <thead>
               <tr>
                 <th scope="col">Version</th>
                 {SEGMENTS.map(([from, to]) => (
-                  <th key={from} scope="col">
+                  <th key={from} scope="col" className="num">
                     {segmentLabel(from, to)}
                   </th>
                 ))}
@@ -45,7 +44,7 @@ export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
                   {SEGMENTS.map(([from, to]) => {
                     const best = group.best[`${from}-${to}`];
                     return (
-                      <td key={from}>
+                      <td key={from} className="num">
                         {best ? (
                           <Link to={`/logs/${best.logId}`} title={best.logTitle}>
                             {formatRunTime(best.run.seconds)}
@@ -60,8 +59,7 @@ export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </TableWrap>
+        </Table>
       )}
     </section>
   );

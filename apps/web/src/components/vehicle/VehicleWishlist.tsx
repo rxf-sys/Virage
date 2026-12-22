@@ -17,6 +17,7 @@ import {
 } from '../../lib/types';
 import { ErrorNotice } from '../ErrorNotice';
 import { Field } from '../Field';
+import { List, ListRow, ListText, ListValue } from '../List';
 import { StatusPill } from '../StatusPill';
 
 const formMotion = {
@@ -216,69 +217,78 @@ export function VehicleWishlist({ vehicleId }: { vehicleId: string }) {
 
       {data?.items.length === 0 && <p className="muted">Noch nichts auf der Wunschliste.</p>}
       {data && data.items.length > 0 && (
-        <ul className="wish-list">
+        <List>
           {data.items.map((item) => {
             const total = lineTotal(item);
             const target = moveTarget[item.id] ?? openProjects[0]?.id ?? '';
             return (
-              <li key={item.id} className="wish">
-                <div className="wish__main">
-                  <span className="wish__name">
+              <ListRow
+                key={item.id}
+                title={
+                  <>
                     {item.name}
                     {item.brand && <span className="wish__brand"> · {item.brand}</span>}
-                  </span>
-                  <span className="wish__meta">
-                    {PART_CATEGORY_LABELS[item.category]}
-                    {item.quantity > 1 && item.priceCents !== null && ` · ${item.quantity} × ${formatEuro(item.priceCents)}`}
-                    {item.url && (
+                  </>
+                }
+                trailing={
+                  <>
+                    <StatusPill status={PRIORITY_PILL[item.priority]} label={WISH_PRIORITY_LABELS[item.priority]} />
+                    <ListValue>{total !== null ? formatEuro(total) : '–'}</ListValue>
+                  </>
+                }
+                wrapActions
+                actions={
+                  <>
+                    {openProjects.length > 0 && (
                       <>
-                        {' · '}
-                        <a href={item.url} target="_blank" rel="noreferrer noopener">
-                          Zum Händler
-                        </a>
+                        <label className="select">
+                          <span className="visually-hidden">Projekt für {item.name}</span>
+                          <select value={target} onChange={(e) => setMoveTarget((m) => ({ ...m, [item.id]: e.target.value }))}>
+                            {openProjects.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.title}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          className="btn btn--small"
+                          disabled={busy || !target}
+                          onClick={() => run(() => api.moveWish(item.id, target))}
+                        >
+                          Ins Projekt
+                        </button>
                       </>
                     )}
-                  </span>
-                </div>
-                <StatusPill status={PRIORITY_PILL[item.priority]} label={WISH_PRIORITY_LABELS[item.priority]} />
-                <span className="wish__price">{total !== null ? formatEuro(total) : '–'}</span>
-                <div className="wish__actions">
-                  {openProjects.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn--small"
+                      disabled={busy}
+                      aria-label={`${item.name} entfernen`}
+                      onClick={() => run(() => api.deleteWish(item.id))}
+                    >
+                      Entfernen
+                    </button>
+                  </>
+                }
+              >
+                <ListText>
+                  {PART_CATEGORY_LABELS[item.category]}
+                  {item.quantity > 1 && item.priceCents !== null && ` · ${item.quantity} × ${formatEuro(item.priceCents)}`}
+                  {item.url && (
                     <>
-                      <label className="select">
-                        <span className="visually-hidden">Projekt für {item.name}</span>
-                        <select value={target} onChange={(e) => setMoveTarget((m) => ({ ...m, [item.id]: e.target.value }))}>
-                          {openProjects.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.title}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        disabled={busy || !target}
-                        onClick={() => run(() => api.moveWish(item.id, target))}
-                      >
-                        Ins Projekt
-                      </button>
+                      {' · '}
+                      <a href={item.url} target="_blank" rel="noreferrer noopener">
+                        Zum Händler
+                      </a>
                     </>
                   )}
-                  <button
-                    type="button"
-                    className="btn btn--small"
-                    disabled={busy}
-                    aria-label={`${item.name} entfernen`}
-                    onClick={() => run(() => api.deleteWish(item.id))}
-                  >
-                    Entfernen
-                  </button>
-                </div>
-              </li>
+                </ListText>
+              </ListRow>
             );
           })}
-        </ul>
+        </List>
       )}
     </section>
   );

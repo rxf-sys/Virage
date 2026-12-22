@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { api } from '../../lib/api';
 import { queries } from '../../lib/queries';
 import { channelLabel, versionLabel } from '../../lib/logs';
@@ -8,6 +7,7 @@ import { formatDate } from '../../lib/format';
 import { formatSeconds } from '../../lib/chart';
 import { ErrorNotice } from '../ErrorNotice';
 import { FilePicker } from '../FilePicker';
+import { List, ListRow, ListText } from '../List';
 
 export function VehicleLogs({ vehicleId }: { vehicleId: string }) {
   const logs = useQuery(queries.vehicleLogs(vehicleId));
@@ -57,26 +57,23 @@ export function VehicleLogs({ vehicleId }: { vehicleId: string }) {
         </p>
       )}
       {logs.data && logs.data.length > 0 && (
-        <ul className="log-list">
+        <List>
           {logs.data.map((log) => (
-            <li key={log.id}>
-              <Link to={`/logs/${log.id}`} className="log-item">
-                <span className="log-item__title">{log.title}</span>
-                <span className="log-item__meta">
-                  {[
-                    log.recordedAt ? formatDate(log.recordedAt) : null,
-                    formatSeconds(log.durationS),
-                    `${log.channels.length} Messwerte`,
-                    versionLabel(versions.data, log.versionId),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                <span className="log-item__channels">{log.channels.slice(0, 4).map(channelLabel).join(', ')}</span>
-              </Link>
-            </li>
+            <ListRow key={log.id} to={`/logs/${log.id}`} title={log.title}>
+              <ListText>
+                {[
+                  log.recordedAt ? formatDate(log.recordedAt) : null,
+                  formatSeconds(log.durationS),
+                  `${log.channels.length} Messwerte`,
+                  versionLabel(versions.data, log.versionId),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </ListText>
+              <ListText>{log.channels.slice(0, 4).map(channelLabel).join(', ')}</ListText>
+            </ListRow>
           ))}
-        </ul>
+        </List>
       )}
     </section>
   );

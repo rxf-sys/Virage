@@ -56,7 +56,7 @@ test('list entries leave room for their text on phones', async ({ page }) => {
   test.skip(page.viewportSize()!.width > 720, 'phones only');
   for (const name of ['vehicle service', 'vehicle fuel', 'vehicle build', 'vehicle documents']) {
     await openScreen(page, SCREENS.find((s) => s.name === name)!);
-    const widths = await page.locator('.service-entry__main, .version__main, .wish__main, .doc__main, .reminder__main').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+    const widths = await page.locator('.list__main').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
     expect(widths.length).toBeGreaterThan(0);
     expect(Math.min(...widths), name).toBeGreaterThanOrEqual(180);
   }

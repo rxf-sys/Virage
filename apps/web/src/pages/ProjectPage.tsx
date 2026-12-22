@@ -6,7 +6,7 @@ import { BudgetBar } from '../components/BudgetBar';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
-import { TableWrap } from '../components/TableWrap';
+import { Table } from '../components/Table';
 import { api } from '../lib/api';
 import { queries } from '../lib/queries';
 import { formatDate } from '../lib/format';
@@ -23,6 +23,7 @@ import {
   type ProjectDetail,
   type UpdatedProject,
 } from '../lib/types';
+import { SegmentedControl } from '../components/SegmentedControl';
 
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
@@ -143,25 +144,19 @@ export function ProjectPage() {
       )}
 
       <section className="card section project-overview" aria-label="Übersicht">
-        <div className="segmented" role="group" aria-label="Status">
-          {PROJECT_STATUSES.map((status) => (
-            <button
-              key={status}
-              type="button"
-              className="segmented__option"
-              aria-pressed={p.status === status}
-              disabled={busy || p.status === status}
-              onClick={() =>
-                run(async () => {
-                  const updated = await api.updateProject(p.id, { status });
-                  setCreatedVersion(updated.createdVersion);
-                })
-              }
-            >
-              {PROJECT_STATUS_LABELS[status]}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          kind="buttons"
+          label="Status"
+          options={PROJECT_STATUSES.map((status) => [status, PROJECT_STATUS_LABELS[status]] as const)}
+          value={p.status}
+          disabled={busy}
+          onChange={(status) =>
+            void run(async () => {
+              const updated = await api.updateProject(p.id, { status });
+              setCreatedVersion(updated.createdVersion);
+            })
+          }
+        />
         {p.description && <p className="project-overview__description">{p.description}</p>}
         <BudgetBar spentCents={p.spentCents} totalCents={p.totalCents} budgetCents={p.budgetCents} />
         {p.status !== 'done' && (
@@ -176,8 +171,7 @@ export function ProjectPage() {
         {p.parts.length === 0 ? (
           <p className="muted">Noch keine Teile. Füge unten das erste Teil hinzu.</p>
         ) : (
-          <TableWrap label="Teile">
-            <table className="parts-table">
+          <Table label="Teile">
               <thead>
                 <tr>
                   <th scope="col">Teil</th>
@@ -201,13 +195,13 @@ export function ProjectPage() {
                       key={part.id}
                       layout
                       initial={{ opacity: 0 }}
-                      className={part.status === 'removed' ? 'parts-table__row--removed' : undefined}
+                      className={part.status === 'removed' ? 'table__row--removed' : undefined}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                     >
                       <td>
-                        <span className="parts-table__name">{part.name}</span>
-                        <span className="parts-table__meta">
+                        <span className="table__title">{part.name}</span>
+                        <span className="table__meta">
                           {[part.brand, part.partNumber].filter(Boolean).join(' · ')}
                           {part.needsApproval && <span className="tag">Eintragung</span>}
                         </span>
@@ -231,7 +225,7 @@ export function ProjectPage() {
                           </select>
                         </label>
                         {part.installedAt && part.status === 'installed' && (
-                          <span className="parts-table__meta">seit {formatDate(part.installedAt)}</span>
+                          <span className="table__meta">seit {formatDate(part.installedAt)}</span>
                         )}
                       </td>
                       <td className="num">
@@ -249,8 +243,7 @@ export function ProjectPage() {
                   ))}
                 </AnimatePresence>
               </tbody>
-            </table>
-          </TableWrap>
+          </Table>
         )}
         <PartForm busy={busy} onAdd={(input) => run(() => api.createPart(p.id, input))} />
       </section>

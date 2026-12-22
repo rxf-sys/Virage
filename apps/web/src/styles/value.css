@@ -1,58 +1,36 @@
 .value-stats {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-12);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-12);
 }
 .value-stat {
-  padding: 12px 14px;
+  padding: var(--space-12) var(--space-16);
   border-radius: var(--radius-s);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-control);
 }
 .value-stat dd:not(.value-stat__note) {
-  margin: 2px 0 0;
-  font-size: 20px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-title);
   font-weight: 600;
   color: var(--label);
   font-variant-numeric: tabular-nums;
 }
 .value-stat__note {
-  margin: 2px 0 0;
-  font-size: 12px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-caption);
   color: var(--label-2);
 }
 .value-purchase {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-12);
 }
 .value-purchase .muted {
-  margin-right: 4px;
-}
-.value-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.value-table th {
-  text-align: left;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--label-2);
-  padding: 6px 8px;
-}
-.value-table td {
-  padding: 8px;
-  border-top: 1px solid var(--hairline);
-}
-.value-table .num {
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  margin-right: var(--space-4);
 }
 @media (max-width: 720px) {
   .value-stats {

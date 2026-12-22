@@ -214,6 +214,8 @@ The mark (*Apex*) is a straight approach and a curved racing line meeting in a V
 
 The app interface follows macOS conventions: system font stack (SF Pro, Inter, Segoe UI), a floating glass sidebar, segmented controls and semantic colour tokens (`apps/web/src/styles/tokens.css`) with light and dark appearance. The palette carries into the interface: sage is the accent, sand and steel are the chart colours, light mode uses warm neutrals and dark mode is tinted navy with cream text. The appearance follows the system by default and can be switched in the sidebar.
 
+Sizes, distances, radii, colours and durations come from the tokens in that file; Stylelint (part of `npm run lint`) rejects raw values elsewhere. The type scale has six roles with the sizes of macOS, and those of iOS on phones, tablets and narrow windows. Lists, tables and segmented controls each have one component (`List`, `Table`, `SegmentedControl`) with its styles in `apps/web/src/styles/patterns.css`.
+
 ## Roadmap
 
 1. Scaffold: web app, server, Docker, CI

@@ -8,6 +8,7 @@ import { queries } from '../../lib/queries';
 import { PART_STATUS_LABELS, type StoredFile, type Vec3 } from '../../lib/types';
 import { ErrorNotice } from '../ErrorNotice';
 import { FilePicker } from '../FilePicker';
+import { List, ListRow, ListText } from '../List';
 import { StatusPill } from '../StatusPill';
 import { HotspotForm, type HotspotValues } from './HotspotForm';
 
@@ -192,25 +193,21 @@ export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
             <p className="muted">Markiere verbaute Teile direkt am Fahrzeug, zum Beispiel Fahrwerk, Bremsen oder Abgasanlage.</p>
           )}
           {list.length > 0 && (
-            <ul className="hotspot-list" aria-label="Markierungen">
+            <List label="Markierungen">
               {list.map((h) => (
-                <li key={h.id}>
-                  <button
-                    type="button"
-                    className={`hotspot-list__item${h.id === selectedId ? ' hotspot-list__item--active' : ''}`}
-                    aria-pressed={h.id === selectedId}
-                    onClick={() => {
-                      setMode({ kind: 'view' });
-                      setSelectedId(h.id === selectedId ? null : h.id);
-                    }}
-                  >
-                    <span className="hotspot-list__dot" aria-hidden="true" />
-                    <span>{h.label}</span>
-                    {h.part && <span className="hotspot-list__meta">{PART_STATUS_LABELS[h.part.status]}</span>}
-                  </button>
-                </li>
+                <ListRow
+                  key={h.id}
+                  leading={<span className={`hotspot-dot${h.id === selectedId ? ' hotspot-dot--active' : ''}`} aria-hidden="true" />}
+                  title={h.label}
+                  trailing={h.part && <ListText>{PART_STATUS_LABELS[h.part.status]}</ListText>}
+                  pressed={h.id === selectedId}
+                  onPress={() => {
+                    setMode({ kind: 'view' });
+                    setSelectedId(h.id === selectedId ? null : h.id);
+                  }}
+                />
               ))}
-            </ul>
+            </List>
           )}
         </div>
       </div>

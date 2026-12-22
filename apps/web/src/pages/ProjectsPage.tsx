@@ -8,6 +8,7 @@ import { ProjectCard } from '../components/ProjectCard';
 import { queries } from '../lib/queries';
 import { formatEuro } from '../lib/money';
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '../lib/types';
+import { DURATION, EASE_OUT, STAGGER } from '../lib/motion';
 
 export function ProjectsPage() {
   const projects = useQuery(queries.projects());
@@ -69,7 +70,7 @@ export function ProjectsPage() {
                   key={project.id}
                   initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: index * 0.05, ease: [0.2, 0.7, 0.2, 1] }}
+                  transition={{ duration: DURATION.slow, delay: index * STAGGER, ease: EASE_OUT }}
                 >
                   <ProjectCard project={project} />
                 </motion.div>

@@ -1,86 +1,48 @@
 /* Measuring logs: list, controls and charts. */
 
-.log-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.log-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  border-radius: var(--radius-s);
-  background: var(--fill);
-  color: inherit;
-  text-decoration: none;
-  border-left: 3px solid var(--chart-1);
-  transition:
-    background 0.2s,
-    transform 0.25s var(--ease-out);
-}
-.log-item:hover {
-  background: var(--fill-strong);
-  transform: translateX(3px);
-}
-.log-item__title {
-  font-weight: 600;
-}
-.log-item__meta,
-.log-item__channels {
-  font-size: 13px;
-  color: var(--label-2);
-}
-.log-item__channels {
-  color: var(--label-2);
-}
-
 .log-controls {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--inset);
 }
 .log-controls__row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 14px;
+  gap: var(--space-12);
 }
 .log-controls .select {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-8);
   min-width: 220px;
 }
 .log-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  padding-bottom: 12px;
-  font-size: 13px;
+  gap: var(--space-8) var(--space-16);
+  padding-bottom: var(--space-12);
+  font-size: var(--text-secondary);
   color: var(--label);
 }
 .chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .chip {
-  padding: 6px 12px;
+  padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-pill);
   border: 1px solid var(--hairline);
   background: transparent;
   color: var(--label-2);
-  font: 500 13px var(--font);
+  font: 500 var(--text-secondary) var(--font);
   cursor: pointer;
   transition:
-    background 0.2s,
-    color 0.2s,
-    border-color 0.2s;
+    background var(--duration-base),
+    color var(--duration-base),
+    border-color var(--duration-base);
 }
 .chip:hover:not(:disabled) {
   border-color: var(--gray);
@@ -97,19 +59,21 @@
 }
 
 .log-charts {
-  gap: 22px;
+  gap: var(--space-24);
 }
 .log-charts__note {
-  margin: 4px 0 0 56px;
-  font-size: 12px;
+  /* Lines up with the plot, to the right of the axis. */
+  --axis-width: 56px;
+  margin: var(--space-4) 0 0 var(--axis-width);
+  font-size: var(--text-caption);
 }
 .log-chart {
   margin: 0;
 }
 .log-chart__title {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-4);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .log-chart__unit {
   color: var(--label-2);
@@ -130,7 +94,7 @@
 }
 .log-chart__tick {
   fill: var(--label-2);
-  font: 500 11px var(--font);
+  font: 500 var(--text-caption) var(--font);
   font-variant-numeric: tabular-nums;
 }
 .log-chart__marker {
@@ -151,14 +115,14 @@
   top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 120px;
-  padding: 8px 10px;
+  padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-s);
   background: var(--bg-content);
   border: 1px solid var(--hairline);
   box-shadow: var(--shadow-glass);
-  font-size: 12px;
+  font-size: var(--text-caption);
   pointer-events: none;
   z-index: 2;
 }
@@ -168,7 +132,7 @@
 .log-chart__tooltip-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-8);
   color: var(--label);
 }
 .log-chart__tooltip-label {
@@ -178,21 +142,21 @@
   display: inline-block;
   width: 10px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
 }
 
 /* Live page */
 .live-connect__options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
+  gap: var(--space-16);
 }
 .live-connect__option {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 18px;
+  gap: var(--space-8);
+  padding: var(--space-16);
   border-radius: var(--radius-m);
   background: var(--fill);
 }
@@ -204,30 +168,30 @@
 }
 .live-connect__note {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-secondary);
 }
 .live-hint {
-  font-size: 12px;
+  font-size: var(--text-caption);
 }
 .gauge-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 14px;
+  gap: var(--space-12);
 }
 .gauge {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px;
+  gap: var(--space-8);
+  padding: var(--space-16) var(--inset);
 }
 .gauge__value {
-  font-size: 30px;
+  font-size: var(--text-large-title);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--label);
 }
 .gauge__unit {
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 500;
   color: var(--label-2);
 }
@@ -247,14 +211,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .live-record__dot {
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--orange);
-  animation: rec-pulse 1.2s ease-in-out infinite;
+  animation: rec-pulse var(--duration-entrance) ease-in-out infinite;
 }
 @keyframes rec-pulse {
   50% {

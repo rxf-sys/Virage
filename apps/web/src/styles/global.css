@@ -17,7 +17,7 @@ body {
   background: var(--bg-window);
   color: var(--label);
   font-family: var(--font);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
@@ -51,7 +51,7 @@ h1 {
 
 /* Section and field captions: title case, never shouting capitals. */
 .label {
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--label-2);
 }
@@ -61,29 +61,29 @@ h1 {
   border: 0.5px solid var(--hairline);
   border-radius: var(--radius-m);
   transition:
-    transform 0.3s var(--ease-out),
-    box-shadow 0.3s;
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base);
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-8);
   min-height: 32px;
-  padding: 0 14px;
+  padding: 0 var(--space-16);
   border-radius: var(--radius-pill);
   border: 0.5px solid var(--hairline);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-control);
   color: var(--label);
-  font: 500 13px var(--font);
+  font: 500 var(--text-secondary) var(--font);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background 0.2s,
-    transform 0.15s;
+    background var(--duration-base),
+    transform var(--duration-fast);
 }
 
 .btn:hover {
@@ -107,7 +107,7 @@ h1 {
   color: var(--label-on-accent);
   box-shadow:
     0 1px 2px color-mix(in srgb, var(--accent) 40%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 25%);
+    var(--edge-on-accent);
 }
 
 .btn--primary:hover {

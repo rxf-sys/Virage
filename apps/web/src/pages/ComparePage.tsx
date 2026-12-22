@@ -2,14 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { List, ListRow, ListText, ListValue } from '../components/List';
 import { PageHeader } from '../components/PageHeader';
-import { TableWrap } from '../components/TableWrap';
+import { Table } from '../components/Table';
 import { queries } from '../lib/queries';
 import { fieldLabel, formatFieldValue } from '../lib/describe';
 import { formatDate, vehicleTitle } from '../lib/format';
 import { formatEuro, formatEuroDelta } from '../lib/money';
 import { type Comparison, PART_CATEGORY_LABELS, type SnapshotPart } from '../lib/types';
 import { CURRENT, resolvePair } from '../lib/compare';
+import { DURATION, EASE_OUT, STAGGER } from '../lib/motion';
 
 export function ComparePage() {
   const { id = '' } = useParams();
@@ -89,7 +91,7 @@ function ComparisonView({ comparison }: { comparison: Comparison }) {
   const appear = (index: number) => ({
     initial: reduceMotion ? false : { opacity: 0, y: 10 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.35, delay: index * 0.06 },
+    transition: { duration: DURATION.slow, delay: index * STAGGER, ease: EASE_OUT },
   });
 
   return (
@@ -124,8 +126,7 @@ function ComparisonView({ comparison }: { comparison: Comparison }) {
       {fields.length > 0 && (
         <section className="card section" aria-labelledby="diff-spec">
           <h2 id="diff-spec">Stammdaten</h2>
-          <TableWrap label="Geänderte Stammdaten">
-            <table className="diff-table">
+          <Table label="Geänderte Stammdaten">
               <thead>
                 <tr>
                   <th scope="col">Feld</th>
@@ -137,13 +138,12 @@ function ComparisonView({ comparison }: { comparison: Comparison }) {
                 {fields.map(([field, [before, after]]) => (
                   <tr key={field}>
                     <th scope="row">{fieldLabel(field)}</th>
-                    <td className="diff-table__before">{formatFieldValue(field, before)}</td>
-                    <td className="diff-table__after">{formatFieldValue(field, after)}</td>
+                    <td className="diff-before">{formatFieldValue(field, before)}</td>
+                    <td className="diff-after">{formatFieldValue(field, after)}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </TableWrap>
+          </Table>
         </section>
       )}
 
@@ -152,18 +152,17 @@ function ComparisonView({ comparison }: { comparison: Comparison }) {
       {diff.partsChanged.length > 0 && (
         <section className="card section" aria-labelledby="diff-changed">
           <h2 id="diff-changed">Geänderte Teile</h2>
-          <ul className="diff-parts">
+          <List>
             {diff.partsChanged.map((part) => (
-              <li key={part.id} className="diff-part diff-part--changed">
-                <span className="diff-part__name">{part.name}</span>
-                <span className="diff-part__meta">
+              <ListRow key={part.id} title={part.name}>
+                <ListText>
                   {Object.entries(part.changes)
                     .map(([field, [b, a]]) => `${fieldLabel(field)}: ${formatFieldValue(field, b)} → ${formatFieldValue(field, a)}`)
                     .join(' · ')}
-                </span>
-              </li>
+                </ListText>
+              </ListRow>
             ))}
-          </ul>
+          </List>
         </section>
       )}
     </div>
@@ -175,22 +174,24 @@ function PartList({ title, kind, parts }: { title: string; kind: 'added' | 'remo
   return (
     <section className="card section" aria-labelledby={headingId}>
       <h2 id={headingId}>{title}</h2>
-      <ul className="diff-parts">
+      <List>
         {parts.map((part) => (
-          <li key={part.id} className={`diff-part diff-part--${kind}`}>
-            <span className="diff-part__sign" aria-hidden="true">
-              {kind === 'added' ? '+' : '−'}
-            </span>
-            <span className="diff-part__name">{part.name}</span>
-            <span className="diff-part__meta">
-              {[part.brand, PART_CATEGORY_LABELS[part.category], part.quantity > 1 ? `${part.quantity}×` : null]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            <span className="diff-part__price">{part.priceCents !== null ? formatEuro(part.priceCents * part.quantity) : '–'}</span>
-          </li>
+          <ListRow
+            key={part.id}
+            leading={
+              <span className={`diff-sign diff-sign--${kind}`} aria-hidden="true">
+                {kind === 'added' ? '+' : '−'}
+              </span>
+            }
+            title={part.name}
+            trailing={<ListValue>{part.priceCents !== null ? formatEuro(part.priceCents * part.quantity) : '–'}</ListValue>}
+          >
+            <ListText>
+              {[part.brand, PART_CATEGORY_LABELS[part.category], part.quantity > 1 ? `${part.quantity}×` : null].filter(Boolean).join(' · ')}
+            </ListText>
+          </ListRow>
         ))}
-      </ul>
+      </List>
     </section>
   );
 }

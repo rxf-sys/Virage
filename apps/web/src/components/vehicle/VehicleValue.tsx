@@ -9,7 +9,7 @@ import { centsToInput, formatEuro, formatEuroDelta, parseEuro } from '../../lib/
 import type { EstimateCreate } from '../../lib/types';
 import { ErrorNotice } from '../ErrorNotice';
 import { Field } from '../Field';
-import { TableWrap } from '../TableWrap';
+import { Table } from '../Table';
 
 const formMotion = {
   initial: { opacity: 0, height: 0 },
@@ -183,8 +183,7 @@ export function VehicleValue({ vehicleId }: { vehicleId: string }) {
           )}
 
           {data.estimates.length > 0 && (
-            <TableWrap label="Schätzwerte">
-              <table className="value-table">
+            <Table label="Schätzwerte">
                 <thead>
                   <tr>
                     <th scope="col">Datum</th>
@@ -225,8 +224,7 @@ export function VehicleValue({ vehicleId }: { vehicleId: string }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </TableWrap>
+            </Table>
           )}
         </>
       )}

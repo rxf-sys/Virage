@@ -61,7 +61,7 @@ export const SCREENS: Screen[] = [
     open: async (page) => {
       await page.getByRole('button', { name: 'Simulator starten' }).click();
       await page.getByRole('button', { name: 'Fehler auslesen' }).click();
-      await page.locator('.fault').first().waitFor();
+      await page.getByRole('list', { name: 'Fehlercodes' }).getByRole('listitem').first().waitFor();
     },
   },
 ];

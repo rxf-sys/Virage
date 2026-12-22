@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react';
 import { useAuth } from '../app/auth';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
+import { List, ListRow, ListText } from '../components/List';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { api } from '../lib/api';
@@ -66,25 +67,25 @@ export function AccessPage() {
           </p>
         )}
         {passkeys && passkeys.length > 0 && (
-          <ul className="doc-list">
+          <List>
             {passkeys.map((passkey) => (
-              <li key={passkey.id} className="doc">
-                <div className="doc__main">
-                  <strong>{passkey.name}</strong>
-                  <span className="doc__meta">{describe(passkey)}</span>
-                </div>
-                {passkey.current ? (
-                  <StatusPill status="due-ok" label="Aktuelle Anmeldung" />
-                ) : (
+              <ListRow
+                key={passkey.id}
+                title={passkey.name}
+                trailing={passkey.current && <StatusPill status="due-ok" label="Aktuelle Anmeldung" />}
+                actions={
+                  !passkey.current &&
                   passkeys.length > 1 && (
                     <button type="button" className="btn btn--small" disabled={busy} aria-label={`Passkey ${passkey.name} entfernen`} onClick={() => void run(() => api.deletePasskey(passkey.id))}>
                       Entfernen
                     </button>
                   )
-                )}
-              </li>
+                }
+              >
+                <ListText>{describe(passkey)}</ListText>
+              </ListRow>
             ))}
-          </ul>
+          </List>
         )}
         <form className="access__add" onSubmit={add}>
           <Field label="Name des Geräts" value={name} onChange={setName} maxLength={60} required />

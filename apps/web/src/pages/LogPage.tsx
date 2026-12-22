@@ -6,7 +6,7 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { type ChartSeries, LogChart } from '../components/logs/LogChart';
 import { PerformancePanel } from '../components/logs/PerformancePanel';
 import { PageHeader } from '../components/PageHeader';
-import { TableWrap } from '../components/TableWrap';
+import { Table } from '../components/Table';
 import { api } from '../lib/api';
 import { formatSeconds, formatValue } from '../lib/chart';
 import { formatDate, formatNumber } from '../lib/format';
@@ -225,8 +225,7 @@ export function LogPage() {
 
       <section className="card section" aria-labelledby="stats-heading">
         <h2 id="stats-heading">Werte</h2>
-        <TableWrap label="Werte je Messkanal">
-          <table className="parts-table">
+        <Table label="Werte je Messkanal">
             <thead>
               <tr>
                 <th scope="col">Messwert</th>
@@ -264,8 +263,7 @@ export function LogPage() {
                 );
               })}
             </tbody>
-          </table>
-        </TableWrap>
+        </Table>
       </section>
     </div>
   );

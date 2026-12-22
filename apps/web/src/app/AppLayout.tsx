@@ -8,6 +8,8 @@ import { THEME_CHOICES, THEME_LABELS, useTheme } from '../lib/theme';
 import { type ServerStatus, useServerHealth } from '../lib/useServerHealth';
 import { useAuth } from './auth';
 import { ACCESS_ITEM, NAV_ITEMS } from './navigation';
+import { DURATION, EASE_OUT } from '../lib/motion';
+import { SegmentedControl } from '../components/SegmentedControl';
 
 const STATUS_TEXT: Record<ServerStatus, string> = {
   checking: 'Server wird geprüft …',
@@ -56,13 +58,14 @@ export function AppLayout() {
             </>
           )}
           <div className="sidebar__footer">
-            <div className="segmented segmented--small" role="radiogroup" aria-label="Darstellung">
-              {THEME_CHOICES.map((c) => (
-                <button key={c} type="button" role="radio" aria-checked={choice === c} className="segmented__item" onClick={() => choose(c)}>
-                  {THEME_LABELS[c]}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              kind="radio"
+              label="Darstellung"
+              options={THEME_CHOICES.map((c) => [c, THEME_LABELS[c]] as const)}
+              value={choice}
+              onChange={choose}
+              small
+            />
             <span className="status" role="status">
               <span className={`status__dot status__dot--${serverStatus}`} />
               {STATUS_TEXT[serverStatus]}
@@ -77,7 +80,7 @@ export function AppLayout() {
             initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.2, 0.7, 0.2, 1] }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
           >
             {outlet}
           </motion.div>

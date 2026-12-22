@@ -1,27 +1,27 @@
 .wish-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: var(--space-24);
   align-items: flex-end;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-12);
 }
 .wish-summary > div {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-8);
 }
 .wish-summary .label {
   flex-basis: 100%;
 }
 .wish-summary strong {
-  font-size: 20px;
+  font-size: var(--text-title);
   font-weight: 600;
   color: var(--label);
   font-variant-numeric: tabular-nums;
 }
 .wish-summary .btn {
-  margin-left: 8px;
+  margin-left: var(--space-8);
 }
 .wish-summary__over {
   color: var(--red);
@@ -30,78 +30,14 @@
 .wish-summary__budget {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-}
-.wish-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.wish {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--radius-s);
-  background: var(--fill);
-}
-.wish__main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.wish__name {
-  font-weight: 600;
-  color: var(--label);
+  gap: var(--space-8);
 }
 .wish__brand {
   font-weight: 400;
   color: var(--label-2);
 }
-.wish__meta {
-  font-size: 13px;
-  color: var(--label-2);
-}
-.wish__meta a {
-  text-decoration: underline;
-}
-.wish__price {
-  min-width: 90px;
-  text-align: right;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.wish__actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 
 @media (max-width: 720px) {
-  .wish {
-    flex-wrap: wrap;
-  }
-  .wish__main,
-  .wish__actions {
-    flex-basis: 100%;
-  }
-  .wish__price {
-    margin-left: auto;
-  }
-  .wish__actions {
-    flex-wrap: wrap;
-  }
-  .wish__actions .select {
-    flex-basis: 100%;
-  }
-  .wish__actions select {
-    width: 100%;
-  }
   .wish-summary__budget {
     flex-wrap: wrap;
   }

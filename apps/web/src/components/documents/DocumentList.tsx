@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatBytes, formatDate } from '../../lib/format';
 import { DUE_LABELS, describeDue } from '../../lib/maintenance';
 import { DOCUMENT_CATEGORY_LABELS, type DocumentUpdate, type StoredFile } from '../../lib/types';
+import { List, ListRow, ListText } from '../List';
 import { StatusPill } from '../StatusPill';
 
 interface DocumentListProps {
@@ -26,59 +27,65 @@ export function DocumentList({ documents, busy, onUpdate, onDelete }: DocumentLi
   }
 
   return (
-    <ul className="doc-list">
+    <List>
       {documents.map((doc) => (
-        <li key={doc.id} className="doc">
-          <div className="doc__main">
-            <a href={doc.url} target="_blank" rel="noreferrer" className="doc__name">
+        <ListRow
+          key={doc.id}
+          title={
+            <a href={doc.url} target="_blank" rel="noreferrer">
               {doc.originalName}
             </a>
-            <span className="doc__meta">
-              {doc.category ? DOCUMENT_CATEGORY_LABELS[doc.category] : 'Sonstiges'} · {formatBytes(doc.sizeBytes)} ·{' '}
-              {formatDate(doc.createdAt)}
-            </span>
-            {doc.due && doc.expiresOn && editing !== doc.id && (
-              <span className="doc__expiry">
-                Gültig bis {formatDate(doc.expiresOn)} · {describeDue(doc.due)}
-              </span>
-            )}
-            {editing === doc.id && (
-              <form
-                className="doc__expiry-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void save(doc, date || null);
-                }}
-              >
-                <label className="field__label" htmlFor={`expiry-${doc.id}`}>
-                  Gültig bis
-                </label>
-                <input id={`expiry-${doc.id}`} className="field__input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-                <button type="submit" className="btn btn--small btn--primary" disabled={busy}>
-                  Speichern
+          }
+          trailing={doc.due && <StatusPill status={`due-${doc.due.status}`} label={DUE_LABELS[doc.due.status]} />}
+          wrapActions
+          actions={
+            <>
+              {editing !== doc.id && (
+                <button type="button" className="btn btn--small" aria-label={`${doc.expiresOn ? 'Ablaufdatum ändern' : 'Ablaufdatum'} für ${doc.originalName}`} onClick={() => startEdit(doc)}>
+                  {doc.expiresOn ? 'Ablaufdatum ändern' : 'Ablaufdatum'}
                 </button>
-                {doc.expiresOn && (
-                  <button type="button" className="btn btn--small" disabled={busy} onClick={() => void save(doc, null)}>
-                    Entfernen
-                  </button>
-                )}
-                <button type="button" className="btn btn--small" onClick={() => setEditing(null)}>
-                  Abbrechen
-                </button>
-              </form>
-            )}
-          </div>
-          {doc.due && <StatusPill status={`due-${doc.due.status}`} label={DUE_LABELS[doc.due.status]} />}
-          {editing !== doc.id && (
-            <button type="button" className="btn btn--small" aria-label={`${doc.expiresOn ? 'Ablaufdatum ändern' : 'Ablaufdatum'} für ${doc.originalName}`} onClick={() => startEdit(doc)}>
-              {doc.expiresOn ? 'Ablaufdatum ändern' : 'Ablaufdatum'}
-            </button>
+              )}
+              <button type="button" className="btn btn--small" disabled={busy} aria-label={`${doc.originalName} löschen`} onClick={() => onDelete(doc)}>
+                Löschen
+              </button>
+            </>
+          }
+        >
+          <ListText>
+            {doc.category ? DOCUMENT_CATEGORY_LABELS[doc.category] : 'Sonstiges'} · {formatBytes(doc.sizeBytes)} · {formatDate(doc.createdAt)}
+          </ListText>
+          {doc.due && doc.expiresOn && editing !== doc.id && (
+            <ListText>
+              Gültig bis {formatDate(doc.expiresOn)} · {describeDue(doc.due)}
+            </ListText>
           )}
-          <button type="button" className="btn btn--small" disabled={busy} aria-label={`${doc.originalName} löschen`} onClick={() => onDelete(doc)}>
-            Löschen
-          </button>
-        </li>
+          {editing === doc.id && (
+            <form
+              className="doc__expiry-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save(doc, date || null);
+              }}
+            >
+              <label className="field__label" htmlFor={`expiry-${doc.id}`}>
+                Gültig bis
+              </label>
+              <input id={`expiry-${doc.id}`} className="field__input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <button type="submit" className="btn btn--small btn--primary" disabled={busy}>
+                Speichern
+              </button>
+              {doc.expiresOn && (
+                <button type="button" className="btn btn--small" disabled={busy} onClick={() => void save(doc, null)}>
+                  Entfernen
+                </button>
+              )}
+              <button type="button" className="btn btn--small" onClick={() => setEditing(null)}>
+                Abbrechen
+              </button>
+            </form>
+          )}
+        </ListRow>
       ))}
-    </ul>
+    </List>
   );
 }

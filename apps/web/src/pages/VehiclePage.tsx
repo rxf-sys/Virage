@@ -23,6 +23,7 @@ import { queries } from '../lib/queries';
 import { vehicleFacts } from '../lib/facts';
 import { vehicleTitle } from '../lib/format';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from '../lib/types';
+import { SegmentedControl } from '../components/SegmentedControl';
 
 const TABS = [
   ['overview', 'Übersicht'],
@@ -140,22 +141,7 @@ export function VehiclePage() {
 
       {actionError && <ErrorNotice error={actionError} />}
 
-      <div className="segmented vehicle-tabs" role="tablist" aria-label="Bereiche">
-        {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`tab-${key}`}
-            aria-selected={tab === key}
-            aria-controls="vehicle-panel"
-            className="segmented__item"
-            onClick={() => selectTab(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl kind="tabs" label="Bereiche" options={TABS} value={tab} onChange={selectTab} panelId="vehicle-panel" />
 
       <div id="vehicle-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="page">
         {tab === 'overview' && (

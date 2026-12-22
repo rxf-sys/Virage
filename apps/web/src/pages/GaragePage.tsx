@@ -7,6 +7,7 @@ import { PageHeader } from '../components/PageHeader';
 import { VehicleCard } from '../components/VehicleCard';
 import { BACKUP_URL } from '../lib/api';
 import { queries } from '../lib/queries';
+import { DURATION, EASE_OUT, STAGGER } from '../lib/motion';
 
 export function GaragePage() {
   const { data: vehicles, error, isPending, refetch } = useQuery(queries.vehicles());
@@ -49,7 +50,7 @@ export function GaragePage() {
               key={vehicle.id}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.07, ease: [0.2, 0.7, 0.2, 1] }}
+              transition={{ duration: DURATION.slow, delay: index * STAGGER, ease: EASE_OUT }}
             >
               <VehicleCard vehicle={vehicle} />
             </motion.div>

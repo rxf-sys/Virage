@@ -7,6 +7,7 @@ import { queries } from '../../lib/queries';
 import { formatDate } from '../../lib/format';
 import { formatEuro } from '../../lib/money';
 import { ErrorNotice } from '../ErrorNotice';
+import { List, ListRow, ListText } from '../List';
 import { Field } from '../Field';
 
 export function VehicleVersions({ vehicleId }: { vehicleId: string }) {
@@ -84,42 +85,45 @@ export function VehicleVersions({ vehicleId }: { vehicleId: string }) {
         </p>
       )}
       {list.length > 0 && (
-        <ol className="version-list">
+        <List ordered>
           {list.map((version, index) => {
             const previous = list[index + 1];
             return (
-              <li key={version.id} className="version">
-                <span className="version__number">V{version.number}</span>
-                <div className="version__main">
-                  <span className="version__label">{version.label}</span>
-                  <span className="version__meta">
-                    {formatDate(version.createdAt)} · {version.partCount} {version.partCount === 1 ? 'Teil' : 'Teile'} verbaut ·{' '}
-                    {formatEuro(version.partsValueCents)}
-                    {version.note && ` · ${version.note}`}
-                  </span>
-                </div>
-                <div className="actions">
-                  {previous && (
+              <ListRow
+                key={version.id}
+                leading={<span className="version__number">V{version.number}</span>}
+                title={version.label}
+                wrapActions
+                actions={
+                  <>
+                    {previous && (
+                      <Link
+                        to={`/vehicles/${vehicleId}/compare?from=${previous.id}&to=${version.id}`}
+                        className="btn btn--small"
+                        aria-label={`Was ist neu? V${version.number} gegenüber V${previous.number}`}
+                      >
+                        Was ist neu?
+                      </Link>
+                    )}
                     <Link
-                      to={`/vehicles/${vehicleId}/compare?from=${previous.id}&to=${version.id}`}
+                      to={`/vehicles/${vehicleId}/compare?from=${version.id}`}
                       className="btn btn--small"
-                      aria-label={`Was ist neu? V${version.number} gegenüber V${previous.number}`}
+                      aria-label={`V${version.number} mit heute vergleichen`}
                     >
-                      Was ist neu?
+                      Mit heute
                     </Link>
-                  )}
-                  <Link
-                    to={`/vehicles/${vehicleId}/compare?from=${version.id}`}
-                    className="btn btn--small"
-                    aria-label={`V${version.number} mit heute vergleichen`}
-                  >
-                    Mit heute
-                  </Link>
-                </div>
-              </li>
+                  </>
+                }
+              >
+                <ListText>
+                  {formatDate(version.createdAt)} · {version.partCount} {version.partCount === 1 ? 'Teil' : 'Teile'} verbaut ·{' '}
+                  {formatEuro(version.partsValueCents)}
+                  {version.note && ` · ${version.note}`}
+                </ListText>
+              </ListRow>
             );
           })}
-        </ol>
+        </List>
       )}
     </section>
   );

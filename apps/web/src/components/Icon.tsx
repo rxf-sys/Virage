@@ -6,6 +6,7 @@ const PATHS = {
   car: 'M3 16v-3l2-5h14l2 5v3zM7 16v2M17 16v2M3 13h18',
   key: 'M12 15a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM10.8 12.2L20 3M15.5 7.5l3 3',
   back: 'M15 5l-7 7 7 7',
+  forward: 'M9 5l7 7-7 7',
 } as const;
 
 export type IconName = keyof typeof PATHS;

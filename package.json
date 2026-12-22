@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "npm run dev --workspaces --if-present",
     "build": "npm run build --workspace @virage/shared && npm run build --workspace @virage/web && npm run build --workspace @virage/server",
-    "lint": "oxlint --deny-warnings --report-unused-disable-directives",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives && stylelint \"apps/web/src/**/*.css\"",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "test": "npm run test --workspaces --if-present",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
@@ -23,6 +23,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "~1.63.0",
     "oxlint": "^1.99.0",
+    "stylelint": "^18.2.0",
     "typescript": "~7.1.2"
   }
 }
