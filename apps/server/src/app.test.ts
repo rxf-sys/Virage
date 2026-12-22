@@ -58,4 +58,39 @@ describe('routing', () => {
     const res = await ctx.app.inject({ method: 'GET', url: '/api/unknown' });
     expect(res.statusCode).toBe(404);
   });
+
+  it('answers 404 for a missing build file instead of the shell', async () => {
+    ctx = await createTestContext({ webDist: makeWebDist('<!doctype html>') });
+    const res = await ctx.app.inject({ method: 'GET', url: '/assets/VehiclePage-old.js' });
+    expect(res.statusCode).toBe(404);
+    expect(res.headers['content-type']).toContain('application/json');
+  });
+});
+
+describe('failed requests', () => {
+  it('says which field of a request is wrong', async () => {
+    ctx = await createTestContext();
+    const res = await ctx.app.inject({ method: 'POST', url: '/api/vehicles', payload: { make: 'VW', model: 'Golf', powerKw: 0 } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe('Bad Request');
+    expect(res.json().message).toMatch(/^powerKw: /);
+  });
+
+  it('refuses a body that is not JSON', async () => {
+    ctx = await createTestContext();
+    const headers = { 'content-type': 'application/json' };
+    const res = await ctx.app.inject({ method: 'POST', url: '/api/vehicles', headers, payload: '{' });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('keeps the details of an unexpected error to itself', async () => {
+    ctx = await createTestContext();
+    ctx.db.sqlite.close();
+    const res = await ctx.app.inject({ method: 'GET', url: '/api/vehicles' });
+    expect(res.statusCode).toBe(500);
+    expect(res.json()).toEqual({
+      error: 'Internal Server Error',
+      message: 'the server could not process the request, see its log',
+    });
+  });
 });

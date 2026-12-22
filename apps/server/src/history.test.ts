@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SnapshotPart, VehicleSnapshot } from './db/schema.js';
+import type { SnapshotPart } from '@virage/shared';
+import type { VehicleSnapshot } from './db/schema.js';
 import { diffFields, diffSnapshots } from './history.js';
 
 const part = (id: string, overrides: Partial<SnapshotPart> = {}): SnapshotPart => ({

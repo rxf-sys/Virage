@@ -2,14 +2,16 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { documentUpdate, type ExpiringDocument, fileUploadQuery, idParams, type StoredFile } from '@virage/shared';
 import { and, asc, desc, eq, isNotNull, ne } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
 import type { Orm } from '../db/client.js';
 import { files, type FileRow, vehicles } from '../db/schema.js';
+import { badRequest, HttpError, notFound } from '../errors.js';
 import { type DetectedType, detectFileType } from '../fileType.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue, todayIso } from '../maintenance.js';
-import { vehicleLabel } from './vehicles.js';
+import type { App } from '../validation.js';
+import { requireVehicle, vehicleLabel } from './vehicles.js';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
@@ -22,13 +24,14 @@ const FILE_TYPES: Record<DetectedType, { kind: FileRow['kind']; ext: string }> =
   'model/gltf-binary': { kind: 'model', ext: '.glb' },
 };
 
-export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] as const;
-type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
-
 /** Due status of a document's expiry date; null when it has none. */
 export const expiryDue = (expiresOn: string | null, today = todayIso()) =>
   expiresOn
-    ? computeDue({ intervalMonths: null, intervalKm: null, lastDoneDate: null, lastDoneKm: null, dueDate: expiresOn, dueKm: null }, null, today)
+    ? computeDue(
+        { intervalMonths: null, intervalKm: null, lastDoneDate: null, lastDoneKm: null, dueDate: expiresOn, dueKm: null },
+        null,
+        today,
+      )
     : null;
 
 export function toFileDto(row: FileRow) {
@@ -52,44 +55,30 @@ interface FileRouteOptions {
   uploadsDir: string;
 }
 
-export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: FileRouteOptions) {
+export async function fileRoutes(app: App, { orm, uploadsDir }: FileRouteOptions) {
   const storagePath = (row: Pick<FileRow, 'vehicleId' | 'storageName'>) => path.join(uploadsDir, row.vehicleId, row.storageName);
 
-  app.get<{ Params: { id: string } }>('/api/vehicles/:id/files', async (request, reply) => {
-    const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, request.params.id)).get();
-    if (!vehicle) return reply.code(404).send({ error: 'Not Found', message: 'vehicle not found' });
+  app.get('/api/vehicles/:id/files', { schema: { params: idParams } }, async (request): Promise<StoredFile[]> => {
+    const vehicle = requireVehicle(orm, request.params.id);
     const rows = orm.select().from(files).where(eq(files.vehicleId, vehicle.id)).orderBy(desc(files.createdAt)).all();
     return rows.map(toFileDto);
   });
 
-  app.post<{ Params: { id: string }; Querystring: { category?: DocumentCategory; kind?: 'sideview' } }>(
+  app.post(
     '/api/vehicles/:id/files',
-    {
-      schema: {
-        querystring: {
-          type: 'object',
-          additionalProperties: false,
-          properties: {
-            category: { type: 'string', enum: [...DOCUMENT_CATEGORIES] },
-            /** Store an image as the vehicle's 2D side view instead of a photo. */
-            kind: { type: 'string', enum: ['sideview'] },
-          },
-        },
-      },
-    },
-    async (request, reply) => {
-      const vehicle = orm.select().from(vehicles).where(eq(vehicles.id, request.params.id)).get();
-      if (!vehicle) return reply.code(404).send({ error: 'Not Found', message: 'vehicle not found' });
+    { schema: { params: idParams, querystring: fileUploadQuery } },
+    async (request, reply): Promise<StoredFile> => {
+      const vehicle = requireVehicle(orm, request.params.id);
 
       const upload = await request.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
-      if (!upload) return reply.code(400).send({ error: 'Bad Request', message: 'no file in request' });
+      if (!upload) throw badRequest('no file in request');
 
       const id = newId();
       const dir = path.join(uploadsDir, vehicle.id);
       const incoming = path.join(dir, `${id}.part`);
-      const reject = async (status: number, error: string, message: string) => {
+      const reject = async (status: number, message: string) => {
         await fs.rm(incoming, { force: true });
-        return reply.code(status).send({ error, message });
+        return new HttpError(status, message);
       };
       await fs.mkdir(dir, { recursive: true });
       try {
@@ -98,15 +87,15 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
         await fs.rm(incoming, { force: true });
         throw error;
       }
-      if (upload.file.truncated) return reject(413, 'Payload Too Large', `files are limited to ${MAX_UPLOAD_BYTES} bytes`);
+      if (upload.file.truncated) throw await reject(413, `files are limited to ${MAX_UPLOAD_BYTES} bytes`);
 
       // The content decides, not the MIME type or file name sent by the client.
       const mimeType = await detectFileType(incoming);
-      if (!mimeType) return reject(415, 'Unsupported Media Type', `unsupported file content (sent as ${upload.mimetype})`);
+      if (!mimeType) throw await reject(415, `unsupported file content (sent as ${upload.mimetype})`);
       const detected = FILE_TYPES[mimeType];
       const asSideView = request.query.kind === 'sideview';
       if (asSideView && (detected.kind !== 'photo' || mimeType === 'image/heic')) {
-        return reject(415, 'Unsupported Media Type', 'a side view must be a JPEG, PNG or WebP image');
+        throw await reject(415, 'a side view must be a JPEG, PNG or WebP image');
       }
       const type = asSideView ? { ...detected, kind: 'sideview' as const } : detected;
       const storageName = `${id}${type.ext}`;
@@ -144,13 +133,14 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
           .all();
         await Promise.all(previous.map((old) => fs.rm(storagePath(old), { force: true })));
       }
-      return reply.code(201).send(toFileDto(row));
+      reply.code(201);
+      return toFileDto(row);
     },
   );
 
-  app.get<{ Params: { id: string } }>('/api/files/:id', async (request, reply) => {
+  app.get('/api/files/:id', { schema: { params: idParams } }, async (request, reply) => {
     const row = orm.select().from(files).where(eq(files.id, request.params.id)).get();
-    if (!row) return reply.code(404).send({ error: 'Not Found', message: 'file not found' });
+    if (!row) throw notFound('file');
     const filePath = storagePath(row);
     try {
       await fs.access(filePath);
@@ -158,42 +148,28 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       request.log.error({ fileId: row.id }, 'stored file missing on disk');
       return reply.code(404).send({ error: 'Not Found', message: 'file content missing' });
     }
-    return reply
-      // Browsers apply the page's policy to their built-in PDF viewer, which it would break.
-      .removeHeader('content-security-policy')
-      .type(row.mimeType)
-      .header('content-length', row.sizeBytes)
-      .header('cache-control', 'private, max-age=31536000, immutable')
-      .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(row.originalName)}`)
-      .send(createReadStream(filePath));
+    return (
+      reply
+        // Browsers apply the page's policy to their built-in PDF viewer, which it would break.
+        .removeHeader('content-security-policy')
+        .type(row.mimeType)
+        .header('content-length', row.sizeBytes)
+        .header('cache-control', 'private, max-age=31536000, immutable')
+        .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(row.originalName)}`)
+        .send(createReadStream(filePath))
+    );
   });
 
-  app.patch<{ Params: { id: string }; Body: { category?: DocumentCategory; expiresOn?: string | null } }>(
-    '/api/files/:id',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          minProperties: 1,
-          additionalProperties: false,
-          properties: {
-            category: { type: 'string', enum: [...DOCUMENT_CATEGORIES] },
-            expiresOn: { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] },
-          },
-        },
-      },
-    },
-    async (request, reply) => {
-      const row = orm.select().from(files).where(eq(files.id, request.params.id)).get();
-      if (!row) return reply.code(404).send({ error: 'Not Found', message: 'file not found' });
-      if (row.kind !== 'document') return reply.code(400).send({ error: 'Bad Request', message: 'only documents have a category and expiry date' });
-      const updated = orm.update(files).set(request.body).where(eq(files.id, row.id)).returning().get();
-      return toFileDto(updated);
-    },
-  );
+  app.patch('/api/files/:id', { schema: { params: idParams, body: documentUpdate } }, async (request): Promise<StoredFile> => {
+    const row = orm.select().from(files).where(eq(files.id, request.params.id)).get();
+    if (!row) throw notFound('file');
+    if (row.kind !== 'document') throw badRequest('only documents have a category and expiry date');
+    const updated = orm.update(files).set(request.body).where(eq(files.id, row.id)).returning().get();
+    return toFileDto(updated);
+  });
 
   /** Documents with an expiry date across all vehicles, most urgent first. */
-  app.get('/api/documents/expiring', async () => {
+  app.get('/api/documents/expiring', async (): Promise<ExpiringDocument[]> => {
     const rows = orm
       .select({ file: files, vehicle: vehicles })
       .from(files)
@@ -207,9 +183,13 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       .sort((a, b) => compareDue(a.due, b.due));
   });
 
-  app.delete<{ Params: { id: string } }>('/api/files/:id', async (request, reply) => {
-    const row = orm.delete(files).where(and(eq(files.id, request.params.id))).returning().get();
-    if (!row) return reply.code(404).send({ error: 'Not Found', message: 'file not found' });
+  app.delete('/api/files/:id', { schema: { params: idParams } }, async (request, reply) => {
+    const row = orm
+      .delete(files)
+      .where(and(eq(files.id, request.params.id)))
+      .returning()
+      .get();
+    if (!row) throw notFound('file');
     await fs.rm(storagePath(row), { force: true });
     return reply.code(204).send();
   });

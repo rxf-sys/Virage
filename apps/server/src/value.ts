@@ -1,3 +1,5 @@
+import type { VehicleValue } from '@virage/shared';
+
 /** Money put into a vehicle up to a date: purchase price, parts (ordered or installed) and service. */
 export interface InvestmentInput {
   purchasePriceCents: number | null;
@@ -6,17 +8,10 @@ export interface InvestmentInput {
   service: { date: string; costCents: number | null }[];
 }
 
-export interface Investment {
-  purchaseCents: number;
-  partsCents: number;
-  serviceCents: number;
-  totalCents: number;
-}
-
 const day = (iso: string) => iso.slice(0, 10);
 
 /** Sums the investment; with `until` only what was spent on or before that date counts. */
-export function investedUntil(input: InvestmentInput, until?: string): Investment {
+export function investedUntil(input: InvestmentInput, until?: string): VehicleValue['invested'] {
   const counts = (date: string | null) => until === undefined || date === null || day(date) <= until;
   const purchaseCents = counts(input.purchaseDate) ? (input.purchasePriceCents ?? 0) : 0;
   const partsCents = input.parts

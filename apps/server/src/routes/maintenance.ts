@@ -1,80 +1,43 @@
+import {
+  type CostSummary,
+  idParams,
+  type Reminder,
+  reminderCreate,
+  reminderFields,
+  reminderUpdate,
+  serviceCreate,
+  type ServiceEntry,
+  serviceFields,
+  serviceQuery,
+  type ServiceType,
+  serviceUpdate,
+} from '@virage/shared';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
-import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Db, Orm } from '../db/client.js';
 import {
   files,
   parts,
   type ReminderRow,
   reminders,
-  SERVICE_TYPES,
   type ServiceEntryRow,
   serviceEntries,
   type VehicleRow,
   vehicles,
 } from '../db/schema.js';
+import { badRequest, notFound } from '../errors.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue, todayIso } from '../maintenance.js';
-import { vehicleLabel } from './vehicles.js';
+import type { App } from '../validation.js';
+import { requireVehicle, vehicleLabel } from './vehicles.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
-const nullableString = (maxLength: number) => ({ anyOf: [{ type: 'string', maxLength }, { type: 'null' }] });
-const nullableInt = (minimum: number, maximum: number) => ({
-  anyOf: [{ type: 'integer', minimum, maximum }, { type: 'null' }],
-});
-const nullableDate = { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] };
-
-const serviceProperties = {
-  type: { type: 'string', enum: SERVICE_TYPES },
-  title: { type: 'string', minLength: 1, maxLength: 120 },
-  date: { type: 'string', format: 'date' },
-  mileageKm: nullableInt(0, 3_000_000),
-  costCents: nullableInt(0, 100_000_000),
-  workshop: nullableString(120),
-  notes: nullableString(5000),
-  fileId: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
-} as const;
-
-const reminderProperties = {
-  type: { type: 'string', enum: SERVICE_TYPES },
-  title: { type: 'string', minLength: 1, maxLength: 120 },
-  intervalMonths: nullableInt(1, 240),
-  intervalKm: nullableInt(100, 1_000_000),
-  lastDoneDate: nullableDate,
-  lastDoneKm: nullableInt(0, 3_000_000),
-  dueDate: nullableDate,
-  dueKm: nullableInt(0, 3_000_000),
-  notes: nullableString(5000),
-} as const;
-
-const SERVICE_LOGGED_FIELDS = Object.keys(serviceProperties);
-const REMINDER_LOGGED_FIELDS = Object.keys(reminderProperties);
-
-type ServiceInput = Partial<Omit<ServiceEntryRow, 'id' | 'vehicleId' | 'createdAt' | 'updatedAt'>>;
-type ReminderInput = Partial<Omit<ReminderRow, 'id' | 'vehicleId' | 'createdAt' | 'updatedAt'>>;
-
-/** Trims strings and turns blank optional strings into null. */
-function clean<T extends Record<string, unknown>>(input: T): T {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(input)) {
-    out[key] = typeof value === 'string' ? value.trim() || null : value;
-  }
-  return out as T;
-}
-
-const notFound = (reply: FastifyReply, what: string) => reply.code(404).send({ error: 'Not Found', message: `${what} not found` });
-const badRequest = (reply: FastifyReply, message: string) => reply.code(400).send({ error: 'Bad Request', message });
+const SERVICE_LOGGED_FIELDS = Object.keys(serviceFields.shape);
+const REMINDER_LOGGED_FIELDS = Object.keys(reminderFields.shape);
 
 /** Reminders that a service of this type completes. Generic types never complete a reminder. */
 const COMPLETES_REMINDERS = (type: string) => type !== 'repair' && type !== 'other';
-
-export interface CostSummary {
-  totalServiceCents: number;
-  totalPartsCents: number;
-  byYear: { year: number; serviceCents: number; partsCents: number }[];
-  byServiceType: { type: string; cents: number }[];
-}
 
 /** Service costs by entry date and parts (ordered or installed) by install date, else creation date. */
 export function summarizeCosts(
@@ -82,7 +45,7 @@ export function summarizeCosts(
   partRows: { status: string; priceCents: number | null; quantity: number; installedAt: string | null; createdAt: string }[],
 ): CostSummary {
   const years = new Map<number, { serviceCents: number; partsCents: number }>();
-  const types = new Map<string, number>();
+  const types = new Map<ServiceType, number>();
   const yearOf = (iso: string) => Number(iso.slice(0, 4));
   const bucket = (year: number) => {
     let entry = years.get(year);
@@ -116,7 +79,7 @@ export function summarizeCosts(
   };
 }
 
-export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Orm }) {
+export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
   const findVehicle = (db: Db, id: string) => db.select().from(vehicles).where(eq(vehicles.id, id)).get();
 
   const reminderDto = (row: ReminderRow, vehicle: VehicleRow | undefined, today: string) => ({
@@ -182,24 +145,20 @@ export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Or
 
   // Service book
 
-  app.get<{ Querystring: { limit?: number } }>(
-    '/api/service',
-    { schema: { querystring: { type: 'object', properties: { limit: { type: 'integer', minimum: 1, maximum: 500, default: 50 } } } } },
-    async (request) => {
-      const rows = orm
-        .select()
-        .from(serviceEntries)
-        .orderBy(desc(serviceEntries.date), desc(serviceEntries.createdAt))
-        .limit(request.query.limit ?? 50)
-        .all();
-      const vehicleRows = orm.select().from(vehicles).all();
-      const labels = new Map(vehicleRows.map((v) => [v.id, vehicleLabel(v)]));
-      return rows.map((r) => ({ ...r, vehicleLabel: labels.get(r.vehicleId) ?? '' }));
-    },
-  );
+  app.get('/api/service', { schema: { querystring: serviceQuery } }, async (request): Promise<ServiceEntry[]> => {
+    const rows = orm
+      .select()
+      .from(serviceEntries)
+      .orderBy(desc(serviceEntries.date), desc(serviceEntries.createdAt))
+      .limit(request.query.limit ?? 50)
+      .all();
+    const vehicleRows = orm.select().from(vehicles).all();
+    const labels = new Map(vehicleRows.map((v) => [v.id, vehicleLabel(v)]));
+    return rows.map((r) => ({ ...r, vehicleLabel: labels.get(r.vehicleId) ?? '' }));
+  });
 
-  app.get<{ Params: { id: string } }>('/api/vehicles/:id/service', async (request, reply) => {
-    if (!findVehicle(orm, request.params.id)) return notFound(reply, 'vehicle');
+  app.get('/api/vehicles/:id/service', { schema: { params: idParams } }, async (request): Promise<ServiceEntry[]> => {
+    requireVehicle(orm, request.params.id);
     return orm
       .select()
       .from(serviceEntries)
@@ -208,19 +167,14 @@ export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Or
       .all();
   });
 
-  app.post<{ Params: { id: string }; Body: ServiceInput }>(
+  app.post(
     '/api/vehicles/:id/service',
-    {
-      schema: {
-        body: { type: 'object', required: ['type', 'title', 'date'], additionalProperties: false, properties: serviceProperties },
-      },
-    },
-    async (request, reply) => {
-      const input = clean(request.body);
-      if (!input.title) return badRequest(reply, 'title must not be blank');
+    { schema: { params: idParams, body: serviceCreate } },
+    async (request, reply): Promise<ServiceEntry> => {
+      const input = request.body;
       const vehicleId = request.params.id;
-      if (!findVehicle(orm, vehicleId)) return notFound(reply, 'vehicle');
-      if (!fileBelongs(vehicleId, input.fileId)) return badRequest(reply, 'fileId is not a file of this vehicle');
+      requireVehicle(orm, vehicleId);
+      if (!fileBelongs(vehicleId, input.fileId)) throw badRequest('fileId is not a file of this vehicle');
       const entry = orm.transaction((tx) => {
         const row = tx
           .insert(serviceEntries)
@@ -238,40 +192,36 @@ export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Or
         applyService(tx, row);
         return row;
       });
-      return reply.code(201).send(entry);
+      reply.code(201);
+      return entry;
     },
   );
 
-  app.patch<{ Params: { id: string }; Body: ServiceInput }>(
-    '/api/service/:id',
-    { schema: { body: { type: 'object', minProperties: 1, additionalProperties: false, properties: serviceProperties } } },
-    async (request, reply) => {
-      const input = clean(request.body);
-      if (input.title === null) return badRequest(reply, 'title must not be blank');
-      const before = orm.select().from(serviceEntries).where(eq(serviceEntries.id, request.params.id)).get();
-      if (!before) return notFound(reply, 'service entry');
-      if (!fileBelongs(before.vehicleId, input.fileId)) return badRequest(reply, 'fileId is not a file of this vehicle');
-      return orm.transaction((tx) => {
-        const after = tx
-          .update(serviceEntries)
-          .set({ ...input, updatedAt: now })
-          .where(eq(serviceEntries.id, before.id))
-          .returning()
-          .get();
-        recordChange(tx, {
-          vehicleId: after.vehicleId,
-          entity: 'service',
-          entityId: after.id,
-          action: 'update',
-          label: after.title,
-          diff: diffFields(before, after, SERVICE_LOGGED_FIELDS),
-        });
-        return after;
+  app.patch('/api/service/:id', { schema: { params: idParams, body: serviceUpdate } }, async (request): Promise<ServiceEntry> => {
+    const input = request.body;
+    const before = orm.select().from(serviceEntries).where(eq(serviceEntries.id, request.params.id)).get();
+    if (!before) throw notFound('service entry');
+    if (!fileBelongs(before.vehicleId, input.fileId)) throw badRequest('fileId is not a file of this vehicle');
+    return orm.transaction((tx) => {
+      const after = tx
+        .update(serviceEntries)
+        .set({ ...input, updatedAt: now })
+        .where(eq(serviceEntries.id, before.id))
+        .returning()
+        .get();
+      recordChange(tx, {
+        vehicleId: after.vehicleId,
+        entity: 'service',
+        entityId: after.id,
+        action: 'update',
+        label: after.title,
+        diff: diffFields(before, after, SERVICE_LOGGED_FIELDS),
       });
-    },
-  );
+      return after;
+    });
+  });
 
-  app.delete<{ Params: { id: string } }>('/api/service/:id', async (request, reply) => {
+  app.delete('/api/service/:id', { schema: { params: idParams } }, async (request, reply) => {
     const deleted = orm.transaction((tx) => {
       const row = tx.delete(serviceEntries).where(eq(serviceEntries.id, request.params.id)).returning().get();
       if (row) {
@@ -286,35 +236,29 @@ export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Or
       }
       return row;
     });
-    if (!deleted) return notFound(reply, 'service entry');
+    if (!deleted) throw notFound('service entry');
     return reply.code(204).send();
   });
 
   // Reminders
 
-  app.get('/api/reminders', async () =>
-    sortedReminders(orm.select().from(reminders).all(), orm.select().from(vehicles).all()),
+  app.get(
+    '/api/reminders',
+    async (): Promise<Reminder[]> => sortedReminders(orm.select().from(reminders).all(), orm.select().from(vehicles).all()),
   );
 
-  app.get<{ Params: { id: string } }>('/api/vehicles/:id/reminders', async (request, reply) => {
-    const vehicle = findVehicle(orm, request.params.id);
-    if (!vehicle) return notFound(reply, 'vehicle');
+  app.get('/api/vehicles/:id/reminders', { schema: { params: idParams } }, async (request): Promise<Reminder[]> => {
+    const vehicle = requireVehicle(orm, request.params.id);
     const rows = orm.select().from(reminders).where(eq(reminders.vehicleId, vehicle.id)).orderBy(asc(reminders.createdAt)).all();
     return sortedReminders(rows, [vehicle]);
   });
 
-  app.post<{ Params: { id: string }; Body: ReminderInput }>(
+  app.post(
     '/api/vehicles/:id/reminders',
-    {
-      schema: {
-        body: { type: 'object', required: ['type', 'title'], additionalProperties: false, properties: reminderProperties },
-      },
-    },
-    async (request, reply) => {
-      const input = clean(request.body);
-      if (!input.title) return badRequest(reply, 'title must not be blank');
-      const vehicle = findVehicle(orm, request.params.id);
-      if (!vehicle) return notFound(reply, 'vehicle');
+    { schema: { params: idParams, body: reminderCreate } },
+    async (request, reply): Promise<Reminder> => {
+      const input = request.body;
+      const vehicle = requireVehicle(orm, request.params.id);
       const row = orm.transaction((tx) => {
         const created = tx
           .insert(reminders)
@@ -331,36 +275,37 @@ export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Or
         });
         return created;
       });
-      return reply.code(201).send(reminderDto(row, vehicle, todayIso()));
+      reply.code(201);
+      return reminderDto(row, vehicle, todayIso());
     },
   );
 
-  app.patch<{ Params: { id: string }; Body: ReminderInput }>(
-    '/api/reminders/:id',
-    { schema: { body: { type: 'object', minProperties: 1, additionalProperties: false, properties: reminderProperties } } },
-    async (request, reply) => {
-      const input = clean(request.body);
-      if (input.title === null) return badRequest(reply, 'title must not be blank');
-      const row = orm.transaction((tx) => {
-        const before = tx.select().from(reminders).where(eq(reminders.id, request.params.id)).get();
-        if (!before) return undefined;
-        const after = tx.update(reminders).set({ ...input, updatedAt: now }).where(eq(reminders.id, before.id)).returning().get();
-        recordChange(tx, {
-          vehicleId: after.vehicleId,
-          entity: 'reminder',
-          entityId: after.id,
-          action: 'update',
-          label: after.title,
-          diff: diffFields(before, after, REMINDER_LOGGED_FIELDS),
-        });
-        return after;
+  app.patch('/api/reminders/:id', { schema: { params: idParams, body: reminderUpdate } }, async (request): Promise<Reminder> => {
+    const input = request.body;
+    const row = orm.transaction((tx) => {
+      const before = tx.select().from(reminders).where(eq(reminders.id, request.params.id)).get();
+      if (!before) return undefined;
+      const after = tx
+        .update(reminders)
+        .set({ ...input, updatedAt: now })
+        .where(eq(reminders.id, before.id))
+        .returning()
+        .get();
+      recordChange(tx, {
+        vehicleId: after.vehicleId,
+        entity: 'reminder',
+        entityId: after.id,
+        action: 'update',
+        label: after.title,
+        diff: diffFields(before, after, REMINDER_LOGGED_FIELDS),
       });
-      if (!row) return notFound(reply, 'reminder');
-      return reminderDto(row, findVehicle(orm, row.vehicleId), todayIso());
-    },
-  );
+      return after;
+    });
+    if (!row) throw notFound('reminder');
+    return reminderDto(row, findVehicle(orm, row.vehicleId), todayIso());
+  });
 
-  app.delete<{ Params: { id: string } }>('/api/reminders/:id', async (request, reply) => {
+  app.delete('/api/reminders/:id', { schema: { params: idParams } }, async (request, reply) => {
     const deleted = orm.transaction((tx) => {
       const row = tx.delete(reminders).where(eq(reminders.id, request.params.id)).returning().get();
       if (row) {
@@ -375,7 +320,7 @@ export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Or
       }
       return row;
     });
-    if (!deleted) return notFound(reply, 'reminder');
+    if (!deleted) throw notFound('reminder');
     return reply.code(204).send();
   });
 
@@ -387,10 +332,20 @@ export async function maintenanceRoutes(app: FastifyInstance, { orm }: { orm: Or
       vehicleIds.length ? orm.select().from(parts).where(inArray(parts.vehicleId, vehicleIds)).all() : [],
     );
 
-  app.get('/api/costs', async () => costsFor(orm.select({ id: vehicles.id }).from(vehicles).all().map((v) => v.id)));
+  app.get(
+    '/api/costs',
+    async (): Promise<CostSummary> =>
+      costsFor(
+        orm
+          .select({ id: vehicles.id })
+          .from(vehicles)
+          .all()
+          .map((v) => v.id),
+      ),
+  );
 
-  app.get<{ Params: { id: string } }>('/api/vehicles/:id/costs', async (request, reply) => {
-    if (!findVehicle(orm, request.params.id)) return notFound(reply, 'vehicle');
+  app.get('/api/vehicles/:id/costs', { schema: { params: idParams } }, async (request): Promise<CostSummary> => {
+    requireVehicle(orm, request.params.id);
     return costsFor([request.params.id]);
   });
 }

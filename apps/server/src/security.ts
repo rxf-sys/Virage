@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import helmet from '@fastify/helmet';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyRequest } from 'fastify';
+import { HttpError } from './errors.js';
+import type { App } from './validation.js';
 
 export interface SecurityOptions {
   appOrigin: string | undefined;
@@ -41,7 +43,7 @@ const inlineScriptHashes = (html: string) =>
   [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code ?? '').digest('base64')}'`);
 
 /** Security headers plus checks that requests address this server by its own name and come from its own pages. */
-export async function registerSecurity(app: FastifyInstance, { appOrigin, allowedHosts, html }: SecurityOptions): Promise<void> {
+export async function registerSecurity(app: App, { appOrigin, allowedHosts, html }: SecurityOptions): Promise<void> {
   const https = appOrigin?.startsWith('https:') ?? false;
   await app.register(helmet, {
     contentSecurityPolicy: {
@@ -81,10 +83,10 @@ export async function registerSecurity(app: FastifyInstance, { appOrigin, allowe
       const isPage = SAFE_METHODS.has(request.method) && !request.url.startsWith('/api');
       if (appOrigin && isPage) return reply.redirect(appOrigin + request.url);
       const message = appOrigin ? `open the app at ${appOrigin}` : 'unknown host name: add it to ALLOWED_HOSTS or set APP_ORIGIN';
-      return reply.code(421).send({ error: 'Misdirected Request', message });
+      throw new HttpError(421, message);
     }
     if (!SAFE_METHODS.has(request.method) && !isSameOrigin(request.headers)) {
-      return reply.code(403).send({ error: 'Forbidden', message: 'request from another website' });
+      throw new HttpError(403, 'request from another website');
     }
   });
 }

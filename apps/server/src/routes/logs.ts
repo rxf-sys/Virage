@@ -1,14 +1,17 @@
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { idParams, type LogDetail, type LogPerformance, type LogSummary, logUpdate, logUploadQuery, recordingCreate } from '@virage/shared';
 import { and, desc, eq, sql } from 'drizzle-orm';
-import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Orm } from '../db/client.js';
-import { type LogRow, logs, vehicles, versions } from '../db/schema.js';
+import { type LogRow, logs, versions } from '../db/schema.js';
+import { badRequest, HttpError, notFound } from '../errors.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import { analysePerformance } from '../performance.js';
-import { decodeLog, LogParseError, type ParsedLog, parseVcdsCsv, type RecordedChannel, toVcdsCsv } from '../vcds.js';
+import type { App } from '../validation.js';
+import { requireVehicle } from './vehicles.js';
+import { decodeLog, LogParseError, type ParsedLog, parseVcdsCsv, toVcdsCsv } from '../vcds.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const LOGGED_FIELDS = ['title', 'notes', 'versionId'];
@@ -36,15 +39,22 @@ export function toLogSummary(row: LogRow) {
   };
 }
 
-const notFound = (reply: FastifyReply, what: string) => reply.code(404).send({ error: 'Not Found', message: `${what} not found` });
-const badRequest = (reply: FastifyReply, message: string) => reply.code(400).send({ error: 'Bad Request', message });
+/** Parses a log; what is wrong with an unusable file goes back to the user. */
+function parseLog(csv: string): ParsedLog {
+  try {
+    return parseVcdsCsv(csv);
+  } catch (error) {
+    if (error instanceof LogParseError) throw new HttpError(422, error.message, { cause: error });
+    throw error;
+  }
+}
 
 interface LogRouteOptions {
   orm: Orm;
   uploadsDir: string;
 }
 
-export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRouteOptions) {
+export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) {
   const storagePath = (row: Pick<LogRow, 'vehicleId' | 'storageName'>) => path.join(uploadsDir, row.vehicleId, 'logs', row.storageName);
   const versionBelongs = (vehicleId: string, versionId: string | null | undefined) =>
     versionId == null ||
@@ -111,9 +121,8 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
     }
   }
 
-  app.get<{ Params: { id: string } }>('/api/vehicles/:id/logs', async (request, reply) => {
-    const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, request.params.id)).get();
-    if (!vehicle) return notFound(reply, 'vehicle');
+  app.get('/api/vehicles/:id/logs', { schema: { params: idParams } }, async (request): Promise<LogSummary[]> => {
+    const vehicle = requireVehicle(orm, request.params.id);
     const rows = orm
       .select()
       .from(logs)
@@ -123,43 +132,26 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
     return rows.map(toLogSummary);
   });
 
-  app.post<{ Params: { id: string }; Querystring: { title?: string; versionId?: string } }>(
+  app.post(
     '/api/vehicles/:id/logs',
-    {
-      schema: {
-        querystring: {
-          type: 'object',
-          additionalProperties: false,
-          properties: { title: { type: 'string', maxLength: 120 }, versionId: { type: 'string', minLength: 1 } },
-        },
-      },
-    },
-    async (request, reply) => {
+    { schema: { params: idParams, querystring: logUploadQuery } },
+    async (request, reply): Promise<LogSummary> => {
       const vehicleId = request.params.id;
-      const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, vehicleId)).get();
-      if (!vehicle) return notFound(reply, 'vehicle');
-      if (!versionBelongs(vehicleId, request.query.versionId)) return badRequest(reply, 'versionId is not a version of this vehicle');
-      if (!request.isMultipart()) return badRequest(reply, 'expected multipart/form-data');
+      requireVehicle(orm, vehicleId);
+      if (!versionBelongs(vehicleId, request.query.versionId)) throw badRequest('versionId is not a version of this vehicle');
+      if (!request.isMultipart()) throw badRequest('expected multipart/form-data');
 
       const upload = await request.file();
-      if (!upload) return badRequest(reply, 'no file uploaded');
+      if (!upload) throw badRequest('no file uploaded');
       if (!/\.csv$/i.test(upload.filename)) {
         upload.file.resume();
-        return reply.code(415).send({ error: 'Unsupported Media Type', message: 'Bitte eine VCDS-Logdatei (.csv) hochladen.' });
+        throw new HttpError(415, 'Bitte eine VCDS-Logdatei (.csv) hochladen.');
       }
       const buffer = await upload.toBuffer();
 
-      let parsed;
-      try {
-        parsed = parseVcdsCsv(decodeLog(buffer));
-      } catch (error) {
-        if (error instanceof LogParseError) {
-          return reply.code(422).send({ error: 'Unprocessable Entity', message: error.message });
-        }
-        throw error;
-      }
+      const parsed = parseLog(decodeLog(buffer));
 
-      const title = request.query.title?.trim() || upload.filename.replace(/\.csv$/i, '');
+      const title = request.query.title || upload.filename.replace(/\.csv$/i, '');
       const row = await storeLog({
         vehicleId,
         versionId: request.query.versionId ?? null,
@@ -170,100 +162,40 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
         parsed,
         source: parsed.source,
       });
-      return reply.code(201).send(toLogSummary(row));
+      reply.code(201);
+      return toLogSummary(row);
     },
   );
 
-  app.post<{
-    Params: { id: string };
-    Body: {
-      title: string;
-      versionId?: string | null;
-      recordedAt: string;
-      source: string;
-      channels: RecordedChannel[];
-      series: [number[], number[]][];
-    };
-  }>(
+  app.post(
     '/api/vehicles/:id/logs/recorded',
-    {
-      bodyLimit: 25 * 1024 * 1024,
-      schema: {
-        body: {
-          type: 'object',
-          required: ['title', 'recordedAt', 'source', 'channels', 'series'],
-          additionalProperties: false,
-          properties: {
-            title: { type: 'string', minLength: 1, maxLength: 120 },
-            versionId: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
-            recordedAt: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}' },
-            source: { type: 'string', maxLength: 120 },
-            channels: {
-              type: 'array',
-              minItems: 1,
-              maxItems: 64,
-              items: {
-                type: 'object',
-                required: ['name', 'unit'],
-                additionalProperties: false,
-                properties: {
-                  name: { type: 'string', minLength: 1, maxLength: 80 },
-                  unit: { anyOf: [{ type: 'string', maxLength: 20 }, { type: 'null' }] },
-                },
-              },
-            },
-            series: {
-              type: 'array',
-              maxItems: 64,
-              items: {
-                type: 'array',
-                minItems: 2,
-                maxItems: 2,
-                items: { type: 'array', maxItems: 200_000, items: { type: 'number' } },
-              },
-            },
-          },
-        },
-      },
-    },
-    async (request, reply) => {
+    { bodyLimit: 25 * 1024 * 1024, schema: { params: idParams, body: recordingCreate } },
+    async (request, reply): Promise<LogSummary> => {
       const vehicleId = request.params.id;
       const { title, versionId, recordedAt, source, channels, series } = request.body;
-      const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, vehicleId)).get();
-      if (!vehicle) return notFound(reply, 'vehicle');
-      if (!title.trim()) return badRequest(reply, 'title must not be blank');
-      if (!versionBelongs(vehicleId, versionId)) return badRequest(reply, 'versionId is not a version of this vehicle');
-      if (series.length !== channels.length) return badRequest(reply, 'series must have one entry per channel');
-      if (series.some(([t, v]) => t.length !== v.length)) return badRequest(reply, 'times and values must have the same length');
+      requireVehicle(orm, vehicleId);
+      if (!versionBelongs(vehicleId, versionId)) throw badRequest('versionId is not a version of this vehicle');
 
       const csv = toVcdsCsv(recordedAt, source, channels, series);
-      let parsed: ParsedLog;
-      try {
-        parsed = parseVcdsCsv(csv);
-      } catch (error) {
-        if (error instanceof LogParseError) {
-          return reply.code(422).send({ error: 'Unprocessable Entity', message: error.message });
-        }
-        throw error;
-      }
+      const parsed = parseLog(csv);
       const row = await storeLog({
         vehicleId,
-        versionId: versionId ?? null,
-        title: title.trim(),
+        versionId,
+        title,
         format: 'obd',
         originalName: `${recordedAt.slice(0, 19).replace(/[T:]/g, '-')}-live.csv`,
         buffer: Buffer.from(csv, 'utf8'),
         parsed,
         source: source || null,
       });
-      return reply.code(201).send(toLogSummary(row));
+      reply.code(201);
+      return toLogSummary(row);
     },
   );
 
   /** Acceleration runs of every log of a vehicle, for comparing versions. */
-  app.get<{ Params: { id: string } }>('/api/vehicles/:id/performance', async (request, reply) => {
-    const vehicle = orm.select({ id: vehicles.id }).from(vehicles).where(eq(vehicles.id, request.params.id)).get();
-    if (!vehicle) return notFound(reply, 'vehicle');
+  app.get('/api/vehicles/:id/performance', { schema: { params: idParams } }, async (request): Promise<LogPerformance[]> => {
+    const vehicle = requireVehicle(orm, request.params.id);
     const rows = orm
       .select()
       .from(logs)
@@ -281,15 +213,15 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
       .filter((entry) => entry.runs.length > 0);
   });
 
-  app.get<{ Params: { id: string } }>('/api/logs/:id', async (request, reply) => {
+  app.get('/api/logs/:id', { schema: { params: idParams } }, async (request): Promise<LogDetail> => {
     const row = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
-    if (!row) return notFound(reply, 'log');
+    if (!row) throw notFound('log');
     return { ...toLogSummary(row), series: row.series, performance: analysePerformance(row.channels, row.series) };
   });
 
-  app.get<{ Params: { id: string } }>('/api/logs/:id/file', async (request, reply) => {
+  app.get('/api/logs/:id/file', { schema: { params: idParams } }, async (request, reply) => {
     const row = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
-    if (!row) return notFound(reply, 'log');
+    if (!row) throw notFound('log');
     const safeName = row.originalName.replace(/[^\w.\- ]/g, '_');
     return reply
       .type('text/csv')
@@ -297,55 +229,37 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
       .send(createReadStream(storagePath(row)));
   });
 
-  app.patch<{ Params: { id: string }; Body: { title?: string; notes?: string | null; versionId?: string | null } }>(
-    '/api/logs/:id',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          minProperties: 1,
-          additionalProperties: false,
-          properties: {
-            title: { type: 'string', minLength: 1, maxLength: 120 },
-            notes: { anyOf: [{ type: 'string', maxLength: 5000 }, { type: 'null' }] },
-            versionId: { anyOf: [{ type: 'string', minLength: 1 }, { type: 'null' }] },
-          },
-        },
-      },
-    },
-    async (request, reply) => {
-      const before = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
-      if (!before) return notFound(reply, 'log');
-      const { title, notes, versionId } = request.body;
-      if (title !== undefined && !title.trim()) return badRequest(reply, 'title must not be blank');
-      if (!versionBelongs(before.vehicleId, versionId)) return badRequest(reply, 'versionId is not a version of this vehicle');
-      const after = orm.transaction((tx) => {
-        const row = tx
-          .update(logs)
-          .set({
-            ...(title !== undefined ? { title: title.trim() } : {}),
-            ...(notes !== undefined ? { notes: notes?.trim() || null } : {}),
-            ...(versionId !== undefined ? { versionId } : {}),
-            updatedAt: now,
-          })
-          .where(eq(logs.id, before.id))
-          .returning()
-          .get();
-        recordChange(tx, {
-          vehicleId: row.vehicleId,
-          entity: 'log',
-          entityId: row.id,
-          action: 'update',
-          label: row.title,
-          diff: diffFields(before, row, LOGGED_FIELDS),
-        });
-        return row;
+  app.patch('/api/logs/:id', { schema: { params: idParams, body: logUpdate } }, async (request): Promise<LogSummary> => {
+    const before = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
+    if (!before) throw notFound('log');
+    const { title, notes, versionId } = request.body;
+    if (!versionBelongs(before.vehicleId, versionId)) throw badRequest('versionId is not a version of this vehicle');
+    const after = orm.transaction((tx) => {
+      const row = tx
+        .update(logs)
+        .set({
+          ...(title !== undefined ? { title } : {}),
+          ...(notes !== undefined ? { notes } : {}),
+          ...(versionId !== undefined ? { versionId } : {}),
+          updatedAt: now,
+        })
+        .where(eq(logs.id, before.id))
+        .returning()
+        .get();
+      recordChange(tx, {
+        vehicleId: row.vehicleId,
+        entity: 'log',
+        entityId: row.id,
+        action: 'update',
+        label: row.title,
+        diff: diffFields(before, row, LOGGED_FIELDS),
       });
-      return toLogSummary(after);
-    },
-  );
+      return row;
+    });
+    return toLogSummary(after);
+  });
 
-  app.delete<{ Params: { id: string } }>('/api/logs/:id', async (request, reply) => {
+  app.delete('/api/logs/:id', { schema: { params: idParams } }, async (request, reply) => {
     const deleted = orm.transaction((tx) => {
       const row = tx.delete(logs).where(eq(logs.id, request.params.id)).returning().get();
       if (row) {
@@ -360,7 +274,7 @@ export async function logRoutes(app: FastifyInstance, { orm, uploadsDir }: LogRo
       }
       return row;
     });
-    if (!deleted) return notFound(reply, 'log');
+    if (!deleted) throw notFound('log');
     await fs.rm(storagePath(deleted), { force: true });
     return reply.code(204).send();
   });

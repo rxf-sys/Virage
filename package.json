@@ -4,6 +4,7 @@
   "description": "Virtual garage for your vehicles: builds, versions, parts and live engine data.",
   "type": "module",
   "workspaces": [
+    "packages/*",
     "apps/*"
   ],
   "engines": {
@@ -11,7 +12,7 @@
   },
   "scripts": {
     "dev": "npm run dev --workspaces --if-present",
-    "build": "npm run build --workspace @virage/web && npm run build --workspace @virage/server",
+    "build": "npm run build --workspace @virage/shared && npm run build --workspace @virage/web && npm run build --workspace @virage/server",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "test": "npm run test --workspaces --if-present",

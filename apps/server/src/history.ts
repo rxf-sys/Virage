@@ -1,10 +1,10 @@
+import type { Comparison, FieldDiff, SnapshotPart } from '@virage/shared';
 import { and, asc, desc, eq, max, sql } from 'drizzle-orm';
 import type { Db } from './db/client.js';
 import {
   changes,
   type ChangeRow,
   parts,
-  type SnapshotPart,
   type VehicleRow,
   type VehicleSnapshot,
   vehicles,
@@ -13,7 +13,6 @@ import {
 } from './db/schema.js';
 import { newId } from './ids.js';
 
-export type FieldDiff = Record<string, [unknown, unknown]>;
 
 /** Vehicle fields that make up a build version. Notes and file references are not part of the spec. */
 export const SPEC_FIELDS = [
@@ -157,17 +156,8 @@ export interface PartChange {
   changes: FieldDiff;
 }
 
-export interface SnapshotDiff {
-  vehicle: FieldDiff;
-  partsAdded: SnapshotPart[];
-  partsRemoved: SnapshotPart[];
-  partsChanged: PartChange[];
-  /** Value of installed parts in `to` minus value in `from`, in euro cents. */
-  costDeltaCents: number;
-}
-
 /** Compares two snapshots: changed spec fields and installed parts added, removed or changed. */
-export function diffSnapshots(from: VehicleSnapshot, to: VehicleSnapshot): SnapshotDiff {
+export function diffSnapshots(from: VehicleSnapshot, to: VehicleSnapshot): Comparison['diff'] {
   const fromParts = new Map(from.parts.map((p) => [p.id, p]));
   const toParts = new Map(to.parts.map((p) => [p.id, p]));
   const partsChanged: PartChange[] = [];

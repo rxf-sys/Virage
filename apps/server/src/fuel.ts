@@ -1,30 +1,7 @@
+import type { FuelInterval, FuelStats } from '@virage/shared';
 import type { FuelEntryRow } from './db/schema.js';
 
 type FuelInput = Pick<FuelEntryRow, 'id' | 'date' | 'mileageKm' | 'volumeMl' | 'totalCents' | 'fullTank'>;
-
-export interface FuelInterval {
-  /** Entry that closes the interval (a full fill). */
-  entryId: string;
-  distanceKm: number;
-  volumeMl: number;
-  /** Litres per 100 km, rounded to two decimals. */
-  litresPer100Km: number;
-}
-
-export interface FuelStats {
-  entryCount: number;
-  totalVolumeMl: number;
-  totalCents: number;
-  /** Distance from the first to the last fill. */
-  distanceKm: number;
-  /** Average over all complete full-to-full intervals; null until there are two full fills. */
-  avgLitresPer100Km: number | null;
-  /** Fuel cost per kilometre in cents (fills after the first, over the distance driven). */
-  centsPerKm: number | null;
-  /** Average price per litre in cents. */
-  avgCentsPerLitre: number | null;
-  intervals: FuelInterval[];
-}
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 

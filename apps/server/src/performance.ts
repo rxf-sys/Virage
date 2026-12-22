@@ -1,4 +1,4 @@
-import type { LogChannel } from './vcds.js';
+import type { LogChannel, PerformanceRun } from '@virage/shared';
 
 /** Speed bands that are measured in every log. */
 export const PERFORMANCE_SEGMENTS: [number, number][] = [
@@ -10,16 +10,6 @@ export const PERFORMANCE_SEGMENTS: [number, number][] = [
 const ROLLOUT_KMH = 1;
 /** A drop of more than this below the run's best speed ends the run (gear change dips are smaller). */
 const MAX_DIP_KMH = 3;
-
-export interface PerformanceRun {
-  from: number;
-  to: number;
-  seconds: number;
-  /** Log time where the run starts. */
-  startT: number;
-  /** Largest gap between samples during the run; large gaps make the time less precise. */
-  maxGapS: number;
-}
 
 /** The vehicle speed channel: unit km/h, preferring a name that says speed. */
 export function findSpeedChannel(channels: Pick<LogChannel, 'id' | 'name' | 'unit'>[]): string | null {
