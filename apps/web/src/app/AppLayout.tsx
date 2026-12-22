@@ -1,10 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Link, NavLink, useLocation, useOutlet } from 'react-router';
 import { Icon } from '../components/Icon';
 import { LogoMark } from '../components/Logo';
-import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { THEME_CHOICES, THEME_LABELS, useTheme } from '../lib/theme';
-import { useAsync } from '../lib/useAsync';
 import { type ServerStatus, useServerHealth } from '../lib/useServerHealth';
 import { useAuth } from './auth';
 import { ACCESS_ITEM, NAV_ITEMS } from './navigation';
@@ -23,8 +23,7 @@ export function AppLayout() {
   const { choice, choose } = useTheme();
   const { loginEnabled } = useAuth();
   const navItems = loginEnabled ? [...NAV_ITEMS, ACCESS_ITEM] : NAV_ITEMS;
-  // Reload the vehicle list when the route changes, so added or renamed vehicles show up.
-  const vehicles = useAsync(() => api.listVehicles(), [location.pathname]);
+  const vehicles = useQuery(queries.vehicles());
 
   return (
     <div className="shell">

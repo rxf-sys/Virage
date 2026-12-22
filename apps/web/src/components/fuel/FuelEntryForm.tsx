@@ -3,12 +3,12 @@ import { parseInteger } from '../../lib/format';
 import { parseLitres } from '../../lib/fuel';
 import { isoToday } from '../../lib/maintenance';
 import { parseEuro } from '../../lib/money';
-import type { FuelEntryInput } from '../../lib/types';
+import type { FuelCreate } from '../../lib/types';
 import { Field } from '../Field';
 
 interface FuelEntryFormProps {
   busy: boolean;
-  onSubmit: (input: FuelEntryInput) => Promise<boolean>;
+  onSubmit: (input: FuelCreate) => Promise<boolean>;
 }
 
 export function FuelEntryForm({ busy, onSubmit }: FuelEntryFormProps) {

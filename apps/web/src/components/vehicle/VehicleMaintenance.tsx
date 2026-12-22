@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { queries } from '../../lib/queries';
 import type { StoredFile } from '../../lib/types';
-import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 import { CostOverview } from '../maintenance/CostOverview';
 import { ReminderForm } from '../maintenance/ReminderForm';
@@ -13,16 +14,14 @@ import { ServiceList } from '../maintenance/ServiceList';
 interface VehicleMaintenanceProps {
   vehicleId: string;
   documents: StoredFile[];
-  /** Called after a change that can affect the vehicle (mileage) or its change log. */
-  onChanged: () => void;
 }
 
 type OpenForm = 'service' | 'reminder' | null;
 
-export function VehicleMaintenance({ vehicleId, documents, onChanged }: VehicleMaintenanceProps) {
-  const reminders = useAsync(() => api.listVehicleReminders(vehicleId), [vehicleId]);
-  const service = useAsync(() => api.listVehicleService(vehicleId), [vehicleId]);
-  const costs = useAsync(() => api.vehicleCosts(vehicleId), [vehicleId]);
+export function VehicleMaintenance({ vehicleId, documents }: VehicleMaintenanceProps) {
+  const reminders = useQuery(queries.vehicleReminders(vehicleId));
+  const service = useQuery(queries.vehicleService(vehicleId));
+  const costs = useQuery(queries.vehicleCosts(vehicleId));
   const [open, setOpen] = useState<OpenForm>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
@@ -32,10 +31,6 @@ export function VehicleMaintenance({ vehicleId, documents, onChanged }: VehicleM
     setActionError(undefined);
     try {
       await action();
-      reminders.reload();
-      service.reload();
-      costs.reload();
-      onChanged();
       return true;
     } catch (error) {
       setActionError(error instanceof Error ? error : new Error(String(error)));
@@ -62,7 +57,7 @@ export function VehicleMaintenance({ vehicleId, documents, onChanged }: VehicleM
           </button>
         </div>
         {actionError && <ErrorNotice error={actionError} />}
-        {reminders.error && <ErrorNotice error={reminders.error} onRetry={reminders.reload} />}
+        {reminders.error && <ErrorNotice error={reminders.error} onRetry={reminders.refetch} />}
         <AnimatePresence initial={false}>
           {open === 'reminder' && (
             <motion.div className="collapsible" {...formMotion}>
@@ -90,7 +85,7 @@ export function VehicleMaintenance({ vehicleId, documents, onChanged }: VehicleM
             Wartung eintragen
           </button>
         </div>
-        {service.error && <ErrorNotice error={service.error} onRetry={service.reload} />}
+        {service.error && <ErrorNotice error={service.error} onRetry={service.refetch} />}
         <AnimatePresence initial={false}>
           {open === 'service' && (
             <motion.div className="collapsible" {...formMotion}>
@@ -116,7 +111,7 @@ export function VehicleMaintenance({ vehicleId, documents, onChanged }: VehicleM
         <div className="section__header">
           <h2 id="costs-heading">Kosten</h2>
         </div>
-        {costs.error && <ErrorNotice error={costs.error} onRetry={costs.reload} />}
+        {costs.error && <ErrorNotice error={costs.error} onRetry={costs.refetch} />}
         {costs.data && <CostOverview costs={costs.data} />}
       </section>
     </>

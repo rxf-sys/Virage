@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -10,8 +11,8 @@ import { api } from '../lib/api';
 import { formatSeconds, formatValue } from '../lib/chart';
 import { formatDate, formatNumber } from '../lib/format';
 import { channelLabel, LOG_COLORS, matchChannel, versionLabel } from '../lib/logs';
+import { queries } from '../lib/queries';
 import type { LogDetail } from '../lib/types';
-import { useAsync } from '../lib/useAsync';
 
 const DEFAULT_CHANNELS = 3;
 const MAX_CHANNELS = 6;
@@ -19,24 +20,24 @@ const MAX_CHANNELS = 6;
 export function LogPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const log = useAsync(() => api.getLog(id), [id]);
+  const log = useQuery(queries.log(id));
   const vehicleId = log.data?.vehicleId ?? null;
-  const siblings = useAsync(() => (vehicleId ? api.listLogs(vehicleId) : Promise.resolve([])), [vehicleId]);
-  const versions = useAsync(() => (vehicleId ? api.listVersions(vehicleId) : Promise.resolve([])), [vehicleId]);
+  const siblings = useQuery({ ...queries.vehicleLogs(vehicleId ?? ''), enabled: Boolean(vehicleId) });
+  const versions = useQuery({ ...queries.vehicleVersions(vehicleId ?? ''), enabled: Boolean(vehicleId) });
   const [params, setParams] = useSearchParams();
   const compareId = params.get('compare') ?? '';
   const setCompareId = (value: string) => setParams(value ? { compare: value } : {}, { replace: true });
-  const compare = useAsync<LogDetail | null>(() => (compareId ? api.getLog(compareId) : Promise.resolve(null)), [compareId]);
+  const compare = useQuery({ ...queries.log(compareId), enabled: compareId !== '' });
   const [picked, setPicked] = useState<string[] | null>(null);
   const [hoverT, setHoverT] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
 
-  if (log.error) {
+  if (log.error && !log.data) {
     return (
       <div className="page">
-        <ErrorNotice error={log.error} onRetry={log.reload} />
+        <ErrorNotice error={log.error} onRetry={log.refetch} />
         <Link to="/">Zur Garage</Link>
       </div>
     );
@@ -61,7 +62,6 @@ export function LogPage() {
     setActionError(undefined);
     try {
       await action();
-      log.reload();
     } catch (error) {
       setActionError(error instanceof Error ? error : new Error(String(error)));
     } finally {
@@ -190,7 +190,7 @@ export function LogPage() {
         </div>
       </section>
 
-      {compare.error && <ErrorNotice error={compare.error} onRetry={compare.reload} />}
+      {compare.error && <ErrorNotice error={compare.error} onRetry={compare.refetch} />}
 
       <section className="card section log-charts" aria-label="Diagramme" onPointerLeave={() => setHoverT(null)}>
         {selected.length === 0 && <p className="muted">Wähle oben mindestens einen Messwert.</p>}

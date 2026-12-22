@@ -1,21 +1,23 @@
+import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { kwToPs, vehicleTitle } from '../lib/format';
-import { useAsync } from '../lib/useAsync';
 import type { Vehicle } from '../lib/types';
 import { emptyForm, type FormErrors, type FormField, formFromVehicle, formToInput, type FormValues } from '../lib/vehicleForm';
 
 export function VehicleFormPage() {
   const { id } = useParams();
-  const existing = useAsync(() => (id ? api.getVehicle(id) : Promise.resolve(undefined)), [id]);
+  const existing = useQuery({ ...queries.vehicle(id ?? ''), enabled: id !== undefined });
 
   if (id === undefined) return <VehicleForm />;
-  if (existing.error) return <ErrorNotice error={existing.error} onRetry={existing.reload} />;
-  if (!existing.data) return <p className="muted">Lade Fahrzeug …</p>;
+  if (existing.error && !existing.data) return <ErrorNotice error={existing.error} onRetry={existing.refetch} />;
+  // The form keeps the values it starts with, so it must not start from an outdated copy.
+  if (!existing.data || !existing.isFetchedAfterMount) return <p className="muted">Lade Fahrzeug …</p>;
   return <VehicleForm key={existing.data.id} vehicle={existing.data} />;
 }
 

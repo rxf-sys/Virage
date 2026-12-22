@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { type FormEvent, useState } from 'react';
 import { api } from '../../lib/api';
+import { queries } from '../../lib/queries';
 import { parseInteger } from '../../lib/format';
 import { centsToInput, formatEuro, parseEuro } from '../../lib/money';
 import {
@@ -10,10 +12,9 @@ import {
   WISH_PRIORITIES,
   WISH_PRIORITY_LABELS,
   type WishItem,
-  type WishItemInput,
+  type WishCreate,
   type WishPriority,
 } from '../../lib/types';
-import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 import { Field } from '../Field';
 import { StatusPill } from '../StatusPill';
@@ -26,7 +27,7 @@ const formMotion = {
 
 const PRIORITY_PILL: Record<WishPriority, string> = { high: 'due-overdue', medium: 'due-soon', low: 'due-ok' };
 
-function WishForm({ busy, onSubmit }: { busy: boolean; onSubmit: (input: WishItemInput) => Promise<boolean> }) {
+function WishForm({ busy, onSubmit }: { busy: boolean; onSubmit: (input: WishCreate) => Promise<boolean> }) {
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState<PartCategory>('other');
@@ -114,9 +115,9 @@ function WishForm({ busy, onSubmit }: { busy: boolean; onSubmit: (input: WishIte
 }
 
 /** Build tab: parts the owner wants, with dealer links, priority and a budget. */
-export function VehicleWishlist({ vehicleId, onChanged }: { vehicleId: string; onChanged: () => void }) {
-  const wishlist = useAsync(() => api.getWishlist(vehicleId), [vehicleId]);
-  const projects = useAsync(() => api.listVehicleProjects(vehicleId), [vehicleId]);
+export function VehicleWishlist({ vehicleId }: { vehicleId: string }) {
+  const wishlist = useQuery(queries.vehicleWishlist(vehicleId));
+  const projects = useQuery(queries.vehicleProjects(vehicleId));
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
@@ -128,8 +129,6 @@ export function VehicleWishlist({ vehicleId, onChanged }: { vehicleId: string; o
     setError(undefined);
     try {
       await action();
-      wishlist.reload();
-      onChanged();
       return true;
     } catch (err) {
       setError(err instanceof Error ? err : new Error(String(err)));
@@ -162,7 +161,7 @@ export function VehicleWishlist({ vehicleId, onChanged }: { vehicleId: string; o
         </button>
       </div>
       {error && <ErrorNotice error={error} />}
-      {wishlist.error && <ErrorNotice error={wishlist.error} onRetry={wishlist.reload} />}
+      {wishlist.error && <ErrorNotice error={wishlist.error} onRetry={wishlist.refetch} />}
       <AnimatePresence initial={false}>
         {open && (
           <motion.div className="collapsible" {...formMotion}>
@@ -260,7 +259,7 @@ export function VehicleWishlist({ vehicleId, onChanged }: { vehicleId: string; o
                         type="button"
                         className="btn btn--small"
                         disabled={busy || !target}
-                        onClick={() => run(() => api.moveWish(item.id, target).then(() => projects.reload()))}
+                        onClick={() => run(() => api.moveWish(item.id, target))}
                       >
                         Ins Projekt
                       </button>

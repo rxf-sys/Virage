@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { LogoMark } from '../components/Logo';
 import { TableWrap } from '../components/TableWrap';
-import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { vehicleFacts } from '../lib/facts';
 import { formatDate, formatNumber, vehicleTitle } from '../lib/format';
 import { formatConsumption, formatLitres } from '../lib/fuel';
@@ -10,33 +11,18 @@ import { isoToday } from '../lib/maintenance';
 import { formatEuro, formatEuroDelta } from '../lib/money';
 import { describeDtc } from '../lib/obd/dtc';
 import { DOCUMENT_CATEGORY_LABELS, PART_CATEGORY_LABELS, SERVICE_TYPE_LABELS } from '../lib/types';
-import { useAsync } from '../lib/useAsync';
-
-async function loadDossier(id: string) {
-  const [vehicle, parts, versions, service, fuel, files, value, faultScans] = await Promise.all([
-    api.getVehicle(id),
-    api.listVehicleParts(id),
-    api.listVersions(id),
-    api.listVehicleService(id),
-    api.getFuelLog(id),
-    api.listFiles(id),
-    api.getValue(id),
-    api.listFaultScans(id),
-  ]);
-  return { vehicle, parts, versions, service, fuel, files, value, faultScans };
-}
 
 const byDate = (a: string, b: string) => a.localeCompare(b);
 
 /** Printable vehicle record: master data, build, service history and documents. Saved as PDF via the browser's print dialog. */
 export function DossierPage() {
   const { id = '' } = useParams();
-  const dossier = useAsync(() => loadDossier(id), [id]);
+  const dossier = useQuery(queries.dossier(id));
 
-  if (dossier.error) {
+  if (dossier.error && !dossier.data) {
     return (
       <div className="page">
-        <ErrorNotice error={dossier.error} onRetry={dossier.reload} />
+        <ErrorNotice error={dossier.error} onRetry={dossier.refetch} />
         <Link to={`/vehicles/${id}`}>Zum Fahrzeug</Link>
       </div>
     );

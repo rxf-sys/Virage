@@ -1,29 +1,30 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../lib/api';
-import { type HotspotInput, PART_STATUS_LABELS, type StoredFile, type Vec3 } from '../../lib/types';
-import { useAsync } from '../../lib/useAsync';
+import { loadChunk } from '../../lib/chunks';
+import { queries } from '../../lib/queries';
+import { PART_STATUS_LABELS, type StoredFile, type Vec3 } from '../../lib/types';
 import { ErrorNotice } from '../ErrorNotice';
 import { FilePicker } from '../FilePicker';
 import { StatusPill } from '../StatusPill';
-import { HotspotForm } from './HotspotForm';
+import { HotspotForm, type HotspotValues } from './HotspotForm';
 
 // three.js is large; it only loads when a vehicle page is opened.
-const VehicleScene = lazy(() => import('./VehicleScene'));
+const VehicleScene = lazy(() => loadChunk(() => import('./VehicleScene')));
 
 interface Vehicle3DProps {
   vehicleId: string;
   /** Uploaded .glb models of the vehicle, newest first. */
   models: StoredFile[];
-  onModelsChanged: () => void;
 }
 
 type Mode = { kind: 'view' } | { kind: 'placing' } | { kind: 'create'; position: Vec3 } | { kind: 'edit'; id: string };
 
-export function Vehicle3D({ vehicleId, models, onModelsChanged }: Vehicle3DProps) {
-  const hotspots = useAsync(() => api.listHotspots(vehicleId), [vehicleId]);
-  const parts = useAsync(() => api.listVehicleParts(vehicleId), [vehicleId]);
+export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
+  const hotspots = useQuery(queries.vehicleHotspots(vehicleId));
+  const parts = useQuery(queries.vehicleParts(vehicleId));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [busy, setBusy] = useState(false);
@@ -52,21 +53,20 @@ export function Vehicle3D({ vehicleId, models, onModelsChanged }: Vehicle3DProps
   async function uploadModel([file]: File[]) {
     if (!file) return;
     setModelError(undefined);
-    const ok = await run(async () => {
+    await run(async () => {
       await api.uploadFile(vehicleId, file);
       // The new model replaces the previous ones.
       for (const old of models) await api.deleteFile(old.id);
     });
-    if (ok) onModelsChanged();
   }
 
   async function removeModel() {
     if (!model) return;
     setModelError(undefined);
-    if (await run(() => api.deleteFile(model.id))) onModelsChanged();
+    await run(() => api.deleteFile(model.id));
   }
 
-  async function create(input: HotspotInput) {
+  async function create(input: HotspotValues) {
     if (mode.kind !== 'create') return false;
     const [x, y, z] = mode.position;
     let createdId: string | null = null;
@@ -76,25 +76,18 @@ export function Vehicle3D({ vehicleId, models, onModelsChanged }: Vehicle3DProps
     if (ok) {
       setMode({ kind: 'view' });
       setSelectedId(createdId);
-      hotspots.reload();
     }
     return ok;
   }
 
-  async function update(id: string, input: HotspotInput) {
+  async function update(id: string, input: HotspotValues) {
     const ok = await run(() => api.updateHotspot(id, input));
-    if (ok) {
-      setMode({ kind: 'view' });
-      hotspots.reload();
-    }
+    if (ok) setMode({ kind: 'view' });
     return ok;
   }
 
   async function remove(id: string) {
-    if (await run(() => api.deleteHotspot(id))) {
-      setSelectedId(null);
-      hotspots.reload();
-    }
+    if (await run(() => api.deleteHotspot(id))) setSelectedId(null);
   }
 
   const placing = mode.kind === 'placing';
@@ -194,7 +187,7 @@ export function Vehicle3D({ vehicleId, models, onModelsChanged }: Vehicle3DProps
             </div>
           )}
 
-          {hotspots.error && <ErrorNotice error={hotspots.error} onRetry={hotspots.reload} />}
+          {hotspots.error && <ErrorNotice error={hotspots.error} onRetry={hotspots.refetch} />}
           {hotspots.data?.length === 0 && mode.kind === 'view' && (
             <p className="muted">Markiere verbaute Teile direkt am Fahrzeug, zum Beispiel Fahrwerk, Bremsen oder Abgasanlage.</p>
           )}

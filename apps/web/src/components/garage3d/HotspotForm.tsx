@@ -1,13 +1,15 @@
 import { type FormEvent, useState } from 'react';
-import { type Hotspot, type HotspotInput, type Part, PART_STATUS_LABELS } from '../../lib/types';
+import { type Hotspot, type HotspotCreate, type Part, PART_STATUS_LABELS } from '../../lib/types';
 import { Field } from '../Field';
+
+export type HotspotValues = Omit<HotspotCreate, 'x' | 'y' | 'z'>;
 
 interface HotspotFormProps {
   initial?: Hotspot;
   parts: Part[];
   busy: boolean;
   submitLabel: string;
-  onSubmit: (input: HotspotInput) => Promise<boolean>;
+  onSubmit: (input: HotspotValues) => Promise<boolean>;
   onCancel: () => void;
 }
 

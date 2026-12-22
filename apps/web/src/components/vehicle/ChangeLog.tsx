@@ -1,26 +1,20 @@
-import { api } from '../../lib/api';
+import { useQuery } from '@tanstack/react-query';
+import { queries } from '../../lib/queries';
 import { changeDetails, describeChange } from '../../lib/describe';
 import { formatDate } from '../../lib/format';
-import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 
 const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-interface ChangeLogProps {
-  vehicleId: string;
-  /** Bump to reload after changes made elsewhere on the page. */
-  refreshKey: number;
-}
-
-export function ChangeLog({ vehicleId, refreshKey }: ChangeLogProps) {
-  const changes = useAsync(() => api.listChanges(vehicleId), [vehicleId, refreshKey]);
+export function ChangeLog({ vehicleId }: { vehicleId: string }) {
+  const changes = useQuery(queries.vehicleChanges(vehicleId));
   const list = changes.data ?? [];
   return (
     <section className="card section" aria-labelledby="log-heading">
       <div className="section__header">
         <h2 id="log-heading">Verlauf</h2>
       </div>
-      {changes.error && <ErrorNotice error={changes.error} onRetry={changes.reload} />}
+      {changes.error && <ErrorNotice error={changes.error} onRetry={changes.refetch} />}
       {changes.data && list.length === 0 && <p className="muted">Noch keine Änderungen.</p>}
       {list.length > 0 && (
         <ol className="timeline">

@@ -1,15 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, type RouteObject } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
+import { RouteError } from './RouteError';
+import { routes } from './routes';
 
 function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  );
+  return render(<App router={createMemoryRouter(routes, { initialEntries: [path] })} />);
 }
 
 afterEach(() => {
@@ -56,6 +54,58 @@ describe('App shell', () => {
   });
 });
 
+describe('Data', () => {
+  const comeBack = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+
+  it('shows changes made elsewhere when the user comes back to the page', async () => {
+    const { vehicles } = installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1');
+    await screen.findByRole('heading', { level: 1, name: /Golf VII/ });
+    vehicles[0]!.model = 'Golf VIII';
+    await comeBack();
+    expect(await screen.findByRole('heading', { level: 1, name: /Golf VIII/ })).toBeTruthy();
+  });
+
+  it('keeps showing the page when reloading its data fails', async () => {
+    installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1');
+    await screen.findByRole('heading', { level: 1, name: /Golf VII/ });
+    const failing = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    vi.stubGlobal('fetch', failing);
+    await comeBack();
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+    expect(failing).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { level: 1, name: /Golf VII/ })).toBeTruthy();
+  });
+
+  it('starts the edit form with the current data, not with a copy from before', async () => {
+    const { vehicles } = installMockApi([makeVehicle()]);
+    renderAt('/vehicles/v1');
+    const edit = await screen.findByRole('link', { name: 'Bearbeiten' });
+    vehicles[0]!.model = 'Golf VIII';
+    fireEvent.click(edit);
+    expect(((await screen.findByLabelText(/^Modell/)) as HTMLInputElement).value).toBe('Golf VIII');
+  });
+});
+
+describe('Errors', () => {
+  it('keeps the navigation when a page crashes', async () => {
+    installMockApi();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const layout = routes[0]!.children![0]!;
+    const Crashing = () => {
+      throw new Error('Unerwarteter Wert');
+    };
+    const router = createMemoryRouter([
+      { ...routes[0], children: [{ ...layout, children: [{ ErrorBoundary: RouteError, children: [{ index: true, Component: Crashing }] }] }] } as RouteObject,
+    ]);
+    render(<App router={router} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Unerwarteter Wert');
+    expect(screen.getByRole('link', { name: 'Projekte' })).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+});
+
 describe('Garage', () => {
   it('shows an empty state without vehicles', async () => {
     installMockApi();
@@ -76,9 +126,7 @@ describe('Vehicle form', () => {
   it('shows validation errors and does not submit', async () => {
     const { calls } = installMockApi();
     renderAt('/vehicles/new');
-    await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Fahrzeug anlegen' }));
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Fahrzeug anlegen' }));
     expect(screen.getByText('Bitte die Marke angeben.')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
@@ -596,7 +644,7 @@ describe('Measuring logs', () => {
 
     fireEvent.change(await screen.findByLabelText('Vergleichen mit'), { target: { value: 'l2' } });
     expect(await screen.findByText('V1 · Serie')).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Max Vergleich' })).toBeTruthy();
+    expect(await screen.findByRole('columnheader', { name: 'Max Vergleich' })).toBeTruthy();
     expect(screen.getByText('1.800')).toBeTruthy();
   });
 });
@@ -605,9 +653,7 @@ describe('Live data', () => {
   it('reads the fault memory with plain text, saves it and clears it after confirmation', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderAt('/live');
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Simulator starten' }));
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Simulator starten' }));
     const read = await screen.findByRole('button', { name: 'Fehler auslesen' }, { timeout: 3000 });
     await act(async () => {
       fireEvent.click(read);
@@ -637,7 +683,7 @@ describe('Live data', () => {
   it('runs the simulator, shows live values and saves a recording to the vehicle', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderAt('/live');
-    expect(screen.getByRole('button', { name: 'Adapter verbinden' }).hasAttribute('disabled')).toBe(true);
+    expect((await screen.findByRole('button', { name: 'Adapter verbinden' })).hasAttribute('disabled')).toBe(true);
     expect(screen.getByText(/nicht auf dem iPhone/)).toBeTruthy();
 
     await act(async () => {

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -7,6 +8,7 @@ import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
 import { TableWrap } from '../components/TableWrap';
 import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { formatDate } from '../lib/format';
 import { centsToInput, formatEuro, parseEuro } from '../lib/money';
 import {
@@ -19,19 +21,18 @@ import {
   PROJECT_STATUSES,
   PROJECT_STATUS_LABELS,
   type ProjectDetail,
-  type VersionSummary,
+  type UpdatedProject,
 } from '../lib/types';
-import { useAsync } from '../lib/useAsync';
 
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
 export function ProjectPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const project = useAsync(() => api.getProject(id), [id]);
+  const project = useQuery(queries.project(id));
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
-  const [createdVersion, setCreatedVersion] = useState<VersionSummary>();
+  const [createdVersion, setCreatedVersion] = useState<UpdatedProject['createdVersion']>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -40,7 +41,6 @@ export function ProjectPage() {
     setActionError(undefined);
     try {
       await action();
-      project.reload();
       return true;
     } catch (error) {
       setActionError(toError(error));
@@ -61,10 +61,10 @@ export function ProjectPage() {
     }
   }
 
-  if (project.error) {
+  if (project.error && !project.data) {
     return (
       <div className="page">
-        <ErrorNotice error={project.error} onRetry={project.reload} />
+        <ErrorNotice error={project.error} onRetry={project.refetch} />
         <Link to="/projects">Zu den Projekten</Link>
       </div>
     );
@@ -133,7 +133,6 @@ export function ProjectPage() {
 
       {editing && (
         <ProjectEditForm
-          key={p.updatedAt}
           project={p}
           busy={busy}
           onCancel={() => setEditing(false)}
@@ -155,7 +154,7 @@ export function ProjectPage() {
               onClick={() =>
                 run(async () => {
                   const updated = await api.updateProject(p.id, { status });
-                  setCreatedVersion(updated.createdVersion ?? undefined);
+                  setCreatedVersion(updated.createdVersion);
                 })
               }
             >

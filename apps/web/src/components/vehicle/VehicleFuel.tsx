@@ -1,17 +1,12 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { api } from '../../lib/api';
-import { useAsync } from '../../lib/useAsync';
+import { queries } from '../../lib/queries';
 import { ErrorNotice } from '../ErrorNotice';
 import { FuelEntryForm } from '../fuel/FuelEntryForm';
 import { FuelList } from '../fuel/FuelList';
 import { FuelStatsTiles } from '../fuel/FuelStatsTiles';
-
-interface VehicleFuelProps {
-  vehicleId: string;
-  /** Called after a change that can affect the vehicle (mileage) or its change log. */
-  onChanged: () => void;
-}
 
 const formMotion = {
   initial: { opacity: 0, height: 0 },
@@ -19,8 +14,8 @@ const formMotion = {
   exit: { opacity: 0, height: 0 },
 };
 
-export function VehicleFuel({ vehicleId, onChanged }: VehicleFuelProps) {
-  const log = useAsync(() => api.getFuelLog(vehicleId), [vehicleId]);
+export function VehicleFuel({ vehicleId }: { vehicleId: string }) {
+  const log = useQuery(queries.vehicleFuel(vehicleId));
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
@@ -30,8 +25,6 @@ export function VehicleFuel({ vehicleId, onChanged }: VehicleFuelProps) {
     setActionError(undefined);
     try {
       await action();
-      log.reload();
-      onChanged();
       return true;
     } catch (error) {
       setActionError(error instanceof Error ? error : new Error(String(error)));
@@ -52,7 +45,7 @@ export function VehicleFuel({ vehicleId, onChanged }: VehicleFuelProps) {
         </button>
       </div>
       {actionError && <ErrorNotice error={actionError} />}
-      {log.error && <ErrorNotice error={log.error} onRetry={log.reload} />}
+      {log.error && <ErrorNotice error={log.error} onRetry={log.refetch} />}
       <AnimatePresence initial={false}>
         {open && (
           <motion.div className="collapsible" {...formMotion}>

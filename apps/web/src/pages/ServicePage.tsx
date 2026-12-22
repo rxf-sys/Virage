@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -10,14 +11,14 @@ import { ServiceEntryForm } from '../components/maintenance/ServiceEntryForm';
 import { ServiceList } from '../components/maintenance/ServiceList';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
-import { useAsync } from '../lib/useAsync';
+import { queries } from '../lib/queries';
 
 export function ServicePage() {
-  const vehicles = useAsync(() => api.listVehicles(), []);
-  const reminders = useAsync(() => api.listReminders(), []);
-  const documents = useAsync(() => api.listExpiringDocuments(), []);
-  const service = useAsync(() => api.listService(20), []);
-  const costs = useAsync(() => api.costs(), []);
+  const vehicles = useQuery(queries.vehicles());
+  const reminders = useQuery(queries.reminders());
+  const documents = useQuery(queries.expiringDocuments());
+  const service = useQuery(queries.service(20));
+  const costs = useQuery(queries.costs());
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
@@ -35,9 +36,6 @@ export function ServicePage() {
     setActionError(undefined);
     try {
       await api.createService(vehicleId, input);
-      reminders.reload();
-      service.reload();
-      costs.reload();
       setOpen(false);
       return true;
     } catch (error) {
@@ -100,8 +98,8 @@ export function ServicePage() {
             <div className="section__header">
               <h2 id="due-heading">Fällig</h2>
             </div>
-            {reminders.error && <ErrorNotice error={reminders.error} onRetry={reminders.reload} />}
-            {documents.error && <ErrorNotice error={documents.error} onRetry={documents.reload} />}
+            {reminders.error && <ErrorNotice error={reminders.error} onRetry={reminders.refetch} />}
+            {documents.error && <ErrorNotice error={documents.error} onRetry={documents.refetch} />}
             {reminders.data && attention === 0 && (
               <p className="muted">
                 {reminders.data.length === 0 && (documents.data?.length ?? 0) === 0
@@ -130,7 +128,7 @@ export function ServicePage() {
               <div className="section__header">
                 <h2 id="recent-heading">Letzte Wartungen</h2>
               </div>
-              {service.error && <ErrorNotice error={service.error} onRetry={service.reload} />}
+              {service.error && <ErrorNotice error={service.error} onRetry={service.refetch} />}
               {service.data?.length === 0 && <p className="muted">Noch keine Einträge.</p>}
               {service.data && service.data.length > 0 && <ServiceList entries={service.data} showVehicle />}
             </section>
@@ -138,7 +136,7 @@ export function ServicePage() {
               <div className="section__header">
                 <h2 id="all-costs-heading">Kosten</h2>
               </div>
-              {costs.error && <ErrorNotice error={costs.error} onRetry={costs.reload} />}
+              {costs.error && <ErrorNotice error={costs.error} onRetry={costs.refetch} />}
               {costs.data && <CostOverview costs={costs.data} />}
             </section>
           </div>

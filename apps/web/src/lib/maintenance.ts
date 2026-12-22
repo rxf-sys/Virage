@@ -1,5 +1,5 @@
 import { formatNumber } from './format';
-import type { Reminder, ReminderInput, ServiceType } from './types';
+import type { Reminder, ReminderCreate, ServiceType } from './types';
 
 export interface ReminderPreset {
   type: ServiceType;
@@ -22,7 +22,7 @@ export const REMINDER_PRESETS: ReminderPreset[] = [
   { type: 'sparkPlugs', title: 'Zündkerzen', intervalMonths: 72, intervalKm: 60000 },
 ];
 
-export const presetToInput = (preset: ReminderPreset): Partial<ReminderInput> => ({ ...preset });
+export const presetToInput = (preset: ReminderPreset): Partial<ReminderCreate> => ({ ...preset });
 
 /** Short German description of when a reminder is due, e.g. "in 12 Tagen · noch 800 km". */
 export function describeDue(due: Reminder['due']): string {

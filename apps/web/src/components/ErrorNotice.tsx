@@ -8,7 +8,7 @@ export function ErrorNotice({ error, onRetry }: ErrorNoticeProps) {
     <div className="notice notice--error" role="alert">
       <span>{error.message}</span>
       {onRetry && (
-        <button type="button" className="btn" onClick={onRetry}>
+        <button type="button" className="btn" onClick={() => onRetry()}>
           Erneut versuchen
         </button>
       )}

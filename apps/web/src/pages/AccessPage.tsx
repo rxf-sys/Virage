@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { useAuth } from '../app/auth';
 import { ErrorNotice } from '../components/ErrorNotice';
@@ -5,14 +6,14 @@ import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { formatDate } from '../lib/format';
 import { createPasskey, describeAuthError, deviceName } from '../lib/passkey';
 import type { Passkey } from '../lib/types';
-import { useAsync } from '../lib/useAsync';
 
 export function AccessPage() {
   const { requireLogin } = useAuth();
-  const { data: passkeys, error: loadError, reload } = useAsync(() => api.listPasskeys(), []);
+  const { data: passkeys, error: loadError, refetch } = useQuery(queries.passkeys());
   const [name, setName] = useState(() => deviceName(navigator.userAgent));
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -22,7 +23,6 @@ export function AccessPage() {
     setError(undefined);
     try {
       await action();
-      reload();
     } catch (cause) {
       setError(describeAuthError(cause, 'Deine Anmeldung ist abgelaufen.'));
     } finally {
@@ -52,7 +52,7 @@ export function AccessPage() {
           </button>
         }
       />
-      {loadError && <ErrorNotice error={loadError} onRetry={reload} />}
+      {loadError && <ErrorNotice error={loadError} onRetry={refetch} />}
       {error && (
         <p className="notice notice--error" role="alert">
           {error}
