@@ -169,7 +169,7 @@ describe('Versions', () => {
     });
     expect(buildTab.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByText('Stage 1')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'V2 mit V1 vergleichen' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
+    expect(screen.getByRole('link', { name: 'Was ist neu? V2 gegenüber V1' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
     expect(await screen.findByText('Downpipe: Verbaut')).toBeTruthy();
   });
 

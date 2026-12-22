@@ -8,6 +8,7 @@ import type { ValueEstimateInput } from '../../lib/types';
 import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 import { Field } from '../Field';
+import { TableWrap } from '../TableWrap';
 
 const formMotion = {
   initial: { opacity: 0, height: 0 },
@@ -129,21 +130,21 @@ export function VehicleValue({ vehicleId, refreshKey, onChanged }: { vehicleId: 
             <div className="value-stat">
               <dt className="label">Investiert</dt>
               <dd>{formatEuro(data.invested.totalCents)}</dd>
-              <span className="value-stat__note">
+              <dd className="value-stat__note">
                 Kauf {formatEuro(data.invested.purchaseCents)} · Teile {formatEuro(data.invested.partsCents)} · Service{' '}
                 {formatEuro(data.invested.serviceCents)}
-              </span>
+              </dd>
             </div>
             <div className="value-stat">
               <dt className="label">Aktueller Schätzwert</dt>
               <dd>{latest ? formatEuro(latest.valueCents) : '–'}</dd>
-              <span className="value-stat__note">{latest ? `vom ${formatDate(latest.date)}` : 'noch keine Schätzung'}</span>
+              <dd className="value-stat__note">{latest ? `vom ${formatDate(latest.date)}` : 'noch keine Schätzung'}</dd>
             </div>
             <div className="value-stat">
               <dt className="label">Differenz</dt>
               <dd>{difference !== null ? formatEuroDelta(difference) : '–'}</dd>
               {difference !== null && (
-                <span className="value-stat__note">{difference < 0 ? 'Wert unter der investierten Summe' : 'Wert über der investierten Summe'}</span>
+                <dd className="value-stat__note">{difference < 0 ? 'Wert unter der investierten Summe' : 'Wert über der investierten Summe'}</dd>
               )}
             </div>
           </dl>
@@ -183,42 +184,50 @@ export function VehicleValue({ vehicleId, refreshKey, onChanged }: { vehicleId: 
           )}
 
           {data.estimates.length > 0 && (
-            <table className="value-table">
-              <thead>
-                <tr>
-                  <th scope="col">Datum</th>
-                  <th scope="col">Schätzwert</th>
-                  <th scope="col">Investiert bis dahin</th>
-                  <th scope="col">Differenz</th>
-                  <th scope="col">Quelle</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Aktionen</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...data.estimates].reverse().map((e) => (
-                  <tr key={e.id}>
-                    <td>{formatDate(e.date)}</td>
-                    <td className="num">{formatEuro(e.valueCents)}</td>
-                    <td className="num">{formatEuro(e.investedCents)}</td>
-                    <td className="num">{formatEuroDelta(e.valueCents - e.investedCents)}</td>
-                    <td>{e.source ?? '–'}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        disabled={busy}
-                        aria-label={`Schätzung vom ${formatDate(e.date)} entfernen`}
-                        onClick={() => run(() => api.deleteValueEstimate(e.id))}
-                      >
-                        Entfernen
-                      </button>
-                    </td>
+            <TableWrap label="Schätzwerte">
+              <table className="value-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Datum</th>
+                    <th scope="col" className="num">
+                      Schätzwert
+                    </th>
+                    <th scope="col" className="num">
+                      Investiert bis dahin
+                    </th>
+                    <th scope="col" className="num">
+                      Differenz
+                    </th>
+                    <th scope="col">Quelle</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Aktionen</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {[...data.estimates].reverse().map((e) => (
+                    <tr key={e.id}>
+                      <td>{formatDate(e.date)}</td>
+                      <td className="num">{formatEuro(e.valueCents)}</td>
+                      <td className="num">{formatEuro(e.investedCents)}</td>
+                      <td className="num">{formatEuroDelta(e.valueCents - e.investedCents)}</td>
+                      <td>{e.source ?? '–'}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn--small"
+                          disabled={busy}
+                          aria-label={`Schätzung vom ${formatDate(e.date)} entfernen`}
+                          onClick={() => run(() => api.deleteValueEstimate(e.id))}
+                        >
+                          Entfernen
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
           )}
         </>
       )}

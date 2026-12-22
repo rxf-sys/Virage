@@ -59,3 +59,17 @@
   padding-top: 10px;
   color: var(--label-2);
 }
+@media (max-width: 720px) {
+  .fault-history__entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .fault-history__date,
+  .fault-history__cleared {
+    padding-top: 0;
+  }
+  .fault {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+}

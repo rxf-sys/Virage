@@ -51,6 +51,11 @@
   font-weight: 500;
   color: var(--label);
 }
+.perf-table th + th,
+.perf-table td {
+  text-align: right;
+  white-space: nowrap;
+}
 .perf-table tr:last-child th,
 .perf-table tr:last-child td {
   border-bottom: 0;

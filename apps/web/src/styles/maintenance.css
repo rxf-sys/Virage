@@ -72,6 +72,7 @@
 }
 .service-entry__meta a {
   color: var(--accent);
+  text-decoration: underline;
 }
 
 .service-entry {
@@ -96,6 +97,7 @@
 }
 .service-entry__cost {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -212,9 +214,37 @@
   }
 }
 @media (max-width: 720px) {
-  .reminder,
-  .service-entry {
+  .reminder {
     flex-wrap: wrap;
+  }
+  .reminder__main {
+    flex-basis: 100%;
+  }
+  .reminder .btn {
+    margin-left: auto;
+  }
+  .service-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'date cost'
+      'main action';
+    gap: 6px 14px;
+  }
+  .service-entry__date {
+    grid-area: date;
+    width: auto;
+  }
+  .service-entry__main {
+    grid-area: main;
+  }
+  .service-entry__cost {
+    grid-area: cost;
+    text-align: right;
+  }
+  .service-entry .btn {
+    grid-area: action;
+    align-self: end;
   }
   .costs__totals {
     grid-template-columns: 1fr;

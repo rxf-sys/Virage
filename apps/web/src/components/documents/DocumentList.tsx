@@ -70,7 +70,7 @@ export function DocumentList({ documents, busy, onUpdate, onDelete }: DocumentLi
           </div>
           {doc.due && <StatusPill status={`due-${doc.due.status}`} label={DUE_LABELS[doc.due.status]} />}
           {editing !== doc.id && (
-            <button type="button" className="btn btn--small" aria-label={`Ablaufdatum für ${doc.originalName}`} onClick={() => startEdit(doc)}>
+            <button type="button" className="btn btn--small" aria-label={`${doc.expiresOn ? 'Ablaufdatum ändern' : 'Ablaufdatum'} für ${doc.originalName}`} onClick={() => startEdit(doc)}>
               {doc.expiresOn ? 'Ablaufdatum ändern' : 'Ablaufdatum'}
             </button>
           )}
