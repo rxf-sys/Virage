@@ -362,13 +362,20 @@ textarea.field__input {
   padding: 6% 8%;
 }
 
-@media (max-width: 960px) {
+/* With the sidebar next to them, two columns would cut a photo to an upright format. */
+@media (max-width: 1160px) {
   .vehicle-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .vehicle-hero:not(.vehicle-hero--sideview) {
     min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (max-width: 600px) {
+  .vehicle-hero:not(.vehicle-hero--sideview) {
     aspect-ratio: 4 / 3;
   }
 }
