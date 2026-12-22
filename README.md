@@ -26,6 +26,7 @@ Requires Node.js 22.12+ (24 recommended, see `.nvmrc`).
 npm install
 npm run dev        # web on http://localhost:5173, API on http://localhost:3000
 npm run check      # lint, typecheck, tests, build
+npm run e2e        # browser tests against the build (once: npx playwright install chromium)
 ```
 
 The Vite dev server proxies `/api` to the API server.
