@@ -76,9 +76,14 @@ export function ProjectPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow={<Link to={`/vehicles/${p.vehicleId}`}>{p.vehicleLabel}</Link>}
+        back={{ to: '/projects', label: 'Projekte' }}
         title={p.title}
-        description={p.completedAt ? `Abgeschlossen am ${formatDate(p.completedAt)}` : undefined}
+        description={
+          <>
+            <Link to={`/vehicles/${p.vehicleId}`}>{p.vehicleLabel}</Link>
+            {p.completedAt && ` · Abgeschlossen am ${formatDate(p.completedAt)}`}
+          </>
+        }
         actions={
           <div className="actions">
             <button type="button" className="btn" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>

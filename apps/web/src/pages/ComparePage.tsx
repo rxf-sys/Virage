@@ -7,7 +7,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Table } from '../components/Table';
 import { queries } from '../lib/queries';
 import { fieldLabel, formatFieldValue } from '../lib/describe';
-import { formatDate, vehicleTitle } from '../lib/format';
+import { formatDate } from '../lib/format';
 import { formatEuro, formatEuroDelta } from '../lib/money';
 import { type Comparison, PART_CATEGORY_LABELS, type SnapshotPart } from '../lib/types';
 import { CURRENT, resolvePair } from '../lib/compare';
@@ -16,7 +16,6 @@ import { DURATION, EASE_OUT, STAGGER } from '../lib/motion';
 export function ComparePage() {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
-  const vehicle = useQuery(queries.vehicle(id));
   const versions = useQuery(queries.vehicleVersions(id));
   const list = versions.data ?? [];
   const pair = versions.data ? resolvePair(list, params.get('from'), params.get('to')) : undefined;
@@ -40,7 +39,7 @@ export function ComparePage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow={vehicle.data ? <Link to={`/vehicles/${id}`}>{vehicleTitle(vehicle.data)}</Link> : 'Fahrzeug'}
+        back={{ to: `/vehicles/${id}?tab=build`, label: 'Umbau' }}
         title="Versionen vergleichen"
         description="Was sich zwischen zwei Ständen an Stammdaten und verbauten Teilen geändert hat."
       />

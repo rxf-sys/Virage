@@ -49,7 +49,7 @@ export function ProjectFormPage() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader eyebrow="Projekte" title="Neues Projekt" description="Ein Umbau an einem Fahrzeug, z. B. „Stage 1“ oder „Fahrwerk“." />
+      <PageHeader back={{ to: '/projects', label: 'Projekte' }} title="Neues Projekt" description="Ein Umbau an einem Fahrzeug, z. B. „Stage 1“ oder „Fahrwerk“." />
       {vehicles.error && <ErrorNotice error={vehicles.error} onRetry={vehicles.refetch} />}
       {saveError && <ErrorNotice error={saveError} />}
       {vehicles.data && vehicles.data.length === 0 ? (

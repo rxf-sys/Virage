@@ -98,7 +98,7 @@ export function VehiclePage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Fahrzeug"
+        back={{ to: '/', label: 'Garage' }}
         title={vehicleTitle(v)}
         description={[v.engineCode, v.gearbox, v.colorName, v.licensePlate].filter(Boolean).join(' · ') || undefined}
         actions={

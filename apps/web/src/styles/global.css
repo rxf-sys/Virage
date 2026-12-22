@@ -12,6 +12,15 @@ body,
   min-height: 100%;
 }
 
+/* Keeps what gets the focus clear of the bars above and below the content. */
+html {
+  scroll-padding-block: 72px var(--space-24);
+}
+
+html:has(.shell--compact) {
+  scroll-padding-block: calc(var(--touch-target) + env(safe-area-inset-top) + var(--space-8)) calc(var(--tabbar-height) + var(--space-8));
+}
+
 body {
   margin: 0;
   background: var(--bg-window);
@@ -72,7 +81,7 @@ h1 {
   gap: var(--space-8);
   min-height: 32px;
   padding: 0 var(--space-16);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   border: 0.5px solid var(--hairline);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-control);
@@ -129,6 +138,7 @@ h1 {
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass: var(--bg-group);
+    --glass-bar: var(--bg-content);
     --glass-strong: var(--bg-elevated);
   }
 }

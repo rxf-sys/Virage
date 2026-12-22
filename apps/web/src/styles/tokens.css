@@ -11,6 +11,7 @@
   --bg-content: #ffffff;
   --bg-group: #f6f5f1;
   --bg-elevated: #ffffff;
+  --bg-selected: #ffffff;
   --fill: rgb(0 0 0 / 5%);
   --fill-strong: rgb(0 0 0 / 9%);
   --hairline: rgb(0 0 0 / 9%);
@@ -35,6 +36,8 @@
   /* Liquid Glass: translucent material with a light edge, used sparingly for navigation and floating controls. */
   --glass: rgb(247 246 241 / 72%);
   --glass-strong: rgb(255 255 255 / 78%);
+  /* Dense enough for text at 4.5:1 with a photo passing below. */
+  --glass-bar: rgb(255 255 255 / 88%);
   --glass-edge: rgb(0 0 0 / 8%);
   --glass-highlight: rgb(255 255 255 / 90%);
   --glass-blur: blur(30px) saturate(180%);
@@ -52,7 +55,9 @@
   --chart-1: #a8721f;
   --chart-2: #2f5f96;
 
-  --radius-s: 8px;
+  /* Buttons, segments and chips: slightly rounded on the desktop, capsules under a finger. */
+  --radius-control: 6px;
+  --radius-s: 6px;
   --radius-m: 12px;
   --radius-l: 16px;
   --radius-pill: 999px;
@@ -67,6 +72,8 @@
   --text-body: 14px;
   --text-secondary: 13px;
   --text-caption: 12px;
+  /* Only below the symbols of the tab bar. */
+  --text-tab: 11px;
 
   /* Distances. --inset is the space between an edge (page, card) and its content. */
   --space-2: 2px;
@@ -80,6 +87,7 @@
   --space-48: 48px;
   --inset: var(--space-20);
   --touch-target: 44px;
+  --tabbar-height: calc(50px + env(safe-area-inset-bottom));
 
   /* Motion. lib/motion.ts holds the same values for animations that run in JavaScript. */
   --duration-fast: 150ms;
@@ -99,6 +107,7 @@
   --bg-content: #101d2b;
   --bg-group: #182636;
   --bg-elevated: #213245;
+  --bg-selected: #47586b;
   --fill: rgb(255 255 255 / 7%);
   --fill-strong: rgb(255 255 255 / 12%);
   --hairline: rgb(255 255 255 / 9%);
@@ -120,6 +129,7 @@
 
   --glass: rgb(22 36 52 / 78%);
   --glass-strong: rgb(40 58 80 / 72%);
+  --glass-bar: rgb(16 29 43 / 88%);
   --glass-edge: rgb(255 255 255 / 10%);
   --glass-highlight: rgb(255 255 255 / 8%);
   --shadow-glass: 0 8px 40px rgb(0 0 0 / 30%);
@@ -143,6 +153,8 @@
     --text-caption: 13px;
 
     --inset: var(--space-16);
+    --radius-control: var(--radius-pill);
+    --radius-s: 8px;
   }
 }
 

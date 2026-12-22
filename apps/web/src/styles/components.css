@@ -45,10 +45,6 @@
   align-items: center;
 }
 
-.page--narrow {
-  max-width: 880px;
-}
-
 .card--link {
   display: block;
   color: inherit;

@@ -22,7 +22,6 @@ export function GaragePage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Virtuelle Garage"
         title="Meine Garage"
         description={vehicles?.length ? `${vehicles.length} ${vehicles.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'}` : 'Deine Fahrzeuge, ihre Umbauten und ihre Geschichte.'}
         actions={

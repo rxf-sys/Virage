@@ -49,7 +49,6 @@ export function ServicePage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Pflege"
         title="Wartung & Kosten"
         description={
           attention > 0

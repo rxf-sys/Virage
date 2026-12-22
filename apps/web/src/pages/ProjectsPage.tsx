@@ -27,7 +27,6 @@ export function ProjectsPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Umbauten"
         title="Projekte"
         description={
           list.length > 0

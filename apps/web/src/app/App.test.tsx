@@ -50,6 +50,27 @@ describe('App shell', () => {
     localStorage.removeItem('virage.theme');
   });
 
+  it('has a tab bar on phones and the settings on a page of their own', async () => {
+    installMockApi([makeVehicle()], { auth: { required: true, authenticated: true, hasPasskeys: true } });
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('IntersectionObserver', class { observe = vi.fn(); disconnect = vi.fn(); });
+    renderAt('/vehicles/v1');
+    expect(await screen.findByRole('link', { name: 'Zurück zu Garage' })).toBeTruthy();
+    const tabs = within(screen.getByRole('navigation', { name: 'Hauptnavigation' }));
+    expect(tabs.getAllByRole('link').map((link) => link.textContent)).toEqual(['Garage', 'Projekte', 'Wartung', 'Live', 'Einstellungen']);
+    expect(tabs.getByRole('link', { name: 'Garage' }).getAttribute('aria-current')).toBe('true');
+
+    await act(async () => {
+      fireEvent.click(tabs.getByRole('link', { name: 'Einstellungen' }));
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Einstellungen' })).toBeTruthy();
+    expect(screen.getByText('Server verbunden')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Dunkel' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    localStorage.removeItem('virage.theme');
+    expect(screen.getByRole('link', { name: /^Zugang/ }).getAttribute('href')).toBe('/access');
+  });
+
   it('shows a not-found page for unknown routes', async () => {
     installMockApi();
     renderAt('/does-not-exist');

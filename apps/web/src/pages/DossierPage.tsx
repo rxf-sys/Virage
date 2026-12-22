@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { BackLink } from '../components/BackLink';
 import { LogoMark } from '../components/Logo';
 import { Table } from '../components/Table';
 import { queries } from '../lib/queries';
@@ -40,9 +41,7 @@ export function DossierPage() {
   return (
     <article className="dossier" aria-labelledby="dossier-title">
       <div className="dossier__toolbar">
-        <Link to={`/vehicles/${v.id}`} className="btn">
-          Zurück
-        </Link>
+        <BackLink to={`/vehicles/${v.id}`} label="Fahrzeug" />
         <button type="button" className="btn btn--primary" onClick={() => window.print()}>
           Drucken oder als PDF sichern
         </button>

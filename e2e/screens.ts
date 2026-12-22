@@ -39,6 +39,7 @@ export const SCREENS: Screen[] = [
   { name: 'log', url: (ids) => `/logs/${ids.log}` },
   { name: 'live', url: () => '/live' },
   { name: 'service', url: () => '/service' },
+  { name: 'settings', url: () => '/settings' },
   { name: 'not found', url: () => '/gibt-es-nicht' },
   {
     name: 'project delete confirmation',

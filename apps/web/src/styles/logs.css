@@ -33,7 +33,7 @@
 }
 .chip {
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   border: 1px solid var(--hairline);
   background: transparent;
   color: var(--label-2);

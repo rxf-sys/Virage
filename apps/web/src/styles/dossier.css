@@ -9,6 +9,8 @@
 }
 .dossier__toolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
   margin-bottom: var(--space-20);
@@ -107,10 +109,16 @@
     background: var(--bg-window);
   }
   .shell__sidebar,
+  .tabbar,
   .dossier__toolbar {
     display: none;
   }
-  .content {
+  .shell {
+    display: block;
+  }
+  .shell .content,
+  .shell .content__column {
+    max-width: none;
     padding: 0;
     min-height: 0;
   }

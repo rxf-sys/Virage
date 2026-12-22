@@ -85,7 +85,7 @@ export function LogPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow={<Link to={`/vehicles/${l.vehicleId}`}>Messfahrt</Link>}
+        back={{ to: `/vehicles/${l.vehicleId}?tab=logs`, label: 'Messfahrten' }}
         title={l.title}
         description={[
           l.recordedAt ? formatDate(l.recordedAt) : null,

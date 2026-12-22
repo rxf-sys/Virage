@@ -62,7 +62,6 @@ export function LivePage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="OBD"
         title="Live-Daten"
         description={
           live.adapter

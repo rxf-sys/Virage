@@ -11,9 +11,11 @@ import { queries } from '../lib/queries';
 import { formatDate } from '../lib/format';
 import { createPasskey, describeAuthError, deviceName } from '../lib/passkey';
 import type { Passkey } from '../lib/types';
+import { useCompactLayout } from '../lib/useMediaQuery';
 
 export function AccessPage() {
   const { requireLogin } = useAuth();
+  const compact = useCompactLayout();
   const { data: passkeys, error: loadError, refetch } = useQuery(queries.passkeys());
   const [name, setName] = useState(() => deviceName(navigator.userAgent));
   const [error, setError] = useState<string>();
@@ -42,6 +44,7 @@ export function AccessPage() {
   return (
     <div className="page page--narrow">
       <PageHeader
+        back={compact ? { to: '/settings', label: 'Einstellungen' } : undefined}
         title="Zugang"
         description="Geräte, die sich mit einem Passkey anmelden können."
         actions={

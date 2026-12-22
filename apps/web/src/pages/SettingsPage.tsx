@@ -1,0 +1,33 @@
+import { useAuth } from '../app/auth';
+import { useShell } from '../app/shell';
+import { List, ListRow, ListText } from '../components/List';
+import { PageHeader } from '../components/PageHeader';
+import { ServerState } from '../components/ServerState';
+import { ThemePicker } from '../components/ThemePicker';
+
+/** What the foot of the sidebar holds on larger screens. */
+export function SettingsPage() {
+  const { loginEnabled } = useAuth();
+  const { theme, chooseTheme, serverStatus } = useShell();
+
+  return (
+    <div className="page page--narrow">
+      <PageHeader title="Einstellungen" />
+      <section className="card section">
+        <h2>Darstellung</h2>
+        <ThemePicker value={theme} onChange={chooseTheme} />
+      </section>
+      <section className="card section">
+        <h2>Server</h2>
+        <ServerState status={serverStatus} />
+        {loginEnabled && (
+          <List>
+            <ListRow title="Zugang" to="/access">
+              <ListText>Passkeys und Abmelden</ListText>
+            </ListRow>
+          </List>
+        )}
+      </section>
+    </div>
+  );
+}
