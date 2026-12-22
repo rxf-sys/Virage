@@ -1,12 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { api } from '../../lib/api';
-import { useAsync } from '../../lib/useAsync';
+import { queries } from '../../lib/queries';
 import { ErrorNotice } from '../ErrorNotice';
 import { ProjectCard } from '../ProjectCard';
 
-/** `refreshKey` reloads the list after changes elsewhere on the page (e.g. a wish moved into a project). */
-export function VehicleProjects({ vehicleId, refreshKey }: { vehicleId: string; refreshKey?: number }) {
-  const projects = useAsync(() => api.listVehicleProjects(vehicleId), [vehicleId, refreshKey]);
+export function VehicleProjects({ vehicleId }: { vehicleId: string }) {
+  const projects = useQuery(queries.vehicleProjects(vehicleId));
   return (
     <section className="card section" aria-labelledby="projects-heading">
       <div className="section__header">
@@ -15,7 +14,7 @@ export function VehicleProjects({ vehicleId, refreshKey }: { vehicleId: string; 
           Neues Projekt
         </Link>
       </div>
-      {projects.error && <ErrorNotice error={projects.error} onRetry={projects.reload} />}
+      {projects.error && <ErrorNotice error={projects.error} onRetry={projects.refetch} />}
       {projects.data?.length === 0 && <p className="muted">Noch keine Projekte für dieses Fahrzeug.</p>}
       {projects.data && projects.data.length > 0 && (
         <div className="project-grid">

@@ -7,17 +7,7 @@
  * decimal separator; files re-saved by a German spreadsheet may use ";" and a decimal comma instead, which is
  * detected as well.
  */
-
-export interface LogChannel {
-  id: string;
-  name: string;
-  unit: string | null;
-  group: string | null;
-  min: number;
-  max: number;
-  avg: number;
-  count: number;
-}
+import type { LogChannel } from '@virage/shared';
 
 export interface ParsedLog {
   recordedAt: string | null;

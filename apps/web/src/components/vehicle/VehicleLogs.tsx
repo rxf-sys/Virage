@@ -1,21 +1,17 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../lib/api';
+import { queries } from '../../lib/queries';
 import { channelLabel, versionLabel } from '../../lib/logs';
 import { formatDate } from '../../lib/format';
 import { formatSeconds } from '../../lib/chart';
-import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 import { FilePicker } from '../FilePicker';
 
-interface VehicleLogsProps {
-  vehicleId: string;
-  onChanged: () => void;
-}
-
-export function VehicleLogs({ vehicleId, onChanged }: VehicleLogsProps) {
-  const logs = useAsync(() => api.listLogs(vehicleId), [vehicleId]);
-  const versions = useAsync(() => api.listVersions(vehicleId), [vehicleId]);
+export function VehicleLogs({ vehicleId }: { vehicleId: string }) {
+  const logs = useQuery(queries.vehicleLogs(vehicleId));
+  const versions = useQuery(queries.vehicleVersions(vehicleId));
   const [versionId, setVersionId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
@@ -25,8 +21,6 @@ export function VehicleLogs({ vehicleId, onChanged }: VehicleLogsProps) {
     setError(undefined);
     try {
       for (const file of files) await api.uploadLog(vehicleId, file, { versionId: versionId || undefined });
-      logs.reload();
-      onChanged();
     } catch (err) {
       setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
@@ -56,7 +50,7 @@ export function VehicleLogs({ vehicleId, onChanged }: VehicleLogsProps) {
         </div>
       </div>
       {error && <ErrorNotice error={error} />}
-      {logs.error && <ErrorNotice error={logs.error} onRetry={logs.reload} />}
+      {logs.error && <ErrorNotice error={logs.error} onRetry={logs.refetch} />}
       {logs.data?.length === 0 && (
         <p className="muted">
           Noch keine Messfahrten. Zeichne in VCDS unter „Erweiterte Messwerte“ mit „Aufzeichnen“ auf und lade die CSV-Datei hier hoch.

@@ -1,6 +1,5 @@
+import type { DueInfo, DueStatus } from '@virage/shared';
 import type { ReminderRow } from './db/schema.js';
-
-export type DueStatus = 'overdue' | 'soon' | 'ok' | 'done' | 'unknown';
 
 /** Thresholds for "soon": within this many days or kilometres. */
 export const SOON_DAYS = 30;
@@ -31,14 +30,6 @@ export function daysBetween(from: string, to: string): number {
   const a = parseDate(from);
   const b = parseDate(to);
   return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / MS_PER_DAY);
-}
-
-export interface DueInfo {
-  nextDate: string | null;
-  nextKm: number | null;
-  daysLeft: number | null;
-  kmLeft: number | null;
-  status: DueStatus;
 }
 
 type ReminderTiming = Pick<

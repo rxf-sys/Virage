@@ -1,14 +1,15 @@
+import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
 import { VehicleCard } from '../components/VehicleCard';
-import { api, BACKUP_URL } from '../lib/api';
-import { useAsync } from '../lib/useAsync';
+import { BACKUP_URL } from '../lib/api';
+import { queries } from '../lib/queries';
 
 export function GaragePage() {
-  const { data: vehicles, error, loading, reload } = useAsync(() => api.listVehicles(), []);
+  const { data: vehicles, error, isPending, refetch } = useQuery(queries.vehicles());
   const reduceMotion = useReducedMotion();
 
   const addLink = (
@@ -34,8 +35,8 @@ export function GaragePage() {
           ) : undefined
         }
       />
-      {error && <ErrorNotice error={error} onRetry={reload} />}
-      {loading && !vehicles && <p className="muted">Lade Fahrzeuge …</p>}
+      {error && <ErrorNotice error={error} onRetry={refetch} />}
+      {isPending && <p className="muted">Lade Fahrzeuge …</p>}
       {vehicles && vehicles.length === 0 && (
         <EmptyState title="Noch keine Fahrzeuge" action={addLink}>
           Lege dein erstes Fahrzeug an. Stammdaten, Fotos und Dokumente kannst du jederzeit ergänzen.

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestContext, type TestContext } from '../test/context.js';
-import { normalizeVehicleInput } from './vehicles.js';
 
 let ctx: TestContext;
 
@@ -29,17 +28,6 @@ const golf = {
 async function create(body: Record<string, unknown> = golf) {
   return ctx.app.inject({ method: 'POST', url: '/api/vehicles', payload: body });
 }
-
-describe('normalizeVehicleInput', () => {
-  it('trims, nulls blanks and upper-cases identifiers', () => {
-    expect(normalizeVehicleInput({ make: ' VW ', variant: '  ', vin: 'abc', notes: ' Hi ' })).toEqual({
-      make: 'VW',
-      variant: null,
-      vin: 'ABC',
-      notes: 'Hi',
-    });
-  });
-});
 
 describe('vehicles API', () => {
   it('creates a vehicle and normalizes its fields', async () => {

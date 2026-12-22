@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App';
 import { installMockApi, makeHotspot, makePart, makeVehicle } from '../../test/mockApi';
 import type { VehicleSceneProps } from './VehicleScene';
 import { Vehicle3D } from './Vehicle3D';
@@ -28,11 +29,7 @@ afterEach(() => {
 });
 
 function renderSection(models = [] as Parameters<typeof Vehicle3D>[0]['models']) {
-  return render(
-    <MemoryRouter>
-      <Vehicle3D vehicleId="v1" models={models} onModelsChanged={vi.fn()} />
-    </MemoryRouter>,
-  );
+  return render(<App router={createMemoryRouter([{ path: '/', element: <Vehicle3D vehicleId="v1" models={models} /> }])} />);
 }
 
 describe('3D view', () => {

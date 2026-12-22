@@ -1,12 +1,12 @@
 import { type FormEvent, useState } from 'react';
 import { parseInteger } from '../../lib/format';
 import { REMINDER_PRESETS } from '../../lib/maintenance';
-import { type ReminderInput, SERVICE_TYPES, SERVICE_TYPE_LABELS, type ServiceType } from '../../lib/types';
+import { type ReminderCreate, SERVICE_TYPES, SERVICE_TYPE_LABELS, type ServiceType } from '../../lib/types';
 import { Field } from '../Field';
 
 interface ReminderFormProps {
   busy: boolean;
-  onSubmit: (input: ReminderInput) => Promise<boolean>;
+  onSubmit: (input: ReminderCreate) => Promise<boolean>;
 }
 
 const intOrEmpty = (value: number | null) => (value === null ? '' : String(value));

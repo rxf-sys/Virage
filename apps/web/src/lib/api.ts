@@ -11,36 +11,45 @@ import type {
   CostSummary,
   DocumentCategory,
   DocumentUpdate,
+  EstimateCreate,
   ExpiringDocument,
   FaultScan,
-  FaultScanInput,
+  FaultScanCreate,
+  FuelCreate,
   FuelEntry,
-  FuelEntryInput,
   FuelLog,
   Hotspot,
-  HotspotInput,
+  HotspotCreate,
+  HotspotUpdate,
   LogDetail,
   LogPerformance,
   LogSummary,
+  LogUpdate,
   Part,
-  PartInput,
+  PartCreate,
+  PartUpdate,
   Passkey,
+  ProjectCreate,
   ProjectDetail,
-  ProjectInput,
   ProjectSummary,
+  ProjectUpdate,
+  RecordingCreate,
   Reminder,
-  ReminderInput,
+  ReminderCreate,
+  ServiceCreate,
   ServiceEntry,
-  ServiceEntryInput,
   StoredFile,
-  Vehicle,
-  VehicleInput,
-  VersionSummary,
-  WishItem,
-  WishItemInput,
+  UpdatedProject,
   ValueEstimate,
-  ValueEstimateInput,
+  Vehicle,
+  VehicleCreate,
+  VehicleUpdate,
   VehicleValue,
+  VersionCreate,
+  VersionSummary,
+  WishCreate,
+  WishItem,
+  WishUpdate,
   Wishlist,
 } from './types';
 
@@ -57,6 +66,9 @@ export class ApiError extends Error {
 /** Fired on `window` when the server wants a login, e.g. because the session ended. */
 export const LOGIN_REQUIRED_EVENT = 'virage:login-required';
 
+/** Fired on `window` after every request that may have changed data on the server. */
+export const DATA_CHANGED_EVENT = 'virage:data-changed';
+
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -70,7 +82,9 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(res.status, message);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  const body = (res.status === 204 ? undefined : await res.json()) as T;
+  if (init.method) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+  return body;
 }
 
 const json = (method: string, body: unknown): RequestInit => ({
@@ -91,8 +105,8 @@ export const api = {
   deletePasskey: (id: string) => request<void>(`/api/auth/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listVehicles: () => request<Vehicle[]>('/api/vehicles'),
   getVehicle: (id: string) => request<Vehicle>(`/api/vehicles/${encodeURIComponent(id)}`),
-  createVehicle: (input: VehicleInput) => request<Vehicle>('/api/vehicles', json('POST', input)),
-  updateVehicle: (id: string, input: Partial<VehicleInput>) =>
+  createVehicle: (input: VehicleCreate) => request<Vehicle>('/api/vehicles', json('POST', input)),
+  updateVehicle: (id: string, input: VehicleUpdate) =>
     request<Vehicle>(`/api/vehicles/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteVehicle: (id: string) => request<void>(`/api/vehicles/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   setCover: (id: string, fileId: string | null) =>
@@ -118,19 +132,19 @@ export const api = {
   listVehicleParts: (vehicleId: string) => request<Part[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/parts`),
   listVehicleProjects: (vehicleId: string) =>
     request<ProjectSummary[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/projects`),
-  createProject: (vehicleId: string, input: ProjectInput & { title: string }) =>
+  createProject: (vehicleId: string, input: ProjectCreate) =>
     request<ProjectDetail>(`/api/vehicles/${encodeURIComponent(vehicleId)}/projects`, json('POST', input)),
   getProject: (id: string) => request<ProjectDetail>(`/api/projects/${encodeURIComponent(id)}`),
-  updateProject: (id: string, input: ProjectInput) =>
-    request<ProjectDetail & { createdVersion: VersionSummary | null }>(`/api/projects/${encodeURIComponent(id)}`, json('PATCH', input)),
+  updateProject: (id: string, input: ProjectUpdate) =>
+    request<UpdatedProject>(`/api/projects/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteProject: (id: string) => request<void>(`/api/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  createPart: (projectId: string, input: PartInput & { name: string }) =>
+  createPart: (projectId: string, input: PartCreate) =>
     request<Part>(`/api/projects/${encodeURIComponent(projectId)}/parts`, json('POST', input)),
-  updatePart: (id: string, input: PartInput) => request<Part>(`/api/parts/${encodeURIComponent(id)}`, json('PATCH', input)),
+  updatePart: (id: string, input: PartUpdate) => request<Part>(`/api/parts/${encodeURIComponent(id)}`, json('PATCH', input)),
   deletePart: (id: string) => request<void>(`/api/parts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   listVersions: (vehicleId: string) => request<VersionSummary[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/versions`),
-  createVersion: (vehicleId: string, input: { label: string; note?: string | null }) =>
+  createVersion: (vehicleId: string, input: VersionCreate) =>
     request<VersionSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/versions`, json('POST', input)),
   compare: (vehicleId: string, from: string, to = 'current') =>
     request<Comparison>(
@@ -141,35 +155,35 @@ export const api = {
 
   listService: (limit = 20) => request<ServiceEntry[]>(`/api/service?limit=${limit}`),
   listVehicleService: (vehicleId: string) => request<ServiceEntry[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`),
-  createService: (vehicleId: string, input: ServiceEntryInput) =>
+  createService: (vehicleId: string, input: ServiceCreate) =>
     request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, json('POST', input)),
   vehiclePerformance: (vehicleId: string) => request<LogPerformance[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/performance`),
   listFaultScans: (vehicleId: string) => request<FaultScan[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`),
-  saveFaultScan: (vehicleId: string, input: FaultScanInput) =>
+  saveFaultScan: (vehicleId: string, input: FaultScanCreate) =>
     request<FaultScan>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`, json('POST', input)),
   deleteFaultScan: (id: string) => request<void>(`/api/fault-scans/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   getWishlist: (vehicleId: string) => request<Wishlist>(`/api/vehicles/${encodeURIComponent(vehicleId)}/wishlist`),
-  createWish: (vehicleId: string, input: WishItemInput) =>
+  createWish: (vehicleId: string, input: WishCreate) =>
     request<WishItem>(`/api/vehicles/${encodeURIComponent(vehicleId)}/wishlist`, json('POST', input)),
-  updateWish: (id: string, input: Partial<WishItemInput>) => request<WishItem>(`/api/wishlist/${encodeURIComponent(id)}`, json('PATCH', input)),
+  updateWish: (id: string, input: WishUpdate) => request<WishItem>(`/api/wishlist/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteWish: (id: string) => request<void>(`/api/wishlist/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   moveWish: (id: string, projectId: string) => request<Part>(`/api/wishlist/${encodeURIComponent(id)}/move`, json('POST', { projectId })),
   setWishlistBudget: (vehicleId: string, budgetCents: number | null) =>
     request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { wishlistBudgetCents: budgetCents })),
   getValue: (vehicleId: string) => request<VehicleValue>(`/api/vehicles/${encodeURIComponent(vehicleId)}/value`),
-  createValueEstimate: (vehicleId: string, input: ValueEstimateInput) =>
+  createValueEstimate: (vehicleId: string, input: EstimateCreate) =>
     request<ValueEstimate>(`/api/vehicles/${encodeURIComponent(vehicleId)}/value-estimates`, json('POST', input)),
   deleteValueEstimate: (id: string) => request<void>(`/api/value-estimates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   setPurchase: (vehicleId: string, purchasePriceCents: number | null, purchaseDate: string | null) =>
     request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { purchasePriceCents, purchaseDate })),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
-  createFuel: (vehicleId: string, input: FuelEntryInput) =>
+  createFuel: (vehicleId: string, input: FuelCreate) =>
     request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),
   deleteFuel: (id: string) => request<void>(`/api/fuel/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   deleteService: (id: string) => request<void>(`/api/service/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listReminders: () => request<Reminder[]>('/api/reminders'),
   listVehicleReminders: (vehicleId: string) => request<Reminder[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/reminders`),
-  createReminder: (vehicleId: string, input: ReminderInput) =>
+  createReminder: (vehicleId: string, input: ReminderCreate) =>
     request<Reminder>(`/api/vehicles/${encodeURIComponent(vehicleId)}/reminders`, json('POST', input)),
   deleteReminder: (id: string) => request<void>(`/api/reminders/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   costs: () => request<CostSummary>('/api/costs'),
@@ -183,26 +197,16 @@ export const api = {
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs${suffix}`, { method: 'POST', body });
   },
-  saveRecording: (
-    vehicleId: string,
-    input: {
-      title: string;
-      versionId: string | null;
-      recordedAt: string;
-      source: string;
-      channels: { name: string; unit: string | null }[];
-      series: [number[], number[]][];
-    },
-  ) => request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs/recorded`, json('POST', input)),
+  saveRecording: (vehicleId: string, input: RecordingCreate) => request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs/recorded`, json('POST', input)),
   getLog: (id: string) => request<LogDetail>(`/api/logs/${encodeURIComponent(id)}`),
-  updateLog: (id: string, input: { title?: string; notes?: string | null; versionId?: string | null }) =>
+  updateLog: (id: string, input: LogUpdate) =>
     request<LogSummary>(`/api/logs/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteLog: (id: string) => request<void>(`/api/logs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   listHotspots: (vehicleId: string) => request<Hotspot[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/hotspots`),
-  createHotspot: (vehicleId: string, input: HotspotInput) =>
+  createHotspot: (vehicleId: string, input: HotspotCreate) =>
     request<Hotspot>(`/api/vehicles/${encodeURIComponent(vehicleId)}/hotspots`, json('POST', input)),
-  updateHotspot: (id: string, input: HotspotInput) => request<Hotspot>(`/api/hotspots/${encodeURIComponent(id)}`, json('PATCH', input)),
+  updateHotspot: (id: string, input: HotspotUpdate) => request<Hotspot>(`/api/hotspots/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteHotspot: (id: string) => request<void>(`/api/hotspots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
 };

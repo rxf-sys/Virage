@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify from 'fastify';
 import { registerAuth } from './auth.js';
 import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
+import { notFound, registerErrorHandler } from './errors.js';
 import { fileRoutes, MAX_UPLOAD_BYTES } from './routes/files.js';
 import { faultRoutes } from './routes/faults.js';
 import { fuelRoutes } from './routes/fuel.js';
@@ -18,6 +19,7 @@ import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
 import { wishlistRoutes } from './routes/wishlist.js';
 import { registerSecurity } from './security.js';
+import { type App, type ZodTypeProvider, zodValidator } from './validation.js';
 
 export interface AppOptions {
   db: DatabaseHandle;
@@ -37,9 +39,11 @@ export interface AppOptions {
 const packageFile = new URL('../package.json', import.meta.url);
 export const APP_VERSION = (JSON.parse(fs.readFileSync(packageFile, 'utf8')) as { version: string }).version;
 
-export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
+export async function buildApp(options: AppOptions): Promise<App> {
   const { db, uploadsDir, backupsDir, webDist, appOrigin, allowedHosts = [], logger = false } = options;
-  const app = Fastify({ logger });
+  const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
+  app.setValidatorCompiler(zodValidator);
+  registerErrorHandler(app);
   const indexFile = webDist ? path.join(webDist, 'index.html') : undefined;
   const serveWeb = webDist !== undefined && indexFile !== undefined && fs.existsSync(indexFile);
 
@@ -81,11 +85,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.setNotFoundHandler((request, reply) => {
     const isApi = request.url.startsWith('/api/') || request.url === '/api';
-    if (serveWeb && request.method === 'GET' && !isApi) {
+    // A missing build file must fail as such: after an update, open pages still ask for files of the old build.
+    const isBuildFile = request.url.startsWith('/assets/');
+    if (serveWeb && request.method === 'GET' && !isApi && !isBuildFile) {
       // Client-side routing: unknown paths get the app shell.
       return reply.type('text/html').sendFile('index.html');
     }
-    return reply.code(404).send({ error: 'Not Found', path: request.url });
+    throw notFound(request.url);
   });
 
   return app;

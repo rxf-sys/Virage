@@ -1,5 +1,14 @@
+import {
+  DOCUMENT_CATEGORIES,
+  type LogChannel,
+  PART_CATEGORIES,
+  PART_STATUSES,
+  PROJECT_STATUSES,
+  SERVICE_TYPES,
+  type SnapshotPart,
+  WISH_PRIORITIES,
+} from '@virage/shared';
 import { sql } from 'drizzle-orm';
-import type { LogChannel } from '../vcds.js';
 import { type AnySQLiteColumn, blob, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 const timestamps = {
@@ -44,7 +53,7 @@ export const files = sqliteTable(
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
     kind: text('kind', { enum: ['photo', 'document', 'model', 'sideview'] }).notNull(),
-    category: text('category', { enum: ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] }),
+    category: text('category', { enum: DOCUMENT_CATEGORIES }),
     /** Documents only: last day of validity (insurance, HU report, permit). */
     expiresOn: text('expires_on'),
     originalName: text('original_name').notNull(),
@@ -55,22 +64,6 @@ export const files = sqliteTable(
   },
   (table) => [index('files_vehicle_idx').on(table.vehicleId)],
 );
-
-export const PROJECT_STATUSES = ['planned', 'active', 'done'] as const;
-export const PART_STATUSES = ['planned', 'ordered', 'installed', 'removed'] as const;
-export const PART_CATEGORIES = [
-  'engine',
-  'exhaust',
-  'intake',
-  'chassis',
-  'brakes',
-  'wheels',
-  'exterior',
-  'interior',
-  'electrics',
-  'maintenance',
-  'other',
-] as const;
 
 export const projects = sqliteTable(
   'projects',
@@ -155,22 +148,6 @@ export const versions = sqliteTable(
   },
   (table) => [uniqueIndex('versions_vehicle_number_idx').on(table.vehicleId, table.number)],
 );
-
-export const SERVICE_TYPES = [
-  'oil',
-  'inspection',
-  'hu',
-  'brakes',
-  'tires',
-  'timing',
-  'gearbox',
-  'haldex',
-  'sparkPlugs',
-  'filters',
-  'fluids',
-  'repair',
-  'other',
-] as const;
 
 /** A maintenance or repair done on a vehicle (service book entry). */
 export const serviceEntries = sqliteTable(
@@ -265,17 +242,6 @@ export const hotspots = sqliteTable(
   (table) => [index('hotspots_vehicle_idx').on(table.vehicleId)],
 );
 
-export interface SnapshotPart {
-  id: string;
-  name: string;
-  brand: string | null;
-  partNumber: string | null;
-  category: string;
-  priceCents: number | null;
-  quantity: number;
-  projectId: string;
-}
-
 export interface VehicleSnapshot {
   vehicle: Record<string, string | number | null>;
   parts: SnapshotPart[];
@@ -299,8 +265,6 @@ export const faultScans = sqliteTable(
   },
   (table) => [index('fault_scans_vehicle_idx').on(table.vehicleId, table.createdAt)],
 );
-
-export const WISH_PRIORITIES = ['high', 'medium', 'low'] as const;
 
 /** A part the owner would like to buy, not yet planned in a project. */
 export const wishItems = sqliteTable(

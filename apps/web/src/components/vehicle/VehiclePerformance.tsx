@@ -1,14 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { api } from '../../lib/api';
+import { queries } from '../../lib/queries';
 import { bestByVersion, formatRunTime, PRECISE_GAP_S, SEGMENTS, segmentLabel } from '../../lib/performance';
-import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 import { TableWrap } from '../TableWrap';
 
 /** Measuring logs tab: best acceleration times per build version. */
-export function VehiclePerformance({ vehicleId, refreshKey }: { vehicleId: string; refreshKey?: number }) {
-  const performance = useAsync(() => api.vehiclePerformance(vehicleId), [vehicleId, refreshKey]);
-  const versions = useAsync(() => api.listVersions(vehicleId), [vehicleId]);
+export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
+  const performance = useQuery(queries.vehiclePerformance(vehicleId));
+  const versions = useQuery(queries.vehicleVersions(vehicleId));
   const groups = performance.data ? bestByVersion(performance.data) : [];
   const versionLabel = (id: string | null) => {
     if (!id) return 'Ohne Version';
@@ -21,7 +21,7 @@ export function VehiclePerformance({ vehicleId, refreshKey }: { vehicleId: strin
       <div className="section__header">
         <h2 id="perf-heading">Leistungsmessung</h2>
       </div>
-      {performance.error && <ErrorNotice error={performance.error} onRetry={performance.reload} />}
+      {performance.error && <ErrorNotice error={performance.error} onRetry={performance.refetch} />}
       {performance.data && groups.length === 0 && (
         <p className="muted">Noch keine Beschleunigung gefunden. Messfahrten mit Geschwindigkeitskanal werden automatisch ausgewertet.</p>
       )}

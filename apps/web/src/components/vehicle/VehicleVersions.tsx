@@ -1,21 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../lib/api';
+import { queries } from '../../lib/queries';
 import { formatDate } from '../../lib/format';
 import { formatEuro } from '../../lib/money';
-import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
 import { Field } from '../Field';
 
-interface VehicleVersionsProps {
-  vehicleId: string;
-  /** Called after a version was saved, so dependent views (change log) can refresh. */
-  onChanged: () => void;
-}
-
-export function VehicleVersions({ vehicleId, onChanged }: VehicleVersionsProps) {
-  const versions = useAsync(() => api.listVersions(vehicleId), [vehicleId]);
+export function VehicleVersions({ vehicleId }: { vehicleId: string }) {
+  const versions = useQuery(queries.vehicleVersions(vehicleId));
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState('');
   const [note, setNote] = useState('');
@@ -37,8 +32,6 @@ export function VehicleVersions({ vehicleId, onChanged }: VehicleVersionsProps) 
       setLabel('');
       setNote('');
       setOpen(false);
-      versions.reload();
-      onChanged();
     } catch (error) {
       setSaveError(error instanceof Error ? error : new Error(String(error)));
     } finally {
@@ -63,7 +56,7 @@ export function VehicleVersions({ vehicleId, onChanged }: VehicleVersionsProps) 
           </button>
         </div>
       </div>
-      {versions.error && <ErrorNotice error={versions.error} onRetry={versions.reload} />}
+      {versions.error && <ErrorNotice error={versions.error} onRetry={versions.refetch} />}
       {saveError && <ErrorNotice error={saveError} />}
       <AnimatePresence initial={false}>
         {open && (

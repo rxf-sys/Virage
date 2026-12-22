@@ -1,11 +1,12 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { type FormEvent, useState } from 'react';
 import { api } from '../../lib/api';
+import { queries } from '../../lib/queries';
 import { formatDate } from '../../lib/format';
 import { isoToday } from '../../lib/maintenance';
 import { centsToInput, formatEuro, formatEuroDelta, parseEuro } from '../../lib/money';
-import type { ValueEstimateInput } from '../../lib/types';
-import { useAsync } from '../../lib/useAsync';
+import type { EstimateCreate } from '../../lib/types';
 import { ErrorNotice } from '../ErrorNotice';
 import { Field } from '../Field';
 import { TableWrap } from '../TableWrap';
@@ -18,7 +19,7 @@ const formMotion = {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function EstimateForm({ busy, onSubmit }: { busy: boolean; onSubmit: (input: ValueEstimateInput) => Promise<boolean> }) {
+function EstimateForm({ busy, onSubmit }: { busy: boolean; onSubmit: (input: EstimateCreate) => Promise<boolean> }) {
   const [date, setDate] = useState(isoToday);
   const [value, setValue] = useState('');
   const [source, setSource] = useState('');
@@ -57,8 +58,8 @@ function EstimateForm({ busy, onSubmit }: { busy: boolean; onSubmit: (input: Val
 }
 
 /** Build tab: what went into the car (purchase, parts, service) against the estimated market value. */
-export function VehicleValue({ vehicleId, refreshKey, onChanged }: { vehicleId: string; refreshKey: number; onChanged: () => void }) {
-  const value = useAsync(() => api.getValue(vehicleId), [vehicleId, refreshKey]);
+export function VehicleValue({ vehicleId }: { vehicleId: string }) {
+  const value = useQuery(queries.vehicleValue(vehicleId));
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
@@ -69,8 +70,6 @@ export function VehicleValue({ vehicleId, refreshKey, onChanged }: { vehicleId: 
     setError(undefined);
     try {
       await action();
-      value.reload();
-      onChanged();
       return true;
     } catch (err) {
       setError(err instanceof Error ? err : new Error(String(err)));
@@ -108,7 +107,7 @@ export function VehicleValue({ vehicleId, refreshKey, onChanged }: { vehicleId: 
         </button>
       </div>
       {error && <ErrorNotice error={error} />}
-      {value.error && <ErrorNotice error={value.error} onRetry={value.reload} />}
+      {value.error && <ErrorNotice error={value.error} onRetry={value.refetch} />}
       <AnimatePresence initial={false}>
         {open && (
           <motion.div className="collapsible" {...formMotion}>

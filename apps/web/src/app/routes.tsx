@@ -1,0 +1,55 @@
+import type { ComponentType } from 'react';
+import type { RouteObject } from 'react-router';
+import { loadChunk } from '../lib/chunks';
+import { AppLayout } from './AppLayout';
+import { AuthGate } from './AuthGate';
+import { RouteError } from './RouteError';
+
+/** Every page is a download of its own, so the start only loads the one that is open. */
+const PAGES: { path?: string; index?: true; load: () => Promise<ComponentType> }[] = [
+  { index: true, load: async () => (await import('../pages/GaragePage')).GaragePage },
+  { path: 'vehicles/new', load: async () => (await import('../pages/VehicleFormPage')).VehicleFormPage },
+  { path: 'vehicles/:id', load: async () => (await import('../pages/VehiclePage')).VehiclePage },
+  { path: 'vehicles/:id/edit', load: async () => (await import('../pages/VehicleFormPage')).VehicleFormPage },
+  { path: 'vehicles/:id/compare', load: async () => (await import('../pages/ComparePage')).ComparePage },
+  { path: 'vehicles/:id/dossier', load: async () => (await import('../pages/DossierPage')).DossierPage },
+  { path: 'logs/:id', load: async () => (await import('../pages/LogPage')).LogPage },
+  { path: 'projects', load: async () => (await import('../pages/ProjectsPage')).ProjectsPage },
+  { path: 'projects/new', load: async () => (await import('../pages/ProjectFormPage')).ProjectFormPage },
+  { path: 'projects/:id', load: async () => (await import('../pages/ProjectPage')).ProjectPage },
+  { path: 'live', load: async () => (await import('../pages/LivePage')).LivePage },
+  { path: 'service', load: async () => (await import('../pages/ServicePage')).ServicePage },
+  { path: 'access', load: async () => (await import('../pages/AccessPage')).AccessPage },
+  { path: '*', load: async () => (await import('../pages/NotFoundPage')).NotFoundPage },
+];
+
+const pageRoute = ({ path, index, load }: (typeof PAGES)[number]): RouteObject => {
+  const lazy = async () => ({ Component: await loadChunk(load) });
+  return index ? { index, lazy } : { path, lazy };
+};
+
+export const routes: RouteObject[] = [
+  {
+    Component: AuthGate,
+    ErrorBoundary: RouteError,
+    children: [
+      {
+        Component: AppLayout,
+        children: [
+          {
+            // Inside the layout, so the navigation stays usable when a page fails.
+            ErrorBoundary: RouteError,
+            HydrateFallback: () => <p className="muted">Lade …</p>,
+            children: PAGES.map(pageRoute),
+          },
+        ],
+      },
+    ],
+  },
+];
+
+/** Fetches the other pages ahead, so opening them does not wait for the network. */
+export function preloadPages(): void {
+  // A failure is not worth a message here: opening the page tries again and reports it.
+  for (const { load } of PAGES) load().catch(() => undefined);
+}

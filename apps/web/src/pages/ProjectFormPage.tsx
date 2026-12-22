@@ -1,17 +1,18 @@
+import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { vehicleTitle } from '../lib/format';
 import { parseEuro } from '../lib/money';
-import { useAsync } from '../lib/useAsync';
 
 export function ProjectFormPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const vehicles = useAsync(() => api.listVehicles(), []);
+  const vehicles = useQuery(queries.vehicles());
   const [vehicleId, setVehicleId] = useState(params.get('vehicle') ?? '');
   const [title, setTitle] = useState('');
   const [budget, setBudget] = useState('');
@@ -49,7 +50,7 @@ export function ProjectFormPage() {
   return (
     <div className="page page--narrow">
       <PageHeader eyebrow="Projekte" title="Neues Projekt" description="Ein Umbau an einem Fahrzeug, z. B. „Stage 1“ oder „Fahrwerk“." />
-      {vehicles.error && <ErrorNotice error={vehicles.error} onRetry={vehicles.reload} />}
+      {vehicles.error && <ErrorNotice error={vehicles.error} onRetry={vehicles.refetch} />}
       {saveError && <ErrorNotice error={saveError} />}
       {vehicles.data && vehicles.data.length === 0 ? (
         <p className="muted">

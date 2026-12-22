@@ -1,25 +1,29 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { api, LOGIN_REQUIRED_EVENT } from '../lib/api';
-import { useAsync } from '../lib/useAsync';
-import { LoginPage } from '../pages/LoginPage';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet, useNavigate } from 'react-router';
+import { LOGIN_REQUIRED_EVENT } from '../lib/api';
+import { loadChunk } from '../lib/chunks';
+import { queries } from '../lib/queries';
 import { AuthContext } from './auth';
+
+const LoginPage = lazy(() => loadChunk(async () => ({ default: (await import('../pages/LoginPage')).LoginPage })));
 
 /**
  * Shows the login page instead of the app once the server asks for a login.
  * The app starts without waiting for that answer, so logged-in visits lose no time.
  */
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate() {
   const [locked, setLocked] = useState(false);
-  const status = useAsync(() => api.authStatus(), []);
+  const status = useQuery(queries.authStatus());
   const navigate = useNavigate();
-  const { reload } = status;
+  const queryClient = useQueryClient();
+  const { refetch } = status;
 
   const requireLogin = useCallback(() => {
     setLocked(true);
     // Passkeys may have been added since the page was opened.
-    reload();
-  }, [reload]);
+    void refetch();
+  }, [refetch]);
 
   useEffect(() => {
     if (locked) return;
@@ -32,14 +36,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (locked && status.data?.required) {
     return (
-      <LoginPage
-        hasPasskeys={status.data.hasPasskeys}
-        onLogin={(withCode) => {
-          setLocked(false);
-          if (withCode) void navigate('/access');
-        }}
-      />
+      <Suspense fallback={<p className="muted">Lade …</p>}>
+        <LoginPage
+          hasPasskeys={status.data.hasPasskeys}
+          onLogin={(withCode) => {
+            // Whoever logs in starts with data loaded for this login.
+            queryClient.removeQueries({ type: 'inactive' });
+            setLocked(false);
+            if (withCode) void navigate('/access');
+          }}
+        />
+      </Suspense>
     );
   }
-  return <AuthContext value={context}>{children}</AuthContext>;
+  return (
+    <AuthContext value={context}>
+      <Outlet />
+    </AuthContext>
+  );
 }

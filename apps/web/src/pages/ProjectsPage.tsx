@@ -1,17 +1,17 @@
+import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectCard } from '../components/ProjectCard';
-import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { formatEuro } from '../lib/money';
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '../lib/types';
-import { useAsync } from '../lib/useAsync';
 
 export function ProjectsPage() {
-  const projects = useAsync(() => api.listProjects(), []);
-  const vehicles = useAsync(() => api.listVehicles(), []);
+  const projects = useQuery(queries.projects());
+  const vehicles = useQuery(queries.vehicles());
   const reduceMotion = useReducedMotion();
   const hasVehicles = (vehicles.data?.length ?? 0) > 0;
   const list = projects.data ?? [];
@@ -35,8 +35,8 @@ export function ProjectsPage() {
         }
         actions={hasVehicles && list.length > 0 ? newLink : undefined}
       />
-      {projects.error && <ErrorNotice error={projects.error} onRetry={projects.reload} />}
-      {projects.loading && !projects.data && <p className="muted">Lade Projekte …</p>}
+      {projects.error && <ErrorNotice error={projects.error} onRetry={projects.refetch} />}
+      {projects.isPending && <p className="muted">Lade Projekte …</p>}
       {projects.data && list.length === 0 && vehicles.data && (
         <EmptyState
           title="Noch keine Projekte"

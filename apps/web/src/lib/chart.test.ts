@@ -17,7 +17,7 @@ describe('downsample', () => {
     expect(points.length).toBeLessThanOrEqual(20);
     expect(points).toContainEqual({ t: 37, v: 999 });
     expect(points).toContainEqual({ t: 62, v: -5 });
-    expect(points.map((p) => p.t)).toEqual([...points.map((p) => p.t)].sort((a, b) => a - b));
+    expect(points.map((p) => p.t)).toEqual(points.map((p) => p.t).sort((a, b) => a - b));
   });
 });
 

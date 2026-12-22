@@ -17,6 +17,7 @@ Virage is a self-hosted virtual garage for your vehicles: master data, builds an
 |---|---|
 | `apps/web` | React + TypeScript web app (Vite). Runs in Chrome so it can talk to Bluetooth OBD adapters via Web Bluetooth. |
 | `apps/server` | Fastify API server with SQLite. In production it also serves the built web app. |
+| `packages/shared` | What both sides agree on: the Zod schemas that check everything sent to the API, the response types and the allowed values. |
 
 ## Development
 
@@ -117,6 +118,12 @@ Consumption uses the full-tank method: the fuel added after one full fill up to 
 ### Value tracking
 
 The invested sum is the purchase price plus ordered and installed parts (price × quantity) plus service costs. Fuel is left out as a running cost. Each value estimate the owner enters (for example from mobile.de or an appraisal) is compared with what had been invested by its date: parts count from their install date, else from when they were added.
+
+## Web app internals
+
+- Pages are lazy routes (`apps/web/src/app/routes.tsx`), so the start loads only the open page; the others follow in the background. A page that crashes shows an error while the navigation stays usable.
+- After an update of the server, a page that is still open reloads itself once when it needs a file of the old build.
+- Data is read with TanStack Query through `apps/web/src/lib/queries.ts`. Every successful change marks all data as outdated, so components need no callbacks to refresh each other. Coming back to the app reloads what is on screen.
 
 ## Database
 

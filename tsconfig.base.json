@@ -3,6 +3,7 @@
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "customConditions": ["@virage/source"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,

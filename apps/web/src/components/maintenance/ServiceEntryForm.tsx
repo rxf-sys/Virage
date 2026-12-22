@@ -6,7 +6,7 @@ import {
   DOCUMENT_CATEGORY_LABELS,
   SERVICE_TYPES,
   SERVICE_TYPE_LABELS,
-  type ServiceEntryInput,
+  type ServiceCreate,
   type ServiceType,
   type StoredFile,
   type Vehicle,
@@ -19,7 +19,7 @@ interface ServiceEntryFormProps {
   /** Documents that can be attached as invoice or report. */
   documents?: StoredFile[];
   busy: boolean;
-  onSubmit: (vehicleId: string | undefined, input: ServiceEntryInput) => Promise<boolean>;
+  onSubmit: (vehicleId: string | undefined, input: ServiceCreate) => Promise<boolean>;
 }
 
 export function ServiceEntryForm({ vehicles, documents = [], busy, onSubmit }: ServiceEntryFormProps) {

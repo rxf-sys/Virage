@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -18,11 +19,10 @@ import { VehicleWishlist } from '../components/vehicle/VehicleWishlist';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { vehicleFacts } from '../lib/facts';
 import { vehicleTitle } from '../lib/format';
 import { DOCUMENT_CATEGORIES, DOCUMENT_CATEGORY_LABELS, type DocumentCategory } from '../lib/types';
-import { useAsync } from '../lib/useAsync';
-import { useReloadOnReturn } from '../lib/useReloadOnReturn';
 
 const TABS = [
   ['overview', 'Übersicht'],
@@ -41,24 +41,19 @@ export function VehiclePage() {
   const tab: Tab = TABS.some(([key]) => key === requestedTab) ? (requestedTab as Tab) : 'overview';
   const selectTab = (next: Tab) => setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
   const navigate = useNavigate();
-  const vehicle = useAsync(() => api.getVehicle(id), [id]);
-  const files = useAsync(() => api.listFiles(id), [id]);
-  // Files are often uploaded on another device while this page stays open on the phone.
-  useReloadOnReturn(files.reload);
+  const vehicle = useQuery(queries.vehicle(id));
+  const files = useQuery(queries.vehicleFiles(id));
 
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [docCategory, setDocCategory] = useState<DocumentCategory>('registration');
-  const [historyKey, setHistoryKey] = useState(0);
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setActionError(undefined);
     try {
       await action();
-      vehicle.reload();
-      files.reload();
       return true;
     } catch (error) {
       setActionError(error instanceof Error ? error : new Error(String(error)));
@@ -84,10 +79,10 @@ export function VehiclePage() {
     }
   }
 
-  if (vehicle.error) {
+  if (vehicle.error && !vehicle.data) {
     return (
       <div className="page">
-        <ErrorNotice error={vehicle.error} onRetry={vehicle.reload} />
+        <ErrorNotice error={vehicle.error} onRetry={vehicle.refetch} />
         <Link to="/">Zur Garage</Link>
       </div>
     );
@@ -197,13 +192,13 @@ export function VehiclePage() {
               </section>
             </div>
 
-            <Vehicle3D vehicleId={v.id} models={models} onModelsChanged={files.reload} />
+            <Vehicle3D vehicleId={v.id} models={models} />
             <section className="card section" aria-labelledby="photos-heading">
               <div className="section__header">
                 <h2 id="photos-heading">Fotos</h2>
                 <FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp,image/heic" multiple disabled={busy} onFiles={(list) => uploadAll(list)} />
               </div>
-              {files.error && <ErrorNotice error={files.error} onRetry={files.reload} />}
+              {files.error && <ErrorNotice error={files.error} onRetry={files.refetch} />}
               {photos.length === 0 ? (
                 <p className="muted">Noch keine Fotos. Das erste Foto wird automatisch zum Titelbild.</p>
               ) : (
@@ -237,39 +232,24 @@ export function VehiclePage() {
         )}
         {tab === 'build' && (
           <>
-            <VehicleProjects vehicleId={v.id} refreshKey={historyKey} />
-            <VehicleWishlist vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
-            <VehicleValue vehicleId={v.id} refreshKey={historyKey} onChanged={() => setHistoryKey((k) => k + 1)} />
-            <VehicleVersions vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
-            <ChangeLog vehicleId={v.id} refreshKey={historyKey} />
+            <VehicleProjects vehicleId={v.id} />
+            <VehicleWishlist vehicleId={v.id} />
+            <VehicleValue vehicleId={v.id} />
+            <VehicleVersions vehicleId={v.id} />
+            <ChangeLog vehicleId={v.id} />
           </>
         )}
         {tab === 'service' && (
           <>
-            <VehicleMaintenance
-              vehicleId={v.id}
-              documents={documents}
-              onChanged={() => {
-                vehicle.reload();
-                setHistoryKey((k) => k + 1);
-              }}
-            />
+            <VehicleMaintenance vehicleId={v.id} documents={documents} />
             <VehicleFaults vehicleId={v.id} />
           </>
         )}
-        {tab === 'fuel' && (
-          <VehicleFuel
-            vehicleId={v.id}
-            onChanged={() => {
-              vehicle.reload();
-              setHistoryKey((k) => k + 1);
-            }}
-          />
-        )}
+        {tab === 'fuel' && <VehicleFuel vehicleId={v.id} />}
         {tab === 'logs' && (
           <>
-            <VehicleLogs vehicleId={v.id} onChanged={() => setHistoryKey((k) => k + 1)} />
-            <VehiclePerformance vehicleId={v.id} refreshKey={historyKey} />
+            <VehicleLogs vehicleId={v.id} />
+            <VehiclePerformance vehicleId={v.id} />
           </>
         )}
         {tab === 'documents' && (

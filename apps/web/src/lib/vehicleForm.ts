@@ -1,4 +1,4 @@
-import type { Vehicle, VehicleInput } from './types';
+import type { Vehicle, VehicleCreate } from './types';
 
 export const FORM_FIELDS = [
   'make',
@@ -17,7 +17,7 @@ export const FORM_FIELDS = [
   'weightKg',
   'mileageKm',
   'notes',
-] as const satisfies readonly (keyof VehicleInput)[];
+] as const satisfies readonly (keyof VehicleCreate)[];
 
 export type FormField = (typeof FORM_FIELDS)[number];
 export type FormValues = Record<FormField, string>;
@@ -41,7 +41,7 @@ export function formFromVehicle(vehicle: Vehicle): FormValues {
 }
 
 /** Validates the form and converts it to an API payload. Blank optional fields become null. */
-export function formToInput(values: FormValues): { input?: VehicleInput; errors: FormErrors } {
+export function formToInput(values: FormValues): { input?: VehicleCreate; errors: FormErrors } {
   const errors: FormErrors = {};
   const text = (field: FormField) => values[field].trim();
   const optional = (field: FormField) => text(field) || null;

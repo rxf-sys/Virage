@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router';
+import { createBrowserRouter } from 'react-router';
 import { App } from './app/App';
+import { preloadPages, routes } from './app/routes';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';
@@ -23,8 +24,9 @@ if (!root) throw new Error('Root element #root not found');
 
 createRoot(root).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <App router={createBrowserRouter(routes)} />
   </StrictMode>,
 );
+
+const PRELOAD_DELAY_MS = 2000;
+window.addEventListener('load', () => setTimeout(preloadPages, PRELOAD_DELAY_MS));

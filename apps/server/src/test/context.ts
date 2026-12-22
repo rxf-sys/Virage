@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { FastifyInstance } from 'fastify';
 import { type AppOptions, buildApp } from '../app.js';
 import { DEFAULT_MIGRATIONS_DIR } from '../config.js';
 import { type DatabaseHandle, openDatabase } from '../db/client.js';
+import type { App } from '../validation.js';
 
 export interface TestContext {
-  app: FastifyInstance;
+  app: App;
   db: DatabaseHandle;
   dir: string;
   uploadsDir: string;

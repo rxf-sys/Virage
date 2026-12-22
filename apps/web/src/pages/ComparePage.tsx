@@ -1,27 +1,24 @@
+import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
 import { TableWrap } from '../components/TableWrap';
-import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { fieldLabel, formatFieldValue } from '../lib/describe';
 import { formatDate, vehicleTitle } from '../lib/format';
 import { formatEuro, formatEuroDelta } from '../lib/money';
 import { type Comparison, PART_CATEGORY_LABELS, type SnapshotPart } from '../lib/types';
 import { CURRENT, resolvePair } from '../lib/compare';
-import { useAsync } from '../lib/useAsync';
 
 export function ComparePage() {
   const { id = '' } = useParams();
   const [params, setParams] = useSearchParams();
-  const vehicle = useAsync(() => api.getVehicle(id), [id]);
-  const versions = useAsync(() => api.listVersions(id), [id]);
+  const vehicle = useQuery(queries.vehicle(id));
+  const versions = useQuery(queries.vehicleVersions(id));
   const list = versions.data ?? [];
   const pair = versions.data ? resolvePair(list, params.get('from'), params.get('to')) : undefined;
-  const comparison = useAsync<Comparison | null>(
-    () => (pair?.from ? api.compare(id, pair.from, pair.to) : Promise.resolve(null)),
-    [id, pair?.from ?? null, pair?.to ?? null],
-  );
+  const comparison = useQuery({ ...queries.comparison(id, pair?.from ?? '', pair?.to ?? CURRENT), enabled: Boolean(pair?.from) });
 
   const select = (key: 'from' | 'to', value: string) => {
     const next = { from: pair?.from ?? '', to: pair?.to ?? CURRENT, [key]: value };
@@ -45,7 +42,7 @@ export function ComparePage() {
         title="Versionen vergleichen"
         description="Was sich zwischen zwei Ständen an Stammdaten und verbauten Teilen geändert hat."
       />
-      {versions.error && <ErrorNotice error={versions.error} onRetry={versions.reload} />}
+      {versions.error && <ErrorNotice error={versions.error} onRetry={versions.refetch} />}
       {versions.data && list.length === 0 && (
         <p className="muted">
           Es gibt noch keine Version. Speichere zuerst einen Stand auf der <Link to={`/vehicles/${id}`}>Fahrzeugseite</Link>.
@@ -71,7 +68,7 @@ export function ComparePage() {
           </label>
         </div>
       )}
-      {comparison.error && <ErrorNotice error={comparison.error} onRetry={comparison.reload} />}
+      {comparison.error && <ErrorNotice error={comparison.error} onRetry={comparison.refetch} />}
       {comparison.data && <ComparisonView comparison={comparison.data} />}
     </div>
   );

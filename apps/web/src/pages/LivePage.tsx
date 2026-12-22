@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -7,20 +8,20 @@ import { Gauge } from '../components/logs/Gauge';
 import { LogChart } from '../components/logs/LogChart';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
+import { queries } from '../lib/queries';
 import { formatSeconds } from '../lib/chart';
 import { formatDate, vehicleTitle } from '../lib/format';
 import { LOG_COLORS } from '../lib/logs';
 import { isBluetoothAvailable } from '../lib/obd/bluetooth';
 import { PID_BY_CODE, PIDS } from '../lib/obd/pids';
 import { MAX_LIVE_PIDS, useLiveObd, WINDOW_S } from '../lib/obd/useLiveObd';
-import { useAsync } from '../lib/useAsync';
 
 export function LivePage() {
   const live = useLiveObd();
   const navigate = useNavigate();
-  const vehicles = useAsync(() => api.listVehicles(), []);
+  const vehicles = useQuery(queries.vehicles());
   const [vehicleId, setVehicleId] = useState('');
-  const versions = useAsync(() => (vehicleId ? api.listVersions(vehicleId) : Promise.resolve([])), [vehicleId]);
+  const versions = useQuery({ ...queries.vehicleVersions(vehicleId ?? ''), enabled: Boolean(vehicleId) });
   const [versionId, setVersionId] = useState('');
   const [hoverT, setHoverT] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
