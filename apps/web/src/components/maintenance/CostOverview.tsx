@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { formatEuro } from '../../lib/money';
 import { type CostSummary, SERVICE_TYPE_LABELS } from '../../lib/types';
 import { DURATION, EASE_OUT, STAGGER } from '../../lib/motion';
+import { Metrics } from '../Metrics';
 
 /** Totals, a bar per year (service vs. parts) and the most expensive service types. */
 export function CostOverview({ costs }: { costs: CostSummary }) {
@@ -11,20 +12,13 @@ export function CostOverview({ costs }: { costs: CostSummary }) {
   if (total === 0) return <p className="muted">Noch keine Kosten erfasst.</p>;
   return (
     <div className="costs">
-      <div className="costs__totals">
-        <div>
-          <span className="label">Gesamt</span>
-          <strong>{formatEuro(total)}</strong>
-        </div>
-        <div>
-          <span className="label">Wartung</span>
-          <strong>{formatEuro(costs.totalServiceCents)}</strong>
-        </div>
-        <div>
-          <span className="label">Teile</span>
-          <strong>{formatEuro(costs.totalPartsCents)}</strong>
-        </div>
-      </div>
+      <Metrics
+        items={[
+          { label: 'Gesamt', value: formatEuro(total) },
+          { label: 'Wartung', value: formatEuro(costs.totalServiceCents) },
+          { label: 'Teile', value: formatEuro(costs.totalPartsCents) },
+        ]}
+      />
       <ul className="cost-years" aria-label="Kosten pro Jahr">
         {costs.byYear.map((y, index) => (
           <li key={y.year} className="cost-year">

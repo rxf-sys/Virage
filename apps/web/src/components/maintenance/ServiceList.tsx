@@ -3,6 +3,7 @@ import { fileUrl } from '../../lib/api';
 import { formatDate, formatNumber } from '../../lib/format';
 import { formatEuro } from '../../lib/money';
 import { SERVICE_TYPE_LABELS, type ServiceEntry } from '../../lib/types';
+import { ActionMenu } from '../ActionMenu';
 import { List, ListRow, ListText, ListValue } from '../List';
 
 interface ServiceListProps {
@@ -14,7 +15,7 @@ interface ServiceListProps {
 
 export function ServiceList({ entries, showVehicle = false, busy, onDelete }: ServiceListProps) {
   return (
-    <List ordered>
+    <List ordered limit={5}>
       {entries.map((e) => (
         <ListRow
           key={e.id}
@@ -23,9 +24,17 @@ export function ServiceList({ entries, showVehicle = false, busy, onDelete }: Se
           trailing={<ListValue>{e.costCents !== null ? formatEuro(e.costCents) : '–'}</ListValue>}
           actions={
             onDelete && (
-              <button type="button" className="btn btn--small" disabled={busy} aria-label={`${e.title} löschen`} onClick={() => onDelete(e)}>
-                Löschen
-              </button>
+              <ActionMenu
+                label={`Aktionen für ${e.title}`}
+                disabled={busy}
+                items={[
+                  {
+                    label: 'Löschen',
+                    onAction: () => onDelete(e),
+                    confirm: { title: 'Eintrag löschen?', text: `„${e.title}“ vom ${formatDate(e.date)} wird endgültig aus dem Wartungsheft gelöscht.` },
+                  },
+                ]}
+              />
             )
           }
         >

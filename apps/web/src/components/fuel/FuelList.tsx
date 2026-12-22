@@ -2,6 +2,7 @@ import { formatDate, formatNumber } from '../../lib/format';
 import { formatConsumption, formatLitres, formatPricePerLitre } from '../../lib/fuel';
 import { formatEuro } from '../../lib/money';
 import type { FuelEntry, FuelInterval } from '../../lib/types';
+import { ActionMenu } from '../ActionMenu';
 import { List, ListRow, ListText, ListValue } from '../List';
 
 interface FuelListProps {
@@ -15,7 +16,7 @@ interface FuelListProps {
 export function FuelList({ entries, intervals, busy, onDelete }: FuelListProps) {
   const byEntry = new Map(intervals.map((i) => [i.entryId, i]));
   return (
-    <List ordered>
+    <List ordered limit={5}>
       {entries.map((e) => {
         const interval = byEntry.get(e.id);
         return (
@@ -24,21 +25,31 @@ export function FuelList({ entries, intervals, busy, onDelete }: FuelListProps) 
             title={
               <>
                 {formatLitres(e.volumeMl)}
-                {!e.fullTank && <span className="fuel-partial"> · Teilbetankung</span>}
+                {!e.fullTank && ' · Teilbetankung'}
               </>
             }
-            trailing={<ListValue>{formatEuro(e.totalCents)}</ListValue>}
+            trailing={
+              <>
+                <ListText>{formatPricePerLitre(e.totalCents / (e.volumeMl / 1000))}</ListText>
+                <ListValue>{formatEuro(e.totalCents)}</ListValue>
+              </>
+            }
             actions={
               onDelete && (
-                <button
-                  type="button"
-                  className="btn btn--small"
+                <ActionMenu
+                  label={`Aktionen für die Tankfüllung vom ${formatDate(e.date)}`}
                   disabled={busy}
-                  aria-label={`Tankfüllung vom ${formatDate(e.date)} löschen`}
-                  onClick={() => onDelete(e)}
-                >
-                  Löschen
-                </button>
+                  items={[
+                    {
+                      label: 'Löschen',
+                      onAction: () => onDelete(e),
+                      confirm: {
+                        title: 'Tankfüllung löschen?',
+                        text: `Die Tankfüllung vom ${formatDate(e.date)} über ${formatLitres(e.volumeMl)} wird endgültig gelöscht. Der Verbrauch wird neu berechnet.`,
+                      },
+                    },
+                  ]}
+                />
               )
             }
           >
@@ -46,7 +57,6 @@ export function FuelList({ entries, intervals, busy, onDelete }: FuelListProps) 
               {[
                 formatDate(e.date),
                 `${formatNumber(e.mileageKm)} km`,
-                formatPricePerLitre(e.totalCents / (e.volumeMl / 1000)),
                 interval ? `${formatConsumption(interval.litresPer100Km)} auf ${formatNumber(interval.distanceKm)} km` : null,
                 e.station,
               ]

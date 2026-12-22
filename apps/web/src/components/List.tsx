@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { Icon } from './Icon';
 
@@ -7,16 +7,33 @@ interface ListProps {
   label?: string;
   /** For entries in a meaningful order, such as a history. */
   ordered?: boolean;
+  /** Shows only the first entries until the user asks for all of them. */
+  limit?: number;
   children: ReactNode;
 }
 
 /** The one list of the app. Its children are `ListRow`s with a key. */
-export function List({ label, ordered = false, children }: ListProps) {
+export function List({ label, ordered = false, limit = Infinity, children }: ListProps) {
+  const [expanded, setExpanded] = useState(false);
   const Tag = ordered ? 'ol' : 'ul';
+  const rows = Children.toArray(children);
+  const cut = !expanded && rows.length > limit;
   return (
-    <Tag className="list" aria-label={label}>
-      <AnimatePresence initial={false}>{children}</AnimatePresence>
-    </Tag>
+    <>
+      <Tag className="list" aria-label={label}>
+        <AnimatePresence initial={false}>{cut ? rows.slice(0, limit) : rows}</AnimatePresence>
+      </Tag>
+      {cut && <ShowAllButton count={rows.length} onPress={() => setExpanded(true)} />}
+    </>
+  );
+}
+
+/** Below a list that is cut off. */
+export function ShowAllButton({ count, onPress }: { count: number; onPress: () => void }) {
+  return (
+    <button type="button" className="list__more" onClick={onPress}>
+      Alle {count} anzeigen
+    </button>
   );
 }
 
@@ -29,9 +46,8 @@ interface ListRowProps {
   /** Lines below the title; `ListText` for plain text. */
   children?: ReactNode;
   trailing?: ReactNode;
+  /** An `ActionMenu`, or a single small button. */
   actions?: ReactNode;
-  /** On phones, puts the actions below the text. For rows with more than one. */
-  wrapActions?: boolean;
   /** Makes the whole row a link … */
   to?: string;
   /** … or a button that is `pressed` or not. */
@@ -39,7 +55,7 @@ interface ListRowProps {
   pressed?: boolean;
 }
 
-export function ListRow({ leading, overline, title, children, trailing, actions, wrapActions = false, to, onPress, pressed }: ListRowProps) {
+export function ListRow({ leading, overline, title, children, trailing, actions, to, onPress, pressed }: ListRowProps) {
   // A button may only hold text-level elements.
   const Box = onPress ? 'span' : 'div';
   const content = (
@@ -50,15 +66,11 @@ export function ListRow({ leading, overline, title, children, trailing, actions,
         <span className="list__title">{title}</span>
         {children}
       </Box>
-      {(trailing || to) && (
-        <Box className="list__trailing">
-          {trailing}
-          {to && (
-            <span className="list__chevron">
-              <Icon name="forward" size={14} />
-            </span>
-          )}
-        </Box>
+      {trailing && <Box className="list__trailing">{trailing}</Box>}
+      {to && (
+        <span className="list__chevron">
+          <Icon name="forward" size={14} />
+        </span>
       )}
     </>
   );
@@ -73,7 +85,7 @@ export function ListRow({ leading, overline, title, children, trailing, actions,
           {content}
         </button>
       ) : (
-        <div className={`list__row${wrapActions ? ' list__row--wrap' : ''}`}>
+        <div className="list__row">
           {content}
           {actions && <div className="list__actions">{actions}</div>}
         </div>

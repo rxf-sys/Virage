@@ -49,7 +49,7 @@ describe('3D view', () => {
     });
     expect((screen.getByLabelText('Bezeichnung') as HTMLInputElement).value).toBe('Gewindefahrwerk');
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Markierung speichern' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     });
 
     const post = calls.find((c) => c.method === 'POST' && c.url === '/api/vehicles/v1/hotspots');
@@ -65,7 +65,7 @@ describe('3D view', () => {
     renderSection();
     fireEvent.click(await screen.findByRole('button', { name: 'Markierung setzen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Modell anklicken' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Markierung speichern' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
     expect(await screen.findByText('Bitte eine Bezeichnung eingeben.')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
@@ -90,21 +90,25 @@ describe('3D view', () => {
       { id: 'm1', vehicleId: 'v1', kind: 'model', category: null, originalName: 'golf.glb', mimeType: 'model/gltf-binary', sizeBytes: 10, expiresOn: null, due: null, createdAt: '', url: '/api/files/m1' },
     ]);
     expect(screen.getByTestId('scene').dataset.model).toBe('/api/files/m1');
-    expect(screen.getByText('Modell ersetzen')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Aktionen für das 3D-Modell' })).toBeTruthy();
 
     const list = await screen.findByRole('list', { name: 'Markierungen' });
     fireEvent.click(list.querySelectorAll('button')[1] as HTMLButtonElement);
     expect(screen.getByLabelText('Markierung Auspuff').textContent).toContain('Kein Teil verknüpft');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aktionen für Auspuff' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Bearbeiten' }));
     const note = screen.getByLabelText('Notiz');
     fireEvent.change(note, { target: { value: 'Klappe prüfen' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Änderungen speichern' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     });
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ label: 'Auspuff', partId: null, note: 'Klappe prüfen' });
     expect((await screen.findByText('Klappe prüfen')).className).toBe('hotspot-detail__note');
 
+    fireEvent.click(screen.getByRole('button', { name: 'Aktionen für Auspuff' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Löschen' }));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Löschen' }));
     });

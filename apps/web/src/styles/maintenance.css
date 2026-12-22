@@ -18,30 +18,6 @@
   color: color-mix(in srgb, var(--label-2) 82%, var(--label));
 }
 
-.collapsible {
-  overflow: hidden;
-}
-.inline-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  padding: var(--space-4) 0 var(--space-16);
-  border-bottom: 1px solid var(--hairline);
-}
-.inline-form__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: var(--space-12);
-}
-.inline-form__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
-  font-size: var(--text-secondary);
-}
-
 .disclosure summary {
   cursor: pointer;
   color: var(--label-2);
@@ -60,17 +36,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-16);
-}
-.costs__totals {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: var(--space-12);
-}
-.costs__totals strong {
-  display: block;
-  font-size: var(--text-title);
-  font-weight: 600;
-  color: var(--label);
 }
 .cost-years {
   margin: 0;
@@ -111,11 +76,6 @@
 
 @media (max-width: 960px) {
   .service-layout {
-    grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 720px) {
-  .costs__totals {
     grid-template-columns: 1fr;
   }
 }

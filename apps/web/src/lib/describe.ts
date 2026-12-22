@@ -152,3 +152,24 @@ export function changeDetails(change: Change): string[] {
       `${fieldLabel(field)}: ${formatFieldValue(field, before, change.entity)} → ${formatFieldValue(field, after, change.entity)}`,
   );
 }
+
+const dayTitle = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Splits change log entries, newest first, into days as they were at the user's place. */
+export function groupByDay(changes: Change[], now = new Date()): { day: string; entries: Change[] }[] {
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const names = new Map([
+    [dayTitle.format(now), 'Heute'],
+    [dayTitle.format(yesterday), 'Gestern'],
+  ]);
+  const groups: { day: string; entries: Change[] }[] = [];
+  for (const change of changes) {
+    const date = dayTitle.format(new Date(change.createdAt));
+    const day = names.get(date) ?? date;
+    const last = groups.at(-1);
+    if (last?.day === day) last.entries.push(change);
+    else groups.push({ day, entries: [change] });
+  }
+  return groups;
+}

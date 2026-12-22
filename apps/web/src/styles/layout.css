@@ -268,7 +268,7 @@
   padding: env(safe-area-inset-top) calc(var(--column-side) - var(--space-8)) 0;
   display: grid;
   /* The title is centred as long as it fits, and never at the cost of the way back. */
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: var(--space-8);
   border-bottom: 0.5px solid transparent;
@@ -303,6 +303,23 @@
 
 .navbar--collapsed .navbar__title {
   opacity: 1;
+}
+
+/* Buttons of the page at the end of the bar. */
+.navbar .actions {
+  grid-column: 3;
+  justify-self: end;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-right: calc(-1 * var(--space-4));
+  pointer-events: auto;
+}
+
+.navbar .actions .btn {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
 }
 
 /* Tab bar of phones. */
@@ -373,6 +390,14 @@
 .shell--compact .content {
   min-height: 100dvh;
   padding-bottom: calc(var(--tabbar-height) + var(--space-32));
+}
+
+.shell--compact .segmented[role='tablist'] {
+  align-self: stretch;
+}
+
+.shell--compact .segmented[role='tablist'] .segmented__item {
+  flex-grow: 1;
 }
 
 .shell--compact .content__column {

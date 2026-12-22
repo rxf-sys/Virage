@@ -5,15 +5,21 @@ import { Link } from 'react-router';
 import { api } from '../../lib/api';
 import { loadChunk } from '../../lib/chunks';
 import { queries } from '../../lib/queries';
-import { PART_STATUS_LABELS, type StoredFile, type Vec3 } from '../../lib/types';
+import { type Hotspot, PART_STATUS_LABELS, type StoredFile, type Vec3 } from '../../lib/types';
+import { useAction } from '../../lib/useAction';
+import { ActionMenu } from '../ActionMenu';
 import { ErrorNotice } from '../ErrorNotice';
 import { FilePicker } from '../FilePicker';
 import { List, ListRow, ListText } from '../List';
+import { Section } from '../Section';
+import { Sheet } from '../Sheet';
 import { StatusPill } from '../StatusPill';
 import { HotspotForm, type HotspotValues } from './HotspotForm';
 
 // three.js is large; it only loads when a vehicle page is opened.
 const VehicleScene = lazy(() => loadChunk(() => import('./VehicleScene')));
+
+const MODEL_TYPES = '.glb,model/gltf-binary';
 
 interface Vehicle3DProps {
   vehicleId: string;
@@ -21,35 +27,23 @@ interface Vehicle3DProps {
   models: StoredFile[];
 }
 
-type Mode = { kind: 'view' } | { kind: 'placing' } | { kind: 'create'; position: Vec3 } | { kind: 'edit'; id: string };
+type Form = { kind: 'create'; position: Vec3 } | { kind: 'edit'; hotspot: Hotspot };
 
 export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
   const hotspots = useQuery(queries.vehicleHotspots(vehicleId));
   const parts = useQuery(queries.vehicleParts(vehicleId));
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>({ kind: 'view' });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<Error>();
+  const [placing, setPlacing] = useState(false);
+  // The form stays while its sheet moves out.
+  const [form, setForm] = useState<Form>();
+  const [formOpen, setFormOpen] = useState(false);
+  const { busy, error, run } = useAction();
   const [modelError, setModelError] = useState<Error>();
   const [modelAttempt, setModelAttempt] = useState(0);
 
   const model = models[0] ?? null;
   const list = hotspots.data ?? [];
   const selected = list.find((h) => h.id === selectedId) ?? null;
-
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await action();
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error(String(err)));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function uploadModel([file]: File[]) {
     if (!file) return;
@@ -67,47 +61,56 @@ export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
     await run(() => api.deleteFile(model.id));
   }
 
-  async function create(input: HotspotValues) {
-    if (mode.kind !== 'create') return false;
-    const [x, y, z] = mode.position;
-    let createdId: string | null = null;
-    const ok = await run(async () => {
-      createdId = (await api.createHotspot(vehicleId, { ...input, x, y, z })).id;
-    });
-    if (ok) {
-      setMode({ kind: 'view' });
-      setSelectedId(createdId);
-    }
-    return ok;
+  function openForm(next: Form) {
+    setPlacing(false);
+    setForm(next);
+    setFormOpen(true);
   }
 
-  async function update(id: string, input: HotspotValues) {
-    const ok = await run(() => api.updateHotspot(id, input));
-    if (ok) setMode({ kind: 'view' });
-    return ok;
+  async function create([x, y, z]: Vec3, input: HotspotValues) {
+    const created = await api.createHotspot(vehicleId, { ...input, x, y, z });
+    setSelectedId(created.id);
   }
 
   async function remove(id: string) {
     if (await run(() => api.deleteHotspot(id))) setSelectedId(null);
   }
 
-  const placing = mode.kind === 'placing';
-  const draft = mode.kind === 'create' ? mode.position : null;
+  const draft = formOpen && form?.kind === 'create' ? form.position : null;
 
   return (
-    <section className="card section garage3d" aria-labelledby="garage3d-heading">
-      <div className="section__header">
-        <h2 id="garage3d-heading">3D-Ansicht</h2>
-        <div className="actions">
-          {model && (
-            <button type="button" className="btn" disabled={busy} onClick={removeModel}>
-              Modell entfernen
-            </button>
-          )}
-          <FilePicker label={model ? 'Modell ersetzen' : '3D-Modell hochladen'} accept=".glb,model/gltf-binary" disabled={busy} onFiles={uploadModel} />
-        </div>
-      </div>
-      {error && <ErrorNotice error={error} />}
+    <Section
+      title="3D-Ansicht"
+      query={hotspots}
+      error={error}
+      actions={
+        model ? (
+          <ActionMenu
+            label="Aktionen für das 3D-Modell"
+            disabled={busy}
+            items={[
+              { label: 'Modell ersetzen', upload: { accept: MODEL_TYPES, onFiles: (files) => void uploadModel(files) } },
+              {
+                label: 'Modell entfernen',
+                onAction: () => void removeModel(),
+                confirm: { title: 'Modell entfernen?', text: 'Die Datei wird endgültig gelöscht. Danach erscheint das Standardmodell; die Markierungen bleiben.', confirmLabel: 'Entfernen' },
+              },
+            ]}
+          />
+        ) : (
+          <FilePicker label="3D-Modell hochladen" accept={MODEL_TYPES} disabled={busy} onFiles={uploadModel} />
+        )
+      }
+    >
+      <Sheet title={form?.kind === 'edit' ? 'Markierung bearbeiten' : 'Markierung setzen'} isOpen={formOpen} onOpenChange={setFormOpen}>
+        {form && (
+          <HotspotForm
+            initial={form.kind === 'edit' ? form.hotspot : undefined}
+            parts={parts.data ?? []}
+            onSubmit={(input) => (form.kind === 'edit' ? api.updateHotspot(form.hotspot.id, input) : create(form.position, input))}
+          />
+        )}
+      </Sheet>
       {modelError && (
         <ErrorNotice
           error={new Error(`Das 3D-Modell konnte nicht geladen werden, es wird das Standardmodell gezeigt. (${modelError.message})`)}
@@ -129,7 +132,7 @@ export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
               draft={draft}
               placing={placing}
               onSelect={setSelectedId}
-              onPlace={(position) => setMode({ kind: 'create', position })}
+              onPlace={(position) => openForm({ kind: 'create', position })}
               onModelError={setModelError}
             />
           </Suspense>
@@ -143,53 +146,11 @@ export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
         </div>
 
         <div className="garage3d__panel">
-          {mode.kind === 'create' ? (
-            <HotspotForm parts={parts.data ?? []} busy={busy} submitLabel="Markierung speichern" onSubmit={create} onCancel={() => setMode({ kind: 'view' })} />
-          ) : mode.kind === 'edit' && selected ? (
-            <HotspotForm
-              key={selected.id}
-              initial={selected}
-              parts={parts.data ?? []}
-              busy={busy}
-              submitLabel="Änderungen speichern"
-              onSubmit={(input) => update(selected.id, input)}
-              onCancel={() => setMode({ kind: 'view' })}
-            />
-          ) : (
-            <button
-              type="button"
-              className={`btn${placing ? '' : ' btn--primary'}`}
-              onClick={() => setMode(placing ? { kind: 'view' } : { kind: 'placing' })}
-            >
-              {placing ? 'Setzen abbrechen' : 'Markierung setzen'}
-            </button>
-          )}
+          <button type="button" className={`btn${placing ? '' : ' btn--primary'}`} onClick={() => setPlacing(!placing)}>
+            {placing ? 'Setzen abbrechen' : 'Markierung setzen'}
+          </button>
 
-          {selected && mode.kind === 'view' && (
-            <div className="hotspot-detail" aria-label={`Markierung ${selected.label}`}>
-              <h3>{selected.label}</h3>
-              {selected.part ? (
-                <p className="hotspot-detail__part">
-                  <Link to={`/projects/${selected.part.projectId}`}>{selected.part.name}</Link>
-                  <StatusPill status={selected.part.status} label={PART_STATUS_LABELS[selected.part.status]} />
-                </p>
-              ) : (
-                <p className="muted">Kein Teil verknüpft</p>
-              )}
-              {selected.note && <p className="hotspot-detail__note">{selected.note}</p>}
-              <div className="actions">
-                <button type="button" className="btn btn--small" onClick={() => setMode({ kind: 'edit', id: selected.id })}>
-                  Bearbeiten
-                </button>
-                <button type="button" className="btn btn--small" disabled={busy} onClick={() => remove(selected.id)}>
-                  Löschen
-                </button>
-              </div>
-            </div>
-          )}
-
-          {hotspots.error && <ErrorNotice error={hotspots.error} onRetry={hotspots.refetch} />}
-          {hotspots.data?.length === 0 && mode.kind === 'view' && (
+          {hotspots.data?.length === 0 && (
             <p className="muted">Markiere verbaute Teile direkt am Fahrzeug, zum Beispiel Fahrwerk, Bremsen oder Abgasanlage.</p>
           )}
           {list.length > 0 && (
@@ -202,15 +163,44 @@ export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
                   trailing={h.part && <ListText>{PART_STATUS_LABELS[h.part.status]}</ListText>}
                   pressed={h.id === selectedId}
                   onPress={() => {
-                    setMode({ kind: 'view' });
+                    setPlacing(false);
                     setSelectedId(h.id === selectedId ? null : h.id);
                   }}
                 />
               ))}
             </List>
           )}
+
+          {selected && (
+            <div className="hotspot-detail" aria-label={`Markierung ${selected.label}`} role="group">
+              <div className="hotspot-detail__header">
+                <h3>{selected.label}</h3>
+                <ActionMenu
+                  label={`Aktionen für ${selected.label}`}
+                  disabled={busy}
+                  items={[
+                    { label: 'Bearbeiten', onAction: () => openForm({ kind: 'edit', hotspot: selected }) },
+                    {
+                      label: 'Löschen',
+                      onAction: () => void remove(selected.id),
+                      confirm: { title: 'Markierung löschen?', text: `„${selected.label}“ wird endgültig gelöscht. Das Teil bleibt erhalten.` },
+                    },
+                  ]}
+                />
+              </div>
+              {selected.part ? (
+                <p className="hotspot-detail__part">
+                  <Link to={`/projects/${selected.part.projectId}`}>{selected.part.name}</Link>
+                  <StatusPill status={selected.part.status} label={PART_STATUS_LABELS[selected.part.status]} />
+                </p>
+              ) : (
+                <p className="muted">Kein Teil verknüpft</p>
+              )}
+              {selected.note && <p className="hotspot-detail__note">{selected.note}</p>}
+            </div>
+          )}
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

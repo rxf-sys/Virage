@@ -167,63 +167,57 @@
 }
 
 .list__chevron {
+  grid-column: 4;
   display: flex;
+  margin-left: var(--space-8);
   color: var(--label-3);
 }
 
 .list__actions {
   grid-column: 4;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-8);
   margin-left: var(--list-gap);
 }
 
+/* A "…" in every row is quiet until it is needed. */
+.list__actions .btn--icon {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--label-2);
+}
+
+.list__actions .btn--icon:hover {
+  background: var(--fill-strong);
+}
+
+.list__more {
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: 500 var(--text-secondary) var(--font);
+  cursor: pointer;
+}
+
+.list__more:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 820px) {
-  .list__row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .list__leading,
-  .list__main {
-    grid-row: 1 / span 2;
-  }
-
   /* The amount above the pill, so that the text keeps its width. */
   .list__trailing {
     flex-direction: column-reverse;
     align-items: flex-end;
     gap: var(--space-4);
-    justify-self: end;
+    margin-left: var(--space-12);
   }
 
-  /* Without actions below it, the trailing content is centred next to the text. */
-  .list__trailing:last-child {
-    grid-row: 1 / span 2;
-  }
-
+  /* The symbol ends where the amounts of other lists do; its touch area reaches into the gap before it. */
   .list__actions {
-    grid-column: 3;
-    justify-self: end;
-  }
-
-  .list__trailing + .list__actions {
-    margin-top: var(--space-4);
-  }
-
-  /* Several actions get a line of their own below the text. */
-  .list__row--wrap .list__leading,
-  .list__row--wrap .list__main {
-    grid-row: 1;
-  }
-
-  .list__row--wrap .list__actions {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-    justify-content: flex-start;
-    margin: var(--space-8) 0 0;
+    margin-left: calc(-1 * var(--space-8));
+    margin-right: calc(-1 * var(--space-12));
   }
 }
 
@@ -278,24 +272,42 @@
   white-space: nowrap;
 }
 
-.table__title {
-  display: block;
-  font-weight: 600;
+/* Headline numbers side by side, divided by hairlines instead of boxes. */
+.metrics {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: var(--space-16) var(--space-12);
 }
 
-.table__meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
+.metric {
+  min-width: 0;
+  padding-left: var(--space-8);
+  border-left: 1px solid var(--hairline);
+}
+
+.metric dt {
   font-size: var(--text-caption);
   color: var(--label-2);
 }
 
-.table__row--removed,
-.table__row--removed .table__title {
+.metric dd {
+  margin: 0;
+}
+
+.metric__value {
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric__note {
+  font-size: var(--text-caption);
   color: var(--label-2);
 }
 
-.table__row--removed .table__title {
-  text-decoration: line-through;
+.metric__over {
+  color: var(--red);
+  font-weight: 600;
 }

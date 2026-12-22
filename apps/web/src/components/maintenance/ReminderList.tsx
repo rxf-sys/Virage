@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { formatDate } from '../../lib/format';
 import { DUE_LABELS, describeDue } from '../../lib/maintenance';
 import type { Reminder } from '../../lib/types';
+import { ActionMenu } from '../ActionMenu';
 import { List, ListRow, ListText } from '../List';
 import { StatusPill } from '../StatusPill';
 
@@ -14,7 +15,7 @@ interface ReminderListProps {
 
 export function ReminderList({ reminders, showVehicle = false, busy, onDelete }: ReminderListProps) {
   return (
-    <List>
+    <List limit={6}>
       {reminders.map((r) => (
         <ListRow
           key={r.id}
@@ -23,9 +24,17 @@ export function ReminderList({ reminders, showVehicle = false, busy, onDelete }:
           trailing={<StatusPill status={`due-${r.due.status}`} label={DUE_LABELS[r.due.status]} />}
           actions={
             onDelete && (
-              <button type="button" className="btn btn--small" disabled={busy} aria-label={`${r.title} löschen`} onClick={() => onDelete(r)}>
-                Löschen
-              </button>
+              <ActionMenu
+                label={`Aktionen für ${r.title}`}
+                disabled={busy}
+                items={[
+                  {
+                    label: 'Löschen',
+                    onAction: () => onDelete(r),
+                    confirm: { title: 'Erinnerung löschen?', text: `„${r.title}“ wird endgültig gelöscht. Das Wartungsheft bleibt unverändert.` },
+                  },
+                ]}
+              />
             )
           }
         >

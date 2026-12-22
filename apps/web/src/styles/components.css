@@ -108,8 +108,7 @@
   font-size: var(--text-secondary);
 }
 
-.notice--error,
-.notice--danger {
+.notice--error {
   background: color-mix(in srgb, var(--red) 8%, var(--bg-content));
   border: 0.5px solid color-mix(in srgb, var(--red) 35%, transparent);
 }
@@ -271,6 +270,22 @@
   border-color: var(--accent);
 }
 
+input[type='file'].field__input {
+  padding: var(--space-4);
+}
+
+.field__input::file-selector-button {
+  height: 100%;
+  margin-right: var(--space-12);
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--fill-strong);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
 textarea.field__input {
   padding: var(--space-8) var(--space-12);
   resize: vertical;
@@ -297,66 +312,72 @@ textarea.field__input {
 
 /* Vehicle page */
 .vehicle-layout {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   gap: var(--space-24);
-  align-items: stretch;
+}
+
+.vehicle-layout__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+.vehicle-layout__side > :last-child {
+  flex: 1;
 }
 
 .vehicle-hero {
   position: relative;
-  flex: 999 1 520px;
-  min-width: 0;
-  min-height: 300px;
+  min-height: 320px;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   background: var(--stage);
 }
 
+/* A photo fills the area, whatever the height of the figures next to it. */
 .vehicle-hero img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  max-height: 460px;
   object-fit: cover;
 }
 
-/* A side view is a cut-out drawing or render: show it whole on the stage. */
-.vehicle-hero .vehicle-image--sideview,
+/* A side view is a drawing or render: it is shown whole, and the area takes its height. */
+.vehicle-hero--sideview {
+  align-self: start;
+  min-height: 0;
+}
+
+.vehicle-hero--sideview img {
+  position: static;
+  height: auto;
+}
+
 .vehicle-card__media .vehicle-image--sideview {
   object-fit: contain;
   padding: 6% 8%;
 }
 
-.vehicle-hero__actions {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-8);
+@media (max-width: 960px) {
+  .vehicle-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vehicle-hero:not(.vehicle-hero--sideview) {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
 }
 
 .facts {
-  flex: 1 1 320px;
-  min-width: 0;
-  padding: var(--space-16) var(--inset);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-
-.facts h2,
-.section h2 {
-  font-size: var(--text-headline);
-}
-
-.facts dl {
   margin: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  column-gap: var(--space-48);
 }
 
 .facts__row {
@@ -364,12 +385,7 @@ textarea.field__input {
   justify-content: space-between;
   gap: var(--space-16);
   padding: var(--space-8) 0;
-  border-top: 0.5px solid var(--hairline);
-  font-size: var(--text-secondary);
-}
-
-.facts__row:first-child {
-  border-top: 0;
+  border-bottom: 0.5px solid var(--hairline);
 }
 
 .facts__row dt {
@@ -384,9 +400,6 @@ textarea.field__input {
 
 .facts__notes {
   margin: 0;
-  padding-top: var(--space-12);
-  border-top: 1px solid var(--hairline);
-  font-size: var(--text-body);
   line-height: 1.6;
   color: var(--label-2);
   white-space: pre-line;
@@ -399,12 +412,35 @@ textarea.field__input {
   gap: var(--space-12);
 }
 
+.section h2 {
+  min-width: 0;
+  font-size: var(--text-headline);
+}
+
 .section__header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8) var(--space-12);
+}
+
+.section__subtitle {
+  font-size: var(--text-secondary);
+  color: var(--label-2);
+}
+
+.section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+@media (pointer: fine) {
+  .section__actions .btn--icon {
+    min-height: 26px;
+  }
 }
 
 .file-picker__input {
@@ -449,36 +485,6 @@ textarea.field__input {
 
 .photo__actions {
   position: absolute;
-  inset: auto 0 0;
-  padding: var(--space-12);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
-  background: linear-gradient(transparent, var(--overlay));
-  opacity: 0;
-  transition: opacity var(--duration-base);
+  top: var(--space-8);
+  right: var(--space-8);
 }
-
-.photo:hover .photo__actions,
-.photo:focus-within .photo__actions {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .photo__actions {
-    opacity: 1;
-  }
-}
-
-.doc__expiry-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8);
-  margin-top: var(--space-8);
-}
-
-.doc__expiry-form .field__input {
-  width: auto;
-}
-

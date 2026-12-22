@@ -5,14 +5,14 @@ import { DOCUMENT_CATEGORY_LABELS, type ExpiringDocument } from '../../lib/types
 import { List, ListRow, ListText } from '../List';
 import { StatusPill } from '../StatusPill';
 
-/** Expiring documents across vehicles, styled like the reminder list. */
-export function ExpiringDocumentList({ documents }: { documents: ExpiringDocument[] }) {
+/** Expiring documents, styled like the reminder list. */
+export function ExpiringDocumentList({ documents, showVehicle = true }: { documents: ExpiringDocument[]; showVehicle?: boolean }) {
   return (
     <List label="Ablaufende Dokumente">
       {documents.map((doc) => (
         <ListRow
           key={doc.id}
-          overline={<Link to={`/vehicles/${doc.vehicleId}?tab=documents`}>{doc.vehicleLabel}</Link>}
+          overline={showVehicle && <Link to={`/vehicles/${doc.vehicleId}?tab=data`}>{doc.vehicleLabel}</Link>}
           title={`${doc.category ? DOCUMENT_CATEGORY_LABELS[doc.category] : 'Dokument'}: ${doc.originalName}`}
           trailing={<StatusPill status={`due-${doc.due.status}`} label={DUE_LABELS[doc.due.status]} />}
         >
