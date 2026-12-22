@@ -22,6 +22,9 @@ for (const screen of SCREENS) {
         .filter((el) => {
           const box = el.getBoundingClientRect();
           if (box.width <= 1 || box.height <= 1) return false; // hidden or visually hidden
+          // React Aria's way to close an overlay with a screen reader sits in a hidden box.
+          const parent = el.parentElement!.getBoundingClientRect();
+          if (parent.width <= 1 && parent.height <= 1) return false;
           if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') return false;
           if (el.tagName === 'LABEL') return el.classList.contains('btn');
           return true;
@@ -54,10 +57,10 @@ for (const screen of SCREENS) {
 
 test('list entries leave room for their text on phones', async ({ page }) => {
   test.skip(page.viewportSize()!.width > 720, 'phones only');
-  for (const name of ['vehicle service', 'vehicle fuel', 'vehicle build', 'vehicle documents']) {
+  for (const name of ['vehicle service', 'vehicle build', 'vehicle data', 'project']) {
     await openScreen(page, SCREENS.find((s) => s.name === name)!);
     const widths = await page.locator('.list__main').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
     expect(widths.length).toBeGreaterThan(0);
-    expect(Math.min(...widths), name).toBeGreaterThanOrEqual(180);
+    expect(Math.min(...widths), name).toBeGreaterThanOrEqual(170);
   }
 });

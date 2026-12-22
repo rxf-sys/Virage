@@ -24,7 +24,7 @@ export default defineConfig({
     // Uses the second server, which has the login turned on.
     { name: 'login', use: { ...phone, viewport: { width: 393, height: 852 }, baseURL: LOGIN_ORIGIN }, testMatch: 'login.spec.ts' },
     // The engine of every iPhone browser. Only installed in CI.
-    ...(process.env.CI ? [{ name: 'iphone-webkit', use: devices['iPhone 15'], testMatch: 'responsive.spec.ts', dependencies: ['seed'] }] : []),
+    ...(process.env.CI ? [{ name: 'iphone-webkit', use: devices['iPhone 15'], testMatch: ['responsive.spec.ts', 'overlays.spec.ts'], dependencies: ['seed'] }] : []),
   ],
   // Tests run against the production build with an empty database.
   webServer: [

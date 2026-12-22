@@ -92,7 +92,9 @@ test('from the first code to a passkey, and back in after losing it', async ({ p
   await expect(other.getByText('Neues Gerät', { exact: true })).toBeVisible();
 
   // Removing the lost device logs it out.
-  await other.getByRole('button', { name: 'Passkey Testgerät entfernen' }).click();
+  await other.getByRole('button', { name: 'Aktionen für den Passkey Testgerät' }).click();
+  await other.getByRole('menuitem', { name: 'Entfernen' }).click();
+  await other.getByRole('button', { name: 'Entfernen' }).click();
   await expect(other.getByText('Testgerät', { exact: true })).toBeHidden();
   await page.goto('/');
   await expect(heading(page)).toHaveText('Bei Virage anmelden');
