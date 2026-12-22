@@ -29,6 +29,7 @@ export function Vehicle3D({ vehicleId, models, onModelsChanged }: Vehicle3DProps
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
   const [modelError, setModelError] = useState<Error>();
+  const [modelAttempt, setModelAttempt] = useState(0);
 
   const model = models[0] ?? null;
   const list = hotspots.data ?? [];
@@ -114,7 +115,13 @@ export function Vehicle3D({ vehicleId, models, onModelsChanged }: Vehicle3DProps
       </div>
       {error && <ErrorNotice error={error} />}
       {modelError && (
-        <ErrorNotice error={new Error(`Das 3D-Modell konnte nicht geladen werden, es wird das Standardmodell gezeigt. (${modelError.message})`)} />
+        <ErrorNotice
+          error={new Error(`Das 3D-Modell konnte nicht geladen werden, es wird das Standardmodell gezeigt. (${modelError.message})`)}
+          onRetry={() => {
+            setModelError(undefined);
+            setModelAttempt((n) => n + 1);
+          }}
+        />
       )}
 
       <div className="garage3d__layout">
@@ -122,6 +129,7 @@ export function Vehicle3D({ vehicleId, models, onModelsChanged }: Vehicle3DProps
           <Suspense fallback={<p className="scene-fallback">Lade 3D-Ansicht …</p>}>
             <VehicleScene
               modelUrl={model?.url ?? null}
+              modelAttempt={modelAttempt}
               hotspots={list}
               selectedId={selectedId}
               draft={draft}
