@@ -5,6 +5,9 @@
 @media (pointer: coarse) {
   .btn,
   .btn--small,
+  .btn--icon,
+  .list__more,
+  .menu__item,
   .chip,
   .back,
   .sidebar__link,
@@ -19,10 +22,14 @@
   /* Links on a line of their own get a taller hit area without moving the lines around them. */
   .list__title > a,
   .list__overline > a {
-    display: flex;
-    align-items: center;
-    min-height: var(--touch-target);
-    margin-block: calc(-1 * var(--space-12));
+    position: relative;
+  }
+
+  .list__title > a::after,
+  .list__overline > a::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--space-12)) 0;
   }
 
   /* Segments keep the width of their label; a bar that gets too wide scrolls. */
@@ -47,8 +54,7 @@
 
   /* iOS zooms into the page when a field with text below 16px gets the focus. */
   .field__input,
-  .select select,
-  .select--compact select {
+  .select select {
     min-height: var(--touch-target);
     font-size: var(--text-body);
   }

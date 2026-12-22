@@ -124,6 +124,13 @@ h1 {
   color: var(--label-on-accent);
 }
 
+/* A square button with only a symbol. */
+.btn--icon {
+  flex: none;
+  width: 32px;
+  padding: 0;
+}
+
 /* Floating glass controls (toolbar groups, buttons over the 3D stage). */
 .glass {
   background: var(--glass-strong);

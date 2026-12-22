@@ -48,6 +48,9 @@
   --shadow-field: inset 0 0.5px 1px rgb(0 0 0 / 6%);
   --edge-on-accent: inset 0 1px 0 rgb(255 255 255 / 25%);
   --overlay: rgb(255 255 255 / 70%);
+  /* Over the page below a sheet, and the shadow of what lies on it. */
+  --scrim: rgb(0 0 0 / 35%);
+  --shadow-overlay: 0 20px 60px -12px rgb(0 0 0 / 35%);
 
   --stage: radial-gradient(120% 120% at 30% 0%, #ffffff, #e7e5dd 75%);
 
@@ -136,6 +139,8 @@
   --shadow-control: 0 1px 3px rgb(0 0 0 / 40%);
   --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 7%);
   --overlay: rgb(16 29 43 / 72%);
+  --scrim: rgb(0 0 0 / 55%);
+  --shadow-overlay: 0 0 0 0.5px rgb(255 255 255 / 10%), 0 20px 60px -12px rgb(0 0 0 / 70%);
 
   --stage: radial-gradient(120% 120% at 30% 0%, #2a3f57, #0d1b2a 70%);
 

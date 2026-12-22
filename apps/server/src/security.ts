@@ -39,6 +39,12 @@ export function isSameOrigin(headers: FastifyRequest['headers']): boolean {
   return URL.canParse(origin) && new URL(origin).host === host;
 }
 
+/**
+ * Styles React Aria adds to the page: scrolling on what can be pressed, and the page standing still below a sheet
+ * on iOS. An update of the library may change them; e2e/overlays.spec.ts then fails with the new hash in its message.
+ */
+const LIBRARY_STYLE_HASHES = ["'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o='", "'sha256-gYiS/BvZvRcK27JIXTuwhZ3hs2+VJ1X+2gUlE+farlg='"];
+
 const inlineScriptHashes = (html: string) =>
   [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => `'sha256-${createHash('sha256').update(code ?? '').digest('base64')}'`);
 
@@ -52,6 +58,7 @@ export async function registerSecurity(app: App, { appOrigin, allowedHosts, html
         defaultSrc: ["'self'"],
         // The Draco decoder for 3D models is WebAssembly in a worker made from a blob.
         scriptSrc: ["'self'", "'wasm-unsafe-eval'", ...inlineScriptHashes(html)],
+        styleSrc: ["'self'", ...LIBRARY_STYLE_HASHES],
         workerSrc: ["'self'", 'blob:'],
         // Textures inside a .glb file are loaded through blob URLs.
         connectSrc: ["'self'", 'blob:', 'data:'],
