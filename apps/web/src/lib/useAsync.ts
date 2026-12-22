@@ -45,7 +45,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): Async
       active = false;
     };
     // `load` is a fresh closure on every render; `runKey` captures everything it depends on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [runKey]);
 
   const current = settled.depsKey === depsKey;
