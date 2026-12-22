@@ -36,6 +36,10 @@ The Vite dev server proxies `/api` to the API server.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Server and database status |
+| `GET` | `/api/auth` | Whether a login is required and whether the request has one |
+| `POST` | `/api/auth/login/options`, `/api/auth/login`, `/api/auth/code`, `/api/auth/logout` | Log in with a passkey or a login code, log out |
+| `GET`, `POST` | `/api/auth/passkeys` | List passkeys or add one (after `POST /api/auth/passkeys/options`) |
+| `DELETE` | `/api/auth/passkeys/:id` | Remove a passkey and end its sessions |
 | `GET`, `POST` | `/api/vehicles` | List or create vehicles |
 | `GET`, `PATCH`, `DELETE` | `/api/vehicles/:id` | Read, update or delete a vehicle (deleting removes its files) |
 | `PUT` | `/api/vehicles/:id/cover` | Set or clear the cover photo |
@@ -96,7 +100,7 @@ With an adapter connected, the live page also reads the engine control unit's fa
 
 ### 3D view
 
-Each vehicle page shows a stylised default car in an orbitable 3D view (three.js with React Three Fiber, loaded on demand). A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. Draco-compressed models load their decoder from Google's CDN.
+Each vehicle page shows a stylised default car in an orbitable 3D view (three.js with React Three Fiber, loaded on demand). A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. The decoder for Draco-compressed models is part of the app.
 
 ### Maintenance
 
@@ -120,11 +124,40 @@ SQLite via Drizzle ORM. Migrations live in `apps/server/drizzle` and are applied
 
 ## Self-hosting with Docker
 
+CI publishes an image of every tested state of `main` as `ghcr.io/rxf-sys/virage:latest` (also tagged with the version and the commit). Start it, and later update it, with:
+
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
-The app is then available on port 3000. The SQLite database and uploaded files live in `./data` (mounted to `/data` in the container), so back up that folder (see below).
+`docker compose up -d --build` builds from the working copy instead. The app is then available on port 3000. The SQLite database and uploaded files live in `./data` (mounted to `/data` in the container), so back up that folder (see below).
+
+### HTTPS and login
+
+Without further settings there is no login: everyone who reaches port 3000 can use the app. Set `APP_ORIGIN` to the https address of the app to turn on the passkey login. Passkeys belong to that host name, so choose one that stays. HTTPS is also what browsers require for live OBD over Bluetooth.
+
+With [Tailscale](https://tailscale.com/kb/1312/serve) on the host, which provides the name and the certificate:
+
+1. Turn on MagicDNS and HTTPS certificates in the Tailscale admin console.
+2. Make the app available in your tailnet:
+
+   ```bash
+   tailscale serve --bg 3000
+   ```
+
+3. Put the address it prints into `.env` next to `docker-compose.yml`, for example `APP_ORIGIN=https://virage.example.ts.net`, and run `docker compose up -d`.
+4. Create a login code, open the address and enter it. It is valid once within 15 minutes:
+
+   ```bash
+   docker exec virage node apps/server/dist/cli/login-code.js
+   ```
+
+5. Set up a passkey on the *Zugang* page, then a second one on another device.
+
+The same command gets you back in when no passkey is left, after a change of the host name or after restoring a backup from before the login. Sessions last 30 days from the last use; removing a passkey ends the sessions it opened. To go back to no login, empty `APP_ORIGIN`.
+
+With the login on, pages opened at any other address are redirected to `APP_ORIGIN` and API calls there are refused. Without it the app answers at IP addresses, plain machine names and private domains (`.local`, `.lan`, `.internal`, `.home.arpa`, `.fritz.box`, `.ts.net`); add others to `ALLOWED_HOSTS`. Changes sent from other websites are always refused.
 
 ### Backup and restore
 
@@ -153,6 +186,9 @@ It checks the whole archive before it changes anything and moves the replaced da
 | `PORT` | `3000` | Port the server listens on |
 | `HOST` | `0.0.0.0` | Interface the server binds to |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Database and uploads |
+| `APP_ORIGIN` | – | Address the app is opened with, e.g. `https://virage.example.ts.net`; turns on the passkey login |
+| `ALLOWED_HOSTS` | – | Comma-separated host names to accept while the login is off |
+| `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone of the daily backup |
 | `BACKUP_DIR` | `DATA_DIR/backups` | Daily backups and database copies made before migrations |
 | `BACKUP_KEEP` | `7` | Number of daily backups to keep, `0` turns them off |
 | `WEB_DIST` | `apps/web/dist` | Built web app to serve |
