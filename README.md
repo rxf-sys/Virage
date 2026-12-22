@@ -78,7 +78,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/vehicles/:id/performance` | Acceleration runs (0–100, 100–200 km/h) of every log of a vehicle |
 | `GET` | `/api/logs/:id/file` | Download the original CSV |
 
-Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB. The first photo becomes the cover automatically.
+Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB, recognised by their content. The first photo becomes the cover automatically.
 
 ### Versioning
 
@@ -124,11 +124,25 @@ SQLite via Drizzle ORM. Migrations live in `apps/server/drizzle` and are applied
 docker compose up -d --build
 ```
 
-The app is then available on port 3000. The SQLite database and uploaded files live in `./data` (mounted to `/data` in the container), so back up that folder.
+The app is then available on port 3000. The SQLite database and uploaded files live in `./data` (mounted to `/data` in the container), so back up that folder (see below).
 
 ### Backup and restore
 
-*Backup herunterladen* on the garage page (or `GET /api/backup`) downloads a ZIP with a consistent copy of the database (`virage.db`), every upload (`uploads/…`) and a `backup.json` with the date. The layout matches `DATA_DIR`, so to restore: stop the server, unpack the ZIP into an empty `DATA_DIR`, start the server. The archive is built in memory and limited to 4 GB.
+*Backup herunterladen* on the garage page (or `GET /api/backup`) downloads a ZIP with a consistent copy of the database (`virage.db`), every upload (`uploads/…`) and a `backup.json` with the date. It is streamed, so its size is not limited by memory.
+
+The server also writes the same archive once a day to `DATA_DIR/backups` (`virage-auto-….zip`), at the first hourly check after 3 am server time or right after the start when one was missed, and keeps the newest seven. Each one is a full copy of all uploads, so plan disk space for that or lower `BACKUP_KEEP`. When the disk is too full the backup is skipped and the server logs an error. These backups are on the same disk as the data: point `BACKUP_DIR` to another disk or copy them elsewhere.
+
+Before a new version migrates the database, the server saves a copy of it as `virage-before-migration-….db` in the same folder and keeps the newest five.
+
+To restore, stop the server and run the restore command with a backup from the data folder:
+
+```bash
+docker compose stop
+docker compose run --rm virage node apps/server/dist/cli/restore.js /data/backups/<backup>.zip
+docker compose start
+```
+
+It checks the whole archive before it changes anything and moves the replaced data to `DATA_DIR/before-restore-…`, which can be deleted once everything works. Backups made by older versions work too and are migrated on the next start.
 
 ### Vehicle dossier
 
@@ -139,6 +153,8 @@ The app is then available on port 3000. The SQLite database and uploaded files l
 | `PORT` | `3000` | Port the server listens on |
 | `HOST` | `0.0.0.0` | Interface the server binds to |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Database and uploads |
+| `BACKUP_DIR` | `DATA_DIR/backups` | Daily backups and database copies made before migrations |
+| `BACKUP_KEEP` | `7` | Number of daily backups to keep, `0` turns them off |
 | `WEB_DIST` | `apps/web/dist` | Built web app to serve |
 
 ## Brand
