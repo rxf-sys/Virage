@@ -6,6 +6,7 @@ import { preloadPages, routes } from './app/routes';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/patterns.css';
 import './styles/projects.css';
 import './styles/maintenance.css';
 import './styles/logs.css';
@@ -29,4 +30,4 @@ createRoot(root).render(
 );
 
 const PRELOAD_DELAY_MS = 2000;
-window.addEventListener('load', () => setTimeout(preloadPages, PRELOAD_DELAY_MS));
+window.addEventListener('load', () => setTimeout(() => void preloadPages(), PRELOAD_DELAY_MS));

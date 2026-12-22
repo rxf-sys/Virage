@@ -1,14 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 import { RouteError } from './RouteError';
-import { routes } from './routes';
+import { preloadPages, routes } from './routes';
 
 function renderAt(path: string) {
   return render(<App router={createMemoryRouter(routes, { initialEntries: [path] })} />);
 }
+
+// Compiling a page takes longer than the queries below wait on a busy machine.
+beforeAll(preloadPages, 30_000);
 
 afterEach(() => {
   cleanup();
