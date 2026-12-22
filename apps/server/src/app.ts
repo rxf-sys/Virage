@@ -3,6 +3,7 @@ import path from 'node:path';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { registerAuth } from './auth.js';
 import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
 import { fileRoutes, MAX_UPLOAD_BYTES } from './routes/files.js';
 import { faultRoutes } from './routes/faults.js';
@@ -16,24 +17,38 @@ import { backupRoutes } from './routes/backup.js';
 import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
 import { wishlistRoutes } from './routes/wishlist.js';
+import { registerSecurity } from './security.js';
 
 export interface AppOptions {
   db: DatabaseHandle;
   /** Directory where uploaded photos and documents are stored. */
   uploadsDir: string;
+  /** Directory for backups; holds the temporary database copy during a download. */
+  backupsDir: string;
   /** Directory of the built web app. Served when it contains index.html. */
   webDist?: string;
+  /** Address the app is opened with. Set, it turns on the passkey login. */
+  appOrigin?: string;
+  /** Further host names the app may be opened with while the login is off. */
+  allowedHosts?: string[];
   logger?: boolean;
 }
 
-export const APP_VERSION = '0.7.0';
+const packageFile = new URL('../package.json', import.meta.url);
+export const APP_VERSION = (JSON.parse(fs.readFileSync(packageFile, 'utf8')) as { version: string }).version;
 
-export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
+  const { db, uploadsDir, backupsDir, webDist, appOrigin, allowedHosts = [], logger = false } = options;
   const app = Fastify({ logger });
+  const indexFile = webDist ? path.join(webDist, 'index.html') : undefined;
+  const serveWeb = webDist !== undefined && indexFile !== undefined && fs.existsSync(indexFile);
+
+  await registerSecurity(app, { appOrigin, allowedHosts, html: serveWeb ? fs.readFileSync(indexFile, 'utf8') : '' });
+  await registerAuth(app, { orm: db.orm, appOrigin });
 
   await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
 
-  app.get('/api/health', async (_request, reply) => {
+  app.get('/api/health', { config: { public: true } }, async (_request, reply) => {
     let dbOk = false;
     try {
       dbOk = isDatabaseHealthy(db.sqlite);
@@ -58,10 +73,8 @@ export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppO
   await app.register(faultRoutes, { orm: db.orm });
   await app.register(wishlistRoutes, { orm: db.orm });
   await app.register(valueRoutes, { orm: db.orm });
-  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir });
+  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir });
 
-  const indexFile = webDist ? path.join(webDist, 'index.html') : undefined;
-  const serveWeb = webDist !== undefined && indexFile !== undefined && fs.existsSync(indexFile);
   if (serveWeb) {
     await app.register(fastifyStatic, { root: webDist, wildcard: false });
   }

@@ -1,10 +1,16 @@
 services:
   virage:
+    image: ghcr.io/rxf-sys/virage:latest
+    # Only used by `docker compose up --build`, to run a local change.
     build: .
-    image: virage:latest
     container_name: virage
     restart: unless-stopped
     ports:
       - "3000:3000"
+    environment:
+      # Address with https, e.g. https://virage.example.ts.net. Turns on the passkey login.
+      APP_ORIGIN: ${APP_ORIGIN:-}
+      # Decides when the daily backup is due.
+      TZ: ${TZ:-Europe/Berlin}
     volumes:
       - ./data:/data

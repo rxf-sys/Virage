@@ -11,7 +11,8 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': 'http://localhost:3000',
+      // The server compares the Host header with the page's origin, so keep it.
+      '/api': { target: 'http://localhost:3000', changeOrigin: false },
     },
   },
   test: {

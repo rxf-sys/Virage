@@ -6,13 +6,14 @@ import { and, asc, desc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Orm } from '../db/client.js';
 import { files, type FileRow, vehicles } from '../db/schema.js';
+import { type DetectedType, detectFileType } from '../fileType.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue, todayIso } from '../maintenance.js';
 import { vehicleLabel } from './vehicles.js';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
-const ALLOWED_TYPES: Record<string, { kind: FileRow['kind']; ext: string }> = {
+const FILE_TYPES: Record<DetectedType, { kind: FileRow['kind']; ext: string }> = {
   'image/jpeg': { kind: 'photo', ext: '.jpg' },
   'image/png': { kind: 'photo', ext: '.png' },
   'image/webp': { kind: 'photo', ext: '.webp' },
@@ -20,25 +21,6 @@ const ALLOWED_TYPES: Record<string, { kind: FileRow['kind']; ext: string }> = {
   'application/pdf': { kind: 'document', ext: '.pdf' },
   'model/gltf-binary': { kind: 'model', ext: '.glb' },
 };
-
-/** Browsers rarely know the glTF MIME type, so binary uploads named *.glb count as models. */
-function resolveType(mimetype: string, filename: string) {
-  const known = ALLOWED_TYPES[mimetype];
-  if (known) return known;
-  const generic = mimetype === 'application/octet-stream' || mimetype === '';
-  return generic && filename.toLowerCase().endsWith('.glb') ? ALLOWED_TYPES['model/gltf-binary'] : undefined;
-}
-
-/** Binary glTF files start with the ASCII magic "glTF". */
-async function isGlb(filePath: string) {
-  const handle = await fs.open(filePath, 'r');
-  try {
-    const { buffer, bytesRead } = await handle.read(Buffer.alloc(4), 0, 4, 0);
-    return bytesRead === 4 && buffer.toString('latin1') === 'glTF';
-  } finally {
-    await handle.close();
-  }
-}
 
 export const DOCUMENT_CATEGORIES = ['registration', 'approval', 'invoice', 'inspection', 'insurance', 'other'] as const;
 type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
@@ -102,38 +84,34 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       const upload = await request.file({ limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
       if (!upload) return reply.code(400).send({ error: 'Bad Request', message: 'no file in request' });
 
-      const resolved = resolveType(upload.mimetype, upload.filename);
-      if (!resolved) {
-        upload.file.resume();
-        return reply.code(415).send({ error: 'Unsupported Media Type', message: `unsupported file type: ${upload.mimetype}` });
-      }
-      const asSideView = request.query.kind === 'sideview';
-      if (asSideView && (resolved.kind !== 'photo' || upload.mimetype === 'image/heic')) {
-        upload.file.resume();
-        return reply.code(415).send({ error: 'Unsupported Media Type', message: 'a side view must be a JPEG, PNG or WebP image' });
-      }
-      const type = asSideView ? { ...resolved, kind: 'sideview' as const } : resolved;
-
       const id = newId();
-      const storageName = `${id}${type.ext}`;
       const dir = path.join(uploadsDir, vehicle.id);
-      const target = path.join(dir, storageName);
+      const incoming = path.join(dir, `${id}.part`);
+      const reject = async (status: number, error: string, message: string) => {
+        await fs.rm(incoming, { force: true });
+        return reply.code(status).send({ error, message });
+      };
       await fs.mkdir(dir, { recursive: true });
       try {
-        await pipeline(upload.file, createWriteStream(target));
+        await pipeline(upload.file, createWriteStream(incoming));
       } catch (error) {
-        await fs.rm(target, { force: true });
+        await fs.rm(incoming, { force: true });
         throw error;
       }
-      if (upload.file.truncated) {
-        await fs.rm(target, { force: true });
-        return reply.code(413).send({ error: 'Payload Too Large', message: `files are limited to ${MAX_UPLOAD_BYTES} bytes` });
-      }
+      if (upload.file.truncated) return reject(413, 'Payload Too Large', `files are limited to ${MAX_UPLOAD_BYTES} bytes`);
 
-      if (type.kind === 'model' && !(await isGlb(target))) {
-        await fs.rm(target, { force: true });
-        return reply.code(415).send({ error: 'Unsupported Media Type', message: 'not a binary glTF (.glb) file' });
+      // The content decides, not the MIME type or file name sent by the client.
+      const mimeType = await detectFileType(incoming);
+      if (!mimeType) return reject(415, 'Unsupported Media Type', `unsupported file content (sent as ${upload.mimetype})`);
+      const detected = FILE_TYPES[mimeType];
+      const asSideView = request.query.kind === 'sideview';
+      if (asSideView && (detected.kind !== 'photo' || mimeType === 'image/heic')) {
+        return reject(415, 'Unsupported Media Type', 'a side view must be a JPEG, PNG or WebP image');
       }
+      const type = asSideView ? { ...detected, kind: 'sideview' as const } : detected;
+      const storageName = `${id}${type.ext}`;
+      const target = path.join(dir, storageName);
+      await fs.rename(incoming, target);
 
       const { size } = await fs.stat(target);
       const category = type.kind === 'document' ? (request.query.category ?? 'other') : null;
@@ -145,7 +123,7 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
           kind: type.kind,
           category,
           originalName: path.basename(upload.filename).slice(0, 200) || storageName,
-          mimeType: type.kind === 'model' ? 'model/gltf-binary' : upload.mimetype,
+          mimeType,
           sizeBytes: size,
           storageName,
         })
@@ -181,6 +159,8 @@ export async function fileRoutes(app: FastifyInstance, { orm, uploadsDir }: File
       return reply.code(404).send({ error: 'Not Found', message: 'file content missing' });
     }
     return reply
+      // Browsers apply the page's policy to their built-in PDF viewer, which it would break.
+      .removeHeader('content-security-policy')
       .type(row.mimeType)
       .header('content-length', row.sizeBytes)
       .header('cache-control', 'private, max-age=31536000, immutable')

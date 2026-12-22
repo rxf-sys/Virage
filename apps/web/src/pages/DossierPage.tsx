@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { LogoMark } from '../components/Logo';
+import { TableWrap } from '../components/TableWrap';
 import { api } from '../lib/api';
 import { vehicleFacts } from '../lib/facts';
 import { formatDate, formatNumber, vehicleTitle } from '../lib/format';
@@ -128,45 +129,47 @@ export function DossierPage() {
         {installed.length === 0 ? (
           <p className="muted">Keine verbauten Teile erfasst.</p>
         ) : (
-          <table className="dossier__table">
-            <thead>
-              <tr>
-                <th scope="col">Teil</th>
-                <th scope="col">Kategorie</th>
-                <th scope="col">Teilenummer</th>
-                <th scope="col">Verbaut</th>
-                <th scope="col">Eintragung</th>
-                <th scope="col" className="num">
-                  Preis
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {installed.map((p) => (
-                <tr key={p.id}>
-                  <td>
-                    {p.name}
-                    {p.brand && ` · ${p.brand}`}
-                    {p.quantity > 1 && ` (${p.quantity}×)`}
-                  </td>
-                  <td>{PART_CATEGORY_LABELS[p.category]}</td>
-                  <td>{p.partNumber ?? '–'}</td>
-                  <td>
-                    {formatDate(p.installedAt)}
-                    {p.installedMileageKm !== null && ` · ${formatNumber(p.installedMileageKm)} km`}
-                  </td>
-                  <td>{p.needsApproval ? 'nötig' : '–'}</td>
-                  <td className="num">{p.priceCents !== null ? formatEuro(p.priceCents * p.quantity) : '–'}</td>
+          <TableWrap label="Verbaute Teile">
+            <table className="dossier__table">
+              <thead>
+                <tr>
+                  <th scope="col">Teil</th>
+                  <th scope="col">Kategorie</th>
+                  <th scope="col">Teilenummer</th>
+                  <th scope="col">Verbaut</th>
+                  <th scope="col">Eintragung</th>
+                  <th scope="col" className="num">
+                    Preis
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={5}>Summe</td>
-                <td className="num">{formatEuro(partsTotal)}</td>
-              </tr>
-            </tfoot>
-          </table>
+              </thead>
+              <tbody>
+                {installed.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      {p.name}
+                      {p.brand && ` · ${p.brand}`}
+                      {p.quantity > 1 && ` (${p.quantity}×)`}
+                    </td>
+                    <td>{PART_CATEGORY_LABELS[p.category]}</td>
+                    <td>{p.partNumber ?? '–'}</td>
+                    <td>
+                      {formatDate(p.installedAt)}
+                      {p.installedMileageKm !== null && ` · ${formatNumber(p.installedMileageKm)} km`}
+                    </td>
+                    <td>{p.needsApproval ? 'nötig' : '–'}</td>
+                    <td className="num">{p.priceCents !== null ? formatEuro(p.priceCents * p.quantity) : '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan={5}>Summe</td>
+                  <td className="num">{formatEuro(partsTotal)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </TableWrap>
         )}
       </section>
 
@@ -193,33 +196,35 @@ export function DossierPage() {
         {history.length === 0 ? (
           <p className="muted">Keine Wartung erfasst.</p>
         ) : (
-          <table className="dossier__table">
-            <thead>
-              <tr>
-                <th scope="col">Datum</th>
-                <th scope="col">Arbeit</th>
-                <th scope="col">Kilometer</th>
-                <th scope="col">Werkstatt</th>
-                <th scope="col" className="num">
-                  Kosten
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((s) => (
-                <tr key={s.id}>
-                  <td>{formatDate(s.date)}</td>
-                  <td>
-                    {s.title}
-                    {s.title !== SERVICE_TYPE_LABELS[s.type] && <span className="muted"> · {SERVICE_TYPE_LABELS[s.type]}</span>}
-                  </td>
-                  <td>{s.mileageKm !== null ? `${formatNumber(s.mileageKm)} km` : '–'}</td>
-                  <td>{s.workshop ?? '–'}</td>
-                  <td className="num">{s.costCents !== null ? formatEuro(s.costCents) : '–'}</td>
+          <TableWrap label="Wartungshistorie">
+            <table className="dossier__table">
+              <thead>
+                <tr>
+                  <th scope="col">Datum</th>
+                  <th scope="col">Arbeit</th>
+                  <th scope="col">Kilometer</th>
+                  <th scope="col">Werkstatt</th>
+                  <th scope="col" className="num">
+                    Kosten
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {history.map((s) => (
+                  <tr key={s.id}>
+                    <td>{formatDate(s.date)}</td>
+                    <td>
+                      {s.title}
+                      {s.title !== SERVICE_TYPE_LABELS[s.type] && <span className="muted"> · {SERVICE_TYPE_LABELS[s.type]}</span>}
+                    </td>
+                    <td>{s.mileageKm !== null ? `${formatNumber(s.mileageKm)} km` : '–'}</td>
+                    <td>{s.workshop ?? '–'}</td>
+                    <td className="num">{s.costCents !== null ? formatEuro(s.costCents) : '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
         )}
       </section>
 

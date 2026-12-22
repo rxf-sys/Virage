@@ -85,6 +85,9 @@ describe('3D model upload', () => {
 
   it('rejects files that only pretend to be glb', async () => {
     expect((await upload('fake.glb', 'application/octet-stream', Buffer.from('not a model'))).statusCode).toBe(415);
-    expect((await upload('fake.bin', 'application/octet-stream', glb)).statusCode).toBe(415);
+  });
+
+  it('recognises a model by its content even without the .glb extension', async () => {
+    expect((await upload('golf.bin', 'application/octet-stream', glb)).json()).toMatchObject({ kind: 'model', mimeType: 'model/gltf-binary' });
   });
 });

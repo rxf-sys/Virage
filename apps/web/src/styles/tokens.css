@@ -14,6 +14,8 @@
   --fill: rgb(0 0 0 / 5%);
   --fill-strong: rgb(0 0 0 / 9%);
   --hairline: rgb(0 0 0 / 9%);
+  /* Outline of form controls, 3:1 against every surface. */
+  --control-border: #85858b;
 
   --label: #1d1d1f;
   --label-2: #636366;
@@ -22,10 +24,11 @@
 
   --accent: #4e6b55;
   --accent-hover: #425c48;
-  --green: #248a3d;
-  --orange: #c25e00;
-  --red: #d70015;
-  --info: #5e5ce6;
+  /* Text in these colours keeps 4.5:1 on every surface, including tinted list rows. */
+  --green: #1f7534;
+  --orange: #a24d00;
+  --red: #c80014;
+  --info: #5452d6;
   --gray: #8e8e93;
   --icon-tint: #4e6b55;
 
@@ -65,6 +68,7 @@
   --fill: rgb(255 255 255 / 7%);
   --fill-strong: rgb(255 255 255 / 12%);
   --hairline: rgb(255 255 255 / 9%);
+  --control-border: #7c8997;
 
   --label: #f4f1de;
   --label-2: #a9b2bd;
@@ -75,8 +79,8 @@
   --accent-hover: #a3bfa8;
   --green: #30d158;
   --orange: #ff9f0a;
-  --red: #ff453a;
-  --info: #7d7aff;
+  --red: #ff6961;
+  --info: #9a98ff;
   --gray: #8e8e93;
   --icon-tint: #9db8a2;
 

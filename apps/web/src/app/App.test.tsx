@@ -169,7 +169,7 @@ describe('Versions', () => {
     });
     expect(buildTab.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByText('Stage 1')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'V2 mit V1 vergleichen' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
+    expect(screen.getByRole('link', { name: 'Was ist neu? V2 gegenüber V1' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
     expect(await screen.findByText('Downpipe: Verbaut')).toBeTruthy();
   });
 
@@ -660,5 +660,70 @@ describe('Live data', () => {
 
     // Saving opens the new log; leaving the page stops the simulator.
     expect(await screen.findByRole('heading', { level: 1, name: /^Live / })).toBeTruthy();
+  });
+});
+
+describe('Login', () => {
+  const locked = { required: true, authenticated: false } as const;
+
+  /** Lets the mock answer 401 like a server without a session until a login call succeeds. */
+  function installLockedApi(hasPasskeys: boolean) {
+    const mock = installMockApi([makeVehicle()], { auth: { ...locked, hasPasskeys } });
+    const answer = fetch;
+    let loggedIn = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const reply = (status: number) => new Response(status === 204 ? null : '{}', { status });
+        if (url === '/api/auth/code') {
+          loggedIn = (JSON.parse(String(init?.body)) as { code: string }).code === 'GOOD-CODE';
+          return reply(loggedIn ? 204 : 401);
+        }
+        if (!loggedIn && !['/api/auth', '/api/health'].includes(url)) return reply(401);
+        return answer(url, init);
+      }),
+    );
+    return mock;
+  }
+
+  it('asks for a login code while there is no passkey and continues to the passkey setup', async () => {
+    installLockedApi(false);
+    renderAt('/');
+    expect(await screen.findByRole('heading', { name: 'Bei Virage anmelden' })).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mit Passkey anmelden' })).toBeNull();
+
+    const submit = async (code: string) => {
+      fireEvent.change(screen.getByLabelText('Anmeldecode'), { target: { value: code } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Mit Code anmelden' }));
+      });
+    };
+    await submit('BAD');
+    expect(screen.getByRole('alert').textContent).toContain('falsch, abgelaufen oder schon benutzt');
+    await submit('GOOD-CODE');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Zugang' })).toBeTruthy();
+    expect(await screen.findByText(/Noch kein Passkey eingerichtet/)).toBeTruthy();
+  });
+
+  it('lists passkeys and offers no way to remove the one in use', async () => {
+    installMockApi([], {
+      auth: { required: true, authenticated: true, hasPasskeys: true },
+      passkeys: [
+        { id: 'a', name: 'iPhone', createdAt: '2026-12-01T10:00:00Z', lastUsedAt: null, current: false },
+        { id: 'b', name: 'Mac', createdAt: '2026-12-02T10:00:00Z', lastUsedAt: '2026-12-20T10:00:00Z', current: true },
+      ],
+    });
+    renderAt('/access');
+    expect(await screen.findByRole('button', { name: 'Passkey iPhone entfernen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Passkey Mac entfernen' })).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Zugang' })).toBeTruthy();
+  });
+
+  it('hides the access page from the navigation while the login is off', async () => {
+    installMockApi();
+    renderAt('/');
+    expect(await screen.findByRole('heading', { name: 'Noch keine Fahrzeuge' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Zugang' })).toBeNull();
   });
 });

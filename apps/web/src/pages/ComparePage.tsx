@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
+import { TableWrap } from '../components/TableWrap';
 import { api } from '../lib/api';
 import { fieldLabel, formatFieldValue } from '../lib/describe';
 import { formatDate, vehicleTitle } from '../lib/format';
@@ -126,24 +127,26 @@ function ComparisonView({ comparison }: { comparison: Comparison }) {
       {fields.length > 0 && (
         <section className="card section" aria-labelledby="diff-spec">
           <h2 id="diff-spec">Stammdaten</h2>
-          <table className="diff-table">
-            <thead>
-              <tr>
-                <th scope="col">Feld</th>
-                <th scope="col">Vorher</th>
-                <th scope="col">Nachher</th>
-              </tr>
-            </thead>
-            <tbody>
-              {fields.map(([field, [before, after]]) => (
-                <tr key={field}>
-                  <th scope="row">{fieldLabel(field)}</th>
-                  <td className="diff-table__before">{formatFieldValue(field, before)}</td>
-                  <td className="diff-table__after">{formatFieldValue(field, after)}</td>
+          <TableWrap label="Geänderte Stammdaten">
+            <table className="diff-table">
+              <thead>
+                <tr>
+                  <th scope="col">Feld</th>
+                  <th scope="col">Vorher</th>
+                  <th scope="col">Nachher</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {fields.map(([field, [before, after]]) => (
+                  <tr key={field}>
+                    <th scope="row">{fieldLabel(field)}</th>
+                    <td className="diff-table__before">{formatFieldValue(field, before)}</td>
+                    <td className="diff-table__after">{formatFieldValue(field, after)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
         </section>
       )}
 

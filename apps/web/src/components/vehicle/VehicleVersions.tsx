@@ -110,7 +110,7 @@ export function VehicleVersions({ vehicleId, onChanged }: VehicleVersionsProps) 
                     <Link
                       to={`/vehicles/${vehicleId}/compare?from=${previous.id}&to=${version.id}`}
                       className="btn btn--small"
-                      aria-label={`V${version.number} mit V${previous.number} vergleichen`}
+                      aria-label={`Was ist neu? V${version.number} gegenüber V${previous.number}`}
                     >
                       Was ist neu?
                     </Link>
@@ -118,7 +118,7 @@ export function VehicleVersions({ vehicleId, onChanged }: VehicleVersionsProps) 
                   <Link
                     to={`/vehicles/${vehicleId}/compare?from=${version.id}`}
                     className="btn btn--small"
-                    aria-label={`V${version.number} mit aktuellem Stand vergleichen`}
+                    aria-label={`V${version.number} mit heute vergleichen`}
                   >
                     Mit heute
                   </Link>

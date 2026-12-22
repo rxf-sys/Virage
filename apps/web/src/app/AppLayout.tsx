@@ -6,7 +6,8 @@ import { api } from '../lib/api';
 import { THEME_CHOICES, THEME_LABELS, useTheme } from '../lib/theme';
 import { useAsync } from '../lib/useAsync';
 import { type ServerStatus, useServerHealth } from '../lib/useServerHealth';
-import { NAV_ITEMS } from './navigation';
+import { useAuth } from './auth';
+import { ACCESS_ITEM, NAV_ITEMS } from './navigation';
 
 const STATUS_TEXT: Record<ServerStatus, string> = {
   checking: 'Server wird geprüft …',
@@ -20,6 +21,8 @@ export function AppLayout() {
   const reduceMotion = useReducedMotion();
   const serverStatus = useServerHealth();
   const { choice, choose } = useTheme();
+  const { loginEnabled } = useAuth();
+  const navItems = loginEnabled ? [...NAV_ITEMS, ACCESS_ITEM] : NAV_ITEMS;
   // Reload the vehicle list when the route changes, so added or renamed vehicles show up.
   const vehicles = useAsync(() => api.listVehicles(), [location.pathname]);
 
@@ -31,7 +34,7 @@ export function AppLayout() {
             <LogoMark size={22} animate color="var(--label)" />
             Virage
           </Link>
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

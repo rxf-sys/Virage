@@ -169,7 +169,9 @@
   cursor: wait;
 }
 
+/* Positioned, so that visually hidden labels inside are clipped with the table. */
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 .parts-table,
@@ -188,19 +190,32 @@
   border-bottom: 1px solid var(--hairline);
 }
 .parts-table td,
+.parts-table tbody th,
 .diff-table td,
 .diff-table tbody th {
   padding: 10px;
   border-bottom: 1px solid var(--hairline);
   vertical-align: middle;
 }
+.parts-table tbody th {
+  font-size: inherit;
+  color: var(--label);
+}
 .parts-table .num {
   text-align: right;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .parts-table__name {
   display: block;
   font-weight: 600;
+}
+.parts-table__row--removed,
+.parts-table__row--removed .parts-table__name {
+  color: var(--label-2);
+}
+.parts-table__row--removed .parts-table__name {
+  text-decoration: line-through;
 }
 .parts-table__meta {
   display: flex;
@@ -488,7 +503,18 @@
   .part-form__name {
     grid-column: auto;
   }
+  .segmented__option {
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
   .version {
     flex-wrap: wrap;
+  }
+  /* The text gets the rest of the first line, the actions a line of their own. */
+  .version__main {
+    flex-basis: calc(100% - 54px);
+  }
+  .version .actions {
+    flex-basis: 100%;
   }
 }

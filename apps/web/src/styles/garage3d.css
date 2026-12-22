@@ -29,6 +29,8 @@
 }
 
 .scene-fallback {
+  align-content: center;
+  gap: 12px;
   display: grid;
   place-items: center;
   height: 100%;
@@ -36,6 +38,10 @@
   padding: 24px;
   color: var(--label-2);
   text-align: center;
+}
+
+.scene-fallback p {
+  margin: 0;
 }
 
 .garage3d__hint {

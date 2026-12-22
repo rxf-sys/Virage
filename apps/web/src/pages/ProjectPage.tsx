@@ -5,6 +5,7 @@ import { BudgetBar } from '../components/BudgetBar';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
+import { TableWrap } from '../components/TableWrap';
 import { api } from '../lib/api';
 import { formatDate } from '../lib/format';
 import { centsToInput, formatEuro, parseEuro } from '../lib/money';
@@ -176,7 +177,7 @@ export function ProjectPage() {
         {p.parts.length === 0 ? (
           <p className="muted">Noch keine Teile. Füge unten das erste Teil hinzu.</p>
         ) : (
-          <div className="table-wrap">
+          <TableWrap label="Teile">
             <table className="parts-table">
               <thead>
                 <tr>
@@ -201,7 +202,8 @@ export function ProjectPage() {
                       key={part.id}
                       layout
                       initial={{ opacity: 0 }}
-                      animate={{ opacity: part.status === 'removed' ? 0.55 : 1 }}
+                      className={part.status === 'removed' ? 'parts-table__row--removed' : undefined}
+                      animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                     >
                       <td>
@@ -249,7 +251,7 @@ export function ProjectPage() {
                 </AnimatePresence>
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         )}
         <PartForm busy={busy} onAdd={(input) => run(() => api.createPart(p.id, input))} />
       </section>

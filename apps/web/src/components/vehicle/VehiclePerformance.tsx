@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { bestByVersion, formatRunTime, PRECISE_GAP_S, SEGMENTS, segmentLabel } from '../../lib/performance';
 import { useAsync } from '../../lib/useAsync';
 import { ErrorNotice } from '../ErrorNotice';
+import { TableWrap } from '../TableWrap';
 
 /** Measuring logs tab: best acceleration times per build version. */
 export function VehiclePerformance({ vehicleId, refreshKey }: { vehicleId: string; refreshKey?: number }) {
@@ -25,40 +26,42 @@ export function VehiclePerformance({ vehicleId, refreshKey }: { vehicleId: strin
         <p className="muted">Noch keine Beschleunigung gefunden. Messfahrten mit Geschwindigkeitskanal werden automatisch ausgewertet.</p>
       )}
       {groups.length > 0 && (
-        <table className="perf-table">
-          <thead>
-            <tr>
-              <th scope="col">Version</th>
-              {SEGMENTS.map(([from, to]) => (
-                <th key={from} scope="col">
-                  {segmentLabel(from, to)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((group) => (
-              <tr key={group.versionId ?? 'none'}>
-                <th scope="row">{versionLabel(group.versionId)}</th>
-                {SEGMENTS.map(([from, to]) => {
-                  const best = group.best[`${from}-${to}`];
-                  return (
-                    <td key={from}>
-                      {best ? (
-                        <Link to={`/logs/${best.logId}`} title={best.logTitle}>
-                          {formatRunTime(best.run.seconds)}
-                          {best.run.maxGapS > PRECISE_GAP_S && ' (grob)'}
-                        </Link>
-                      ) : (
-                        '–'
-                      )}
-                    </td>
-                  );
-                })}
+        <TableWrap label="Bestzeiten je Version">
+          <table className="perf-table">
+            <thead>
+              <tr>
+                <th scope="col">Version</th>
+                {SEGMENTS.map(([from, to]) => (
+                  <th key={from} scope="col">
+                    {segmentLabel(from, to)}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {groups.map((group) => (
+                <tr key={group.versionId ?? 'none'}>
+                  <th scope="row">{versionLabel(group.versionId)}</th>
+                  {SEGMENTS.map(([from, to]) => {
+                    const best = group.best[`${from}-${to}`];
+                    return (
+                      <td key={from}>
+                        {best ? (
+                          <Link to={`/logs/${best.logId}`} title={best.logTitle}>
+                            {formatRunTime(best.run.seconds)}
+                            {best.run.maxGapS > PRECISE_GAP_S && ' (grob)'}
+                          </Link>
+                        ) : (
+                          '–'
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
       )}
     </section>
   );

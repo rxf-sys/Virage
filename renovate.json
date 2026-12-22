@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "Europe/Berlin",
+  "schedule": ["before 6am on the first day of the month"],
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 5,
+  "packageRules": [
+    {
+      "description": "Everything small in one pull request",
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "minor updates"
+    },
+    {
+      "description": "The React renderer for three.js only accepts certain React versions",
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom", "@react-three/**", "three", "@types/three"],
+      "groupName": "react and three"
+    },
+    {
+      "description": "Follows the Node version in .nvmrc and the Dockerfile",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "Only even Node releases get long-term support",
+      "matchPackageNames": ["node"],
+      "allowedVersions": "/^\\d*[02468]([.-]|$)/"
+    }
+  ]
+}

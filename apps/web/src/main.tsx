@@ -15,6 +15,8 @@ import './styles/faults.css';
 import './styles/wishlist.css';
 import './styles/value.css';
 import './styles/dossier.css';
+import './styles/access.css';
+import './styles/touch.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');

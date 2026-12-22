@@ -7,9 +7,12 @@ import { Vehicle3D } from './Vehicle3D';
 
 // WebGL is not available in jsdom; the stub exposes the scene's callbacks instead.
 vi.mock('./VehicleScene', () => ({
-  default: ({ placing, hotspots, selectedId, modelUrl, onPlace }: VehicleSceneProps) => (
-    <div data-testid="scene" data-model={modelUrl ?? 'default'} data-selected={selectedId ?? ''}>
+  default: ({ placing, hotspots, selectedId, modelUrl, modelAttempt, onPlace, onModelError }: VehicleSceneProps) => (
+    <div data-testid="scene" data-model={modelUrl ?? 'default'} data-attempt={modelAttempt} data-selected={selectedId ?? ''}>
       {hotspots.length} Markierungen
+      <button type="button" onClick={() => onModelError(new Error('Failed to fetch'))}>
+        Ladefehler auslösen
+      </button>
       {placing && (
         <button type="button" onClick={() => onPlace([1.3, 0.45, -0.8])}>
           Modell anklicken
@@ -68,6 +71,20 @@ describe('3D view', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Markierung speichern' }));
     expect(await screen.findByText('Bitte eine Bezeichnung eingeben.')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('offers a retry when the uploaded model could not be loaded', async () => {
+    installMockApi([makeVehicle()]);
+    renderSection([
+      { id: 'm1', vehicleId: 'v1', kind: 'model', category: null, originalName: 'golf.glb', mimeType: 'model/gltf-binary', sizeBytes: 10, expiresOn: null, due: null, createdAt: '', url: '/api/files/m1' },
+    ]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ladefehler auslösen' }));
+    expect(screen.getByRole('alert').textContent).toContain('konnte nicht geladen werden');
+    expect(screen.getByTestId('scene').dataset.attempt).toBe('0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByTestId('scene').dataset.attempt).toBe('1');
   });
 
   it('selects, edits and deletes existing hotspots and uses an uploaded model', async () => {

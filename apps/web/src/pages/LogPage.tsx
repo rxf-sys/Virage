@@ -5,6 +5,7 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { type ChartSeries, LogChart } from '../components/logs/LogChart';
 import { PerformancePanel } from '../components/logs/PerformancePanel';
 import { PageHeader } from '../components/PageHeader';
+import { TableWrap } from '../components/TableWrap';
 import { api } from '../lib/api';
 import { formatSeconds, formatValue } from '../lib/chart';
 import { formatDate, formatNumber } from '../lib/format';
@@ -224,7 +225,7 @@ export function LogPage() {
 
       <section className="card section" aria-labelledby="stats-heading">
         <h2 id="stats-heading">Werte</h2>
-        <div className="table-wrap">
+        <TableWrap label="Werte je Messkanal">
           <table className="parts-table">
             <thead>
               <tr>
@@ -251,7 +252,7 @@ export function LogPage() {
                 const match = other ? matchChannel(c, other.channels) : undefined;
                 return (
                   <tr key={c.id}>
-                    <th scope="row" className="parts-table__name">
+                    <th scope="row">
                       {channelLabel(c)}
                     </th>
                     <td>{c.unit ?? '–'}</td>
@@ -264,7 +265,7 @@ export function LogPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </section>
     </div>
   );

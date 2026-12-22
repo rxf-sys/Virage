@@ -32,7 +32,10 @@ export function supportsWebGl(): boolean {
   if (typeof window === 'undefined' || typeof window.WebGLRenderingContext === 'undefined') return false;
   try {
     const canvas = document.createElement('canvas');
-    return canvas.getContext('webgl2') !== null || canvas.getContext('webgl') !== null;
+    const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    // Phones allow only a few live contexts, so the probe must not keep one.
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return context !== null;
   } catch {
     // Some browsers throw instead of returning null when WebGL is blocked.
     return false;
