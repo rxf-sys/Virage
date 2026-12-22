@@ -11,19 +11,22 @@ export interface TestContext {
   db: DatabaseHandle;
   dir: string;
   uploadsDir: string;
+  backupsDir: string;
   close: () => Promise<void>;
 }
 
 export async function createTestContext(options: { webDist?: string } = {}): Promise<TestContext> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'virage-test-'));
   const uploadsDir = path.join(dir, 'uploads');
+  const backupsDir = path.join(dir, 'backups');
   const db = openDatabase(':memory:', DEFAULT_MIGRATIONS_DIR);
-  const app = await buildApp({ db, uploadsDir, webDist: options.webDist });
+  const app = await buildApp({ db, uploadsDir, backupsDir, webDist: options.webDist });
   return {
     app,
     db,
     dir,
     uploadsDir,
+    backupsDir,
     close: async () => {
       await app.close();
       if (db.sqlite.open) db.sqlite.close();

@@ -21,6 +21,8 @@ export interface AppOptions {
   db: DatabaseHandle;
   /** Directory where uploaded photos and documents are stored. */
   uploadsDir: string;
+  /** Directory for backups; holds the temporary database copy during a download. */
+  backupsDir: string;
   /** Directory of the built web app. Served when it contains index.html. */
   webDist?: string;
   logger?: boolean;
@@ -28,7 +30,7 @@ export interface AppOptions {
 
 export const APP_VERSION = '0.7.0';
 
-export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({ db, uploadsDir, backupsDir, webDist, logger = false }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
 
   await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
@@ -58,7 +60,7 @@ export async function buildApp({ db, uploadsDir, webDist, logger = false }: AppO
   await app.register(faultRoutes, { orm: db.orm });
   await app.register(wishlistRoutes, { orm: db.orm });
   await app.register(valueRoutes, { orm: db.orm });
-  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir });
+  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir });
 
   const indexFile = webDist ? path.join(webDist, 'index.html') : undefined;
   const serveWeb = webDist !== undefined && indexFile !== undefined && fs.existsSync(indexFile);

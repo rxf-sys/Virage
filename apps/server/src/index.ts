@@ -1,19 +1,25 @@
 import path from 'node:path';
 import { buildApp } from './app.js';
+import { startAutoBackup } from './backup.js';
 import { loadConfig } from './config.js';
 import { openDatabase } from './db/client.js';
 
 const config = loadConfig();
-const db = openDatabase(path.join(config.dataDir, 'virage.db'), config.migrationsDir);
+const uploadsDir = path.join(config.dataDir, 'uploads');
+const db = openDatabase(path.join(config.dataDir, 'virage.db'), config.migrationsDir, config.backupsDir);
 const app = await buildApp({
   db,
-  uploadsDir: path.join(config.dataDir, 'uploads'),
+  uploadsDir,
+  backupsDir: config.backupsDir,
   webDist: config.webDist,
   logger: true,
 });
 
+const stopAutoBackup = await startAutoBackup({ sqlite: db.sqlite, uploadsDir, backupsDir: config.backupsDir }, config.backupKeep, app.log);
+
 async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'shutting down');
+  await stopAutoBackup();
   await app.close();
   db.sqlite.close();
   process.exit(0);
