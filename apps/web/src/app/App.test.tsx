@@ -116,6 +116,8 @@ describe('Without a connection', () => {
     const { calls, vehicles, network } = installMockApi([makeVehicle({ mileageKm: 98_000 })]);
     renderAt('/vehicles/v1');
     await screen.findByRole('button', { name: 'Aktionen für das Fahrzeug' });
+    // The last request of the page starts after the button is there; without its answer the page would show an error of its own.
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/vehicles/v1/files')).toBe(true));
     network.down = true;
     await choose('Aktionen für das Fahrzeug', 'Kilometerstand eintragen');
     const field = await screen.findByLabelText('Kilometerstand', { selector: 'input' });
