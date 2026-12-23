@@ -330,6 +330,30 @@ export const sessions = sqliteTable('sessions', {
   createdAt: timestamps.createdAt,
 });
 
+/** Values of the whole installation. */
+export const settings = sqliteTable('settings', {
+  key: text('key', { enum: ['calendarToken', 'pushKeys'] }).primaryKey(),
+  value: text('value').notNull(),
+});
+
+/** Browsers that get notifications. */
+export const pushDevices = sqliteTable('push_devices', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** Address at the browser's push service, with the keys that only this browser can decrypt messages of. */
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  createdAt: timestamps.createdAt,
+});
+
+/** What was last sent about a reminder or document, so that nobody is told twice. */
+export const dueNotices = sqliteTable('due_notices', {
+  itemId: text('item_id').primaryKey(),
+  stage: text('stage').notNull(),
+});
+
+export type PushDeviceRow = typeof pushDevices.$inferSelect;
 export type PasskeyRow = typeof passkeys.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type VehicleRow = typeof vehicles.$inferSelect;

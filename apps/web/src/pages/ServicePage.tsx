@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { EmptyNote, EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { Icon } from '../components/Icon';
 import { CostOverview } from '../components/maintenance/CostOverview';
 import { ExpiringDocumentList } from '../components/documents/ExpiringDocumentList';
 import { ReminderList } from '../components/maintenance/ReminderList';
@@ -61,7 +62,15 @@ export function ServicePage() {
 
       {hasVehicles && (
         <>
-          <Section title="Fällig" query={reminders}>
+          <Section
+            title="Fällig"
+            query={reminders}
+            actions={
+              <Link to="/notifications" className="btn btn--icon" aria-label="Benachrichtigungen">
+                <Icon name="reminder" />
+              </Link>
+            }
+          >
             {documents.error && <ErrorNotice error={documents.error} onRetry={documents.refetch} />}
             {reminders.data && attention === 0 && (
               <EmptyNote icon="reminder">

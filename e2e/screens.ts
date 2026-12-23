@@ -43,6 +43,7 @@ export const SCREENS: Screen[] = [
   { name: 'live', url: () => '/live' },
   { name: 'service', url: () => '/service' },
   { name: 'settings', url: () => '/settings' },
+  { name: 'notifications', url: () => '/notifications' },
   { name: 'not found', url: () => '/gibt-es-nicht' },
   {
     name: 'search',

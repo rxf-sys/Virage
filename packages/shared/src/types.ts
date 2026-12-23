@@ -376,3 +376,31 @@ export interface Passkey {
   /** The passkey this session was opened with. */
   current: boolean;
 }
+
+/** Path of the calendar with all due dates; null while it is turned off. */
+export interface CalendarFeed {
+  path: string | null;
+}
+
+/** A browser that gets notifications. */
+export interface PushDevice {
+  id: string;
+  name: string;
+  /** Address at the browser's push service; tells a browser which entry is its own. */
+  endpoint: string;
+  createdAt: string;
+}
+
+export interface PushStatus {
+  /** Key a browser needs to subscribe. */
+  publicKey: string;
+  devices: PushDevice[];
+}
+
+/** Content of a notification, read by the service worker. */
+export interface PushMessage {
+  title: string;
+  body: string;
+  /** Page that opens on a tap. */
+  path: string;
+}

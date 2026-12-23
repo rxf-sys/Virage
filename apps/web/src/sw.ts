@@ -1,3 +1,4 @@
+import type { PushMessage } from '@virage/shared';
 import { cleanupOutdatedCaches, matchPrecache, type PrecacheEntry, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 
@@ -29,3 +30,22 @@ registerRoute(
     { denylist: [/^\/api\//] },
   ),
 );
+
+self.addEventListener('push', (event) => {
+  const { title, body, path } = event.data!.json() as PushMessage;
+  event.waitUntil(self.registration.showNotification(title, { body, icon: '/icons/icon-192.png', data: path }));
+});
+
+/** Opens the page in the app that is already running, otherwise in a new one. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data as string, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: 'window' });
+      if (!open) return self.clients.openWindow(url);
+      // At the same time: the right to focus a window ends shortly after the tap.
+      return Promise.all([open.focus(), open.navigate(url)]);
+    })(),
+  );
+});

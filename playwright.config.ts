@@ -13,7 +13,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'de-DE',
-    // Requests of a service worker cannot be replaced in tests; e2e/offline.spec.ts turns it on.
+    // Requests of a service worker cannot be replaced in tests; offline.spec.ts and push.spec.ts turn it on.
     serviceWorkers: 'block',
     contextOptions: { reducedMotion: 'reduce' },
   },

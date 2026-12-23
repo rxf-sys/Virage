@@ -1,5 +1,5 @@
 import type { PerformanceSegment } from '@virage/shared';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
@@ -138,6 +138,29 @@ describe('Data', () => {
     vehicles[0]!.model = 'Golf VIII';
     fireEvent.click(edit);
     expect(((await screen.findByLabelText(/^Modell/)) as HTMLInputElement).value).toBe('Golf VIII');
+  });
+});
+
+describe('Notifications', () => {
+  const devices = [{ id: 'd1', name: 'iPhone', endpoint: 'https://web.push.apple.com/a', createdAt: '2026-12-01T10:00:00.000Z' }];
+
+  it('says what is missing for notifications, and lets devices be tested and removed', async () => {
+    const { calls } = installMockApi([makeVehicle()], { push: { publicKey: 'AAAA', devices } });
+    renderAt('/notifications');
+    expect(await screen.findByText('Eingeschaltet am 01.12.2026')).toBeTruthy();
+    expect(await screen.findByText(/brauchen eine Adresse mit https/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Auf diesem Gerät einschalten' })).toBeNull();
+    await choose('Aktionen für das Gerät iPhone', 'Test senden');
+    await waitFor(() => expect(calls).toContainEqual({ method: 'POST', url: '/api/push/devices/d1/test', body: undefined }));
+  });
+
+  it('turns the calendar on and shows its address', async () => {
+    installMockApi([makeVehicle()]);
+    renderAt('/notifications');
+    fireEvent.click(await screen.findByRole('button', { name: 'Kalender einschalten' }));
+    const address = (await screen.findByLabelText('Adresse')) as HTMLInputElement;
+    expect(address.value).toBe(`${location.origin}/api/calendar/secret/virage.ics`);
+    expect(screen.getByRole('link', { name: 'Abonnieren' }).getAttribute('href')).toBe(`webcal://${location.host}/api/calendar/secret/virage.ics`);
   });
 });
 

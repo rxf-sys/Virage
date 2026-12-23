@@ -9,7 +9,7 @@ import { files, type FileRow, vehicles } from '../db/schema.js';
 import { badRequest, HttpError, notFound } from '../errors.js';
 import { type DetectedType, detectFileType } from '../fileType.js';
 import { newId } from '../ids.js';
-import { compareDue, computeDue, todayIso } from '../maintenance.js';
+import { compareDue, expiryDue, todayIso } from '../maintenance.js';
 import type { Thumbnails } from '../thumbnails.js';
 import type { App } from '../validation.js';
 import { requireVehicle, vehicleLabel } from './vehicles.js';
@@ -27,16 +27,6 @@ const FILE_TYPES: Record<DetectedType, { kind: FileRow['kind']; ext: string }> =
   'model/gltf-binary': { kind: 'model', ext: '.glb' },
 };
 
-/** Due status of a document's expiry date; null when it has none. */
-export const expiryDue = (expiresOn: string | null, today = todayIso()) =>
-  expiresOn
-    ? computeDue(
-        { intervalMonths: null, intervalKm: null, lastDoneDate: null, lastDoneKm: null, dueDate: expiresOn, dueKm: null },
-        null,
-        today,
-      )
-    : null;
-
 export function toFileDto(row: FileRow) {
   return {
     id: row.id,
@@ -47,7 +37,7 @@ export function toFileDto(row: FileRow) {
     mimeType: row.mimeType,
     sizeBytes: row.sizeBytes,
     expiresOn: row.expiresOn,
-    due: expiryDue(row.expiresOn),
+    due: row.expiresOn ? expiryDue(row.expiresOn, todayIso()) : null,
     createdAt: row.createdAt,
     url: `/api/files/${row.id}`,
   };
@@ -197,7 +187,7 @@ export async function fileRoutes(app: App, { orm, uploadsDir, thumbnails }: File
       .all();
     const today = todayIso();
     return rows
-      .map(({ file, vehicle }) => ({ ...toFileDto(file), due: expiryDue(file.expiresOn, today)!, vehicleLabel: vehicleLabel(vehicle) }))
+      .map(({ file, vehicle }) => ({ ...toFileDto(file), due: expiryDue(file.expiresOn!, today), vehicleLabel: vehicleLabel(vehicle) }))
       .sort((a, b) => compareDue(a.due, b.due));
   });
 

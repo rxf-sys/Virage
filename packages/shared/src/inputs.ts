@@ -228,3 +228,11 @@ export const logUpdate = changesOf(z.object({ title: text(120), notes: optionalT
 export type LogUpdate = z.input<typeof logUpdate>;
 
 export const loginCode = z.object({ code: z.string().max(50) });
+
+export const calendarParams = z.object({ token: z.string().max(100) });
+export const pushDeviceCreate = z.object({
+  name: text(60),
+  endpoint: z.string().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+export type PushDeviceCreate = z.input<typeof pushDeviceCreate>;

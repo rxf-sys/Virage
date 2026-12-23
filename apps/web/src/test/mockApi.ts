@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import type {
   AuthStatus,
+  CalendarFeed,
   Change,
   Comparison,
   CostSummary,
@@ -12,12 +13,13 @@ import type {
   Part,
   Passkey,
   ProjectDetail,
+  PushStatus,
   Reminder,
   ServiceEntry,
   StoredFile,
   Vehicle,
-  VersionSummary,
   VehicleValue,
+  VersionSummary,
   Wishlist,
 } from '../lib/types';
 
@@ -185,6 +187,8 @@ const EMPTY_COSTS: CostSummary = { totalServiceCents: 0, totalPartsCents: 0, byY
 export interface MockData {
   auth?: AuthStatus;
   passkeys?: Passkey[];
+  calendar?: CalendarFeed;
+  push?: PushStatus;
   logs?: LogDetail[];
   reminders?: Reminder[];
   service?: ServiceEntry[];
@@ -228,6 +232,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       intervals: [],
     },
   };
+  let calendar = data.calendar ?? { path: null };
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -240,6 +245,11 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
 
     if (url === '/api/auth') return json(data.auth ?? { required: false });
     if (url === '/api/auth/passkeys') return json(data.passkeys ?? []);
+    if (url === '/api/calendar') {
+      if (method !== 'GET') calendar = { path: method === 'POST' ? '/api/calendar/secret/virage.ics' : null };
+      return method === 'DELETE' ? new Response(null, { status: 204 }) : json(calendar);
+    }
+    if (url === '/api/push') return json(data.push ?? { publicKey: 'AAAA', devices: [] });
     if (url === '/api/health') return json({ status: 'ok' });
     if (url === '/api/vehicles' && method === 'GET') return json(vehicles);
     if (url === '/api/vehicles' && method === 'POST') {

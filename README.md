@@ -74,13 +74,18 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/vehicles/:id/value` | Invested sum (purchase, parts, service) and value estimates with the sum invested by each date |
 | `POST` | `/api/vehicles/:id/value-estimates` | Add a value estimate |
 | `DELETE` | `/api/value-estimates/:id` | Delete a value estimate |
+| `GET`, `POST`, `DELETE` | `/api/calendar` | Address of the calendar feed; create it or replace it with a new one, turn it off |
+| `GET` | `/api/calendar/:token/virage.ics` | Calendar feed (iCalendar) with all due dates; no login, the address is the secret |
+| `GET` | `/api/push` | Public key for push subscriptions and the devices that get notifications |
+| `POST` | `/api/push/devices` | Register a browser for notifications |
+| `DELETE` | `/api/push/devices/:id` | Remove a device; `POST …/:id/test` sends a test |
 | `GET` | `/api/backup` | Full backup as ZIP: database copy and all uploads |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
 | `GET`, `PATCH`, `DELETE` | `/api/logs/:id` | A log with all series, update title/notes/version, delete |
 | `POST` | `/api/vehicles/:id/logs/recorded` | Save a live recording (JSON); stored as VCDS-style CSV |
-| `GET` | `/api/vehicles/:id/performance` | Acceleration runs (0–100, 100–200 km/h) of every log of a vehicle |
+| `GET` | `/api/vehicles/:id/performance` | Acceleration runs (0–100, 80–120, 100–200 km/h, quarter mile) of every log of a vehicle |
 | `GET` | `/api/logs/:id/file` | Download the original CSV |
 
 Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB, recognised by their content. The first photo becomes the cover automatically. `GET /api/files/:id?w=480|960|1600` delivers a photo as a smaller WebP without its metadata; these versions are made on demand and kept in `DATA_DIR/cache`, which can be deleted at any time and is not part of backups. HEIC cannot be converted and is delivered as it is; iPhones convert their photos to JPEG when they are uploaded in the app.
@@ -110,6 +115,16 @@ Reminders are due by time interval, mileage interval or a fixed date (e.g. the H
 ### Document expiry
 
 Documents (insurance, HU report, permits) can carry a *valid until* date. It uses the same due logic as reminders: due soon within 30 days, overdue after the date. Expiring documents of all vehicles appear under *Fällig* on the maintenance page.
+
+### Notifications and calendar
+
+On the *Benachrichtigungen* page (from the settings, or the bell on the maintenance page) a browser can be registered for Web Push. The server checks reminders and documents once an hour and tells each device 30 days (or 1,000 km) and one week before something is due and once it is overdue, between 9 am and 9 pm server time. Needs:
+
+- https (or localhost), because browsers only run service workers there.
+- On iPhones the app has to be on the Home Screen.
+- Outgoing internet access for the server and the device: messages travel through the push service of the browser (Apple, Google, Mozilla or Microsoft). They are encrypted for the device; the service sees when a message is sent and how long it is, not what it says.
+
+The calendar is a subscription for calendar apps with an all-day event for everything that is due on a date. Calendar apps cannot log in, so its address contains a secret; it can be replaced or turned off at any time. The app that subscribes has to reach the server, which services such as Google Calendar cannot do in a private network.
 
 ### Fuel log
 

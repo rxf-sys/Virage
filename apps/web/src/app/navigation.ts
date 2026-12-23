@@ -21,7 +21,9 @@ export const NAV_ITEMS: NavItem[] = [
 export const ACCESS_ITEM: NavItem = { to: '/access', label: 'Zugang', icon: 'key' };
 
 /** Holds what the foot of the sidebar shows on larger screens. */
-export const SETTINGS_ITEM: NavItem = { to: '/settings', label: 'Einstellungen', icon: 'settings', owns: ['/access'] };
+export const SETTINGS_ITEM: NavItem = { to: '/settings', label: 'Einstellungen', icon: 'settings', owns: ['/notifications', '/access'] };
+
+export const NOTIFICATIONS_ITEM: NavItem = { to: '/notifications', label: 'Benachrichtigungen', icon: 'reminder' };
 
 const isWithin = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 

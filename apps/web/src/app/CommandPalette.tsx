@@ -7,7 +7,7 @@ import { BACKUP_URL } from '../lib/api';
 import { type CommandGroup, projectCommands, searchCommands, vehicleCommands } from '../lib/commands';
 import { queries } from '../lib/queries';
 import { useAuth } from './auth';
-import { ACCESS_ITEM, NAV_ITEMS, SETTINGS_ITEM } from './navigation';
+import { ACCESS_ITEM, NAV_ITEMS, NOTIFICATIONS_ITEM, SETTINGS_ITEM } from './navigation';
 
 const ACTIONS: CommandGroup = {
   title: 'Aktionen',
@@ -25,7 +25,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const { loginEnabled } = useAuth();
   const vehicles = useQuery(queries.vehicles());
   const projects = useQuery(queries.projects());
-  const pages = [...NAV_ITEMS, SETTINGS_ITEM, ...(loginEnabled ? [ACCESS_ITEM] : [])];
+  const pages = [...NAV_ITEMS, NOTIFICATIONS_ITEM, SETTINGS_ITEM, ...(loginEnabled ? [ACCESS_ITEM] : [])];
 
   const groups = searchCommands(
     [

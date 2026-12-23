@@ -6,6 +6,7 @@ import type {
 } from '@simplewebauthn/browser';
 import type {
   AuthStatus,
+  CalendarFeed,
   Change,
   Comparison,
   CostSummary,
@@ -33,6 +34,9 @@ import type {
   ProjectDetail,
   ProjectSummary,
   ProjectUpdate,
+  PushDevice,
+  PushDeviceCreate,
+  PushStatus,
   RecordingCreate,
   Reminder,
   ReminderCreate,
@@ -49,8 +53,8 @@ import type {
   VersionSummary,
   WishCreate,
   WishItem,
-  WishUpdate,
   Wishlist,
+  WishUpdate,
 } from './types';
 
 export class ApiError extends Error {
@@ -101,6 +105,14 @@ export const api = {
   login: (response: AuthenticationResponseJSON) => request<void>('/api/auth/login', json('POST', response)),
   loginWithCode: (code: string) => request<void>('/api/auth/code', json('POST', { code })),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  calendar: () => request<CalendarFeed>('/api/calendar'),
+  createCalendar: () => request<CalendarFeed>('/api/calendar', { method: 'POST' }),
+  deleteCalendar: () => request<void>('/api/calendar', { method: 'DELETE' }),
+  push: () => request<PushStatus>('/api/push'),
+  addPushDevice: (device: PushDeviceCreate) => request<PushDevice>('/api/push/devices', json('POST', device)),
+  testPushDevice: (id: string) => request<void>(`/api/push/devices/${id}/test`, { method: 'POST' }),
+  deletePushDevice: (id: string) => request<void>(`/api/push/devices/${id}`, { method: 'DELETE' }),
+
   listPasskeys: () => request<Passkey[]>('/api/auth/passkeys'),
   passkeyOptions: () => request<PublicKeyCredentialCreationOptionsJSON>('/api/auth/passkeys/options', { method: 'POST' }),
   addPasskey: (name: string, response: RegistrationResponseJSON) => request<Passkey>('/api/auth/passkeys', json('POST', { name, response })),
