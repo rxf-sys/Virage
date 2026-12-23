@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { formatDate } from '../../lib/format';
-import { formatEuro, formatEuroDelta } from '../../lib/money';
+import { formatEstimateDelta, formatEuro } from '../../lib/money';
 import { queries } from '../../lib/queries';
 import type { VehicleValue as Value } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
@@ -29,7 +29,7 @@ function valueMetrics({ invested, estimates }: Value): Metric[] {
       { label: 'Aktueller Schätzwert', value: formatEuro(latest.valueCents), note: `vom ${formatDate(latest.date)}` },
       {
         label: 'Differenz',
-        value: formatEuroDelta(difference),
+        value: formatEstimateDelta(difference),
         note: difference < 0 ? 'Wert unter der investierten Summe' : 'Wert über der investierten Summe',
       },
     );
@@ -79,7 +79,7 @@ export function VehicleValue({ vehicleId }: { vehicleId: string }) {
                 <ListRow
                   key={e.id}
                   title={formatEuro(e.valueCents)}
-                  trailing={<ListValue>{formatEuroDelta(e.valueCents - e.investedCents)}</ListValue>}
+                  trailing={<ListValue>{formatEstimateDelta(e.valueCents - e.investedCents)}</ListValue>}
                   actions={
                     <ActionMenu
                       label={`Aktionen für die Schätzung vom ${formatDate(e.date)}`}

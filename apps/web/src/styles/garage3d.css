@@ -212,7 +212,8 @@
 
 @media (max-width: 900px) {
   .garage3d__layout {
-    grid-template-columns: 1fr;
+    /* Not 1fr: the stage keeps its format, so in Safari a high content would widen the column. */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -508,7 +508,7 @@ describe('Value tracking', () => {
     });
     renderAt('/vehicles/v1?tab=build');
     expect(await screen.findByText('vom 01.12.2026')).toBeTruthy();
-    expect(screen.getAllByText(/−5\.039,00\s€/)).toHaveLength(2);
+    expect(screen.getAllByText(/−5\.039\s€/)).toHaveLength(2);
     expect(screen.getByText(/Kaufpreis 25\.000,00\s€ am 01\.03\.2024/)).toBeTruthy();
 
     await act(async () => {
@@ -587,7 +587,7 @@ describe('Export and backup', () => {
     expect(screen.queryByText('Schalensitze')).toBeNull();
     expect(screen.getByText('Ölwechsel 5W-30')).toBeTruthy();
     expect(screen.getByText(/22\.000,00\s€ \(01\.12\.2026, DAT\)/)).toBeTruthy();
-    expect(screen.getByText(/−4\.048,00\s€/)).toBeTruthy();
+    expect(screen.getByText(/−4\.048\s€/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Drucken oder als PDF sichern' }));
     expect(print).toHaveBeenCalledTimes(1);
   });

@@ -9,7 +9,7 @@ import { vehicleFacts } from '../lib/facts';
 import { formatDate, formatNumber, vehicleTitle } from '../lib/format';
 import { formatConsumption, formatLitres } from '../lib/fuel';
 import { isoToday } from '../lib/maintenance';
-import { formatEuro, formatEuroDelta } from '../lib/money';
+import { formatEstimateDelta, formatEuro } from '../lib/money';
 import { describeDtc } from '../lib/obd/dtc';
 import { DOCUMENT_CATEGORY_LABELS, PART_CATEGORY_LABELS, SERVICE_TYPE_LABELS } from '../lib/types';
 
@@ -104,7 +104,7 @@ export function DossierPage() {
           </div>
           <div>
             <dt>Differenz</dt>
-            <dd>{latestEstimate ? formatEuroDelta(latestEstimate.valueCents - value.invested.totalCents) : '–'}</dd>
+            <dd>{latestEstimate ? formatEstimateDelta(latestEstimate.valueCents - value.invested.totalCents) : '–'}</dd>
           </div>
         </dl>
       </section>

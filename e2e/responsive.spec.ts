@@ -10,7 +10,12 @@ for (const screen of SCREENS) {
 
     const width = page.viewportSize()!.width;
     // Mobile browsers zoom out to fit content that is too wide, which shows as a wider layout.
-    expect(await page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth)), 'page width').toBeLessThanOrEqual(width);
+    const wide = await page.evaluate((max) => {
+      if (Math.max(innerWidth, document.documentElement.scrollWidth) <= max) return [];
+      const outside = [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > max + 0.5);
+      return [`page: ${document.documentElement.scrollWidth}px`, ...outside.map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? '-'}`)].slice(0, 12);
+    }, width);
+    expect(wide, 'wider than the screen').toEqual([]);
 
     const small = await page.evaluate((min) => {
       const describe = (el: Element) => {
