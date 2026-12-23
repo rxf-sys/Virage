@@ -431,6 +431,7 @@
   align-items: center;
   gap: var(--space-12);
   color: var(--label-2);
+  font-size: var(--text-secondary);
 }
 
 .empty-note p {

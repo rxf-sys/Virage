@@ -107,7 +107,7 @@ export function LogChart({ title, unit, series, view, markers = NO_MARKERS, heig
               {values[i] === undefined ? '–' : formatValue(values[i])}
             </span>
           ))}
-          {own !== undefined && compared !== undefined && <span className="badge log-chart__delta">{formatDelta(own - compared)}</span>}
+          {own !== undefined && compared !== undefined && <span className="log-chart__delta">{formatDelta(own - compared)}</span>}
         </span>
       </figcaption>
       <div

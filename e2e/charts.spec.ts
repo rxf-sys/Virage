@@ -62,3 +62,15 @@ test('a finger moves the crosshair without zooming', async ({ page, isMobile }) 
   await expect(plots(page).first()).toHaveAttribute('aria-valuetext', /^\d.* s: /);
   await expect(page.getByRole('button', { name: 'Alles zeigen' })).toHaveCount(0);
 });
+
+test('a comparison shows the difference next to the values', async ({ page }) => {
+  await openLog(page);
+  await page.getByLabel('Vergleichen mit').selectOption({ index: 1 });
+  const caption = page.locator('.log-chart__caption', { has: page.locator('.log-chart__delta') }).first();
+  await expect(caption.locator('.log-chart__delta')).toHaveText(/^[+−]\d/);
+  const outer = (await caption.boundingBox())!;
+  const badge = (await caption.locator('.log-chart__delta').boundingBox())!;
+  expect(badge.x).toBeGreaterThan(outer.x);
+  expect(badge.y).toBeGreaterThanOrEqual(outer.y - 1);
+  expect(badge.y + badge.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
+});
