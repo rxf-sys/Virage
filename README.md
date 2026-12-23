@@ -212,13 +212,17 @@ The mark (*Apex*) is a straight approach and a curved racing line meeting in a V
 | Steel | `#415A77` | Mark on light, surfaces |
 | Cream | `#F4F1DE` | Text on dark |
 
-The app interface follows macOS conventions: system font stack (SF Pro, Inter, Segoe UI), a floating glass sidebar and a toolbar that stays in view, segmented controls and semantic colour tokens (`apps/web/src/styles/tokens.css`) with light and dark appearance. The palette carries into the interface: sage is the accent, sand and steel are the chart colours, light mode uses warm neutrals and dark mode is tinted navy with cream text. The appearance follows the system by default and can be switched in the sidebar.
+The app interface follows macOS conventions: system font stack (SF Pro, Inter, Segoe UI), a floating glass sidebar and a toolbar that stays in view, segmented controls and semantic colour tokens (`apps/web/src/styles/tokens.css`) with light and dark appearance. The palette carries into the interface: sage is the accent, sand and steel lead the chart colours, light mode uses warm neutrals and dark mode is tinted navy with cream text. The appearance follows the system by default and can be switched in the sidebar.
 
 In narrow windows and on phones a tab bar at the bottom replaces the sidebar, large titles move into a bar at the top while scrolling, and the appearance is on the settings page. `useCompactLayout` decides which of the two shells is shown, and `PageHeader` renders the title, the way back and the actions for both.
 
 Sizes, distances, radii, colours and durations come from the tokens in that file; Stylelint (part of `npm run lint`) rejects raw values elsewhere. The type scale has six roles with the sizes of macOS, and those of iOS on phones, tablets and narrow windows. Lists, tables and segmented controls each have one component (`List`, `Table`, `SegmentedControl`) with its styles in `apps/web/src/styles/patterns.css`.
 
 Forms open in a `Sheet`, further actions sit in an `ActionMenu` (a menu on large screens, an action sheet on phones), and whatever deletes something asks first with a `ConfirmDialog`. All three build on [React Aria Components](https://react-spectrum.adobe.com/react-aria/) for focus, keyboard and screen readers; their styles are in `apps/web/src/styles/overlays.css`. The library adds two small styles to the page, which the Content Security Policy allows by hash (`apps/server/src/security.ts`); `e2e/overlays.spec.ts` fails if an update changes them.
+
+Charts are drawn with [uPlot](https://github.com/leeoniya/uPlot) (`apps/web/src/components/logs`). All plots of a page share one time axis: the crosshair shows the values of the same moment in each of them, and dragging, pinching or `+`/`-` zooms them together. A channel keeps its colour while others are switched on and off; the six colours stay apart for every kind of colour vision, and a recording to compare with is gray. The usual English value names of VCDS are shown in German (`apps/web/src/lib/channelNames.ts`), names that are not known stay as they are.
+
+`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
 
 ## Roadmap
 
