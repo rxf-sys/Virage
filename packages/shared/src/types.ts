@@ -141,6 +141,34 @@ export interface Dashboard {
   updatedAt: string;
 }
 
+export interface ReceiptStatus {
+  /** Whether the server has a key for the Claude API. */
+  enabled: boolean;
+}
+
+/** What could be read on a photo; null for the rest. */
+export interface FuelReceipt {
+  date: string | null;
+  volumeMl: number | null;
+  totalCents: number | null;
+  station: string | null;
+  mileageKm: number | null;
+}
+
+export interface ServiceReceipt {
+  type: ServiceType | null;
+  title: string | null;
+  date: string | null;
+  mileageKm: number | null;
+  costCents: number | null;
+  workshop: string | null;
+}
+
+export interface Receipts {
+  fuel: FuelReceipt;
+  service: ServiceReceipt;
+}
+
 /** Lets another system read the state of the garage. */
 export interface AccessKey {
   id: string;

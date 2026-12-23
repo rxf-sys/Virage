@@ -52,6 +52,8 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/projects` | List or create projects of a vehicle |
 | `GET`, `PATCH`, `DELETE` | `/api/projects/:id` | Read (with parts), update or delete a project |
 | `POST` | `/api/projects/:id/parts` | Add a part |
+| `GET` | `/api/receipts` | Whether receipts can be read |
+| `POST` | `/api/receipts/:kind` | Read a photo of a receipt (`fuel`, `service`) without storing anything |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/dashboards`, `/api/dashboards/:id` | Arrangements of gauges for live data |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/custom-pids`, `/api/custom-pids/:id` | Own values for live data |
 | `GET` | `/api/integrations/state` | State of the garage for other systems, with an access key as `Authorization: Bearer …` |
@@ -158,6 +160,21 @@ With fuel, displacement, CO₂ value and first registration the app calculates t
 ### Fuel log
 
 Consumption uses the full-tank method: the fuel added after one full fill up to and including the next full fill was burned over the distance between them, so partial fills count towards the next full fill. Fills are ordered by odometer. Cost per kilometre leaves out the first fill, because that fuel was driven before the log started. Volumes are stored in millilitres.
+
+### Reading receipts
+
+With a key for the [Claude API](https://platform.claude.com/docs) the forms for fuel stops and service entries offer *Beleg fotografieren*. It fills in what the receipt says; saving stays up to you, and the form names what could not be read. Without a key the button is not there.
+
+Only the photo itself leaves the server: made smaller, without metadata and without anything about the garage. Virage keeps neither the photo nor the answer. Anthropic charges every photo to the account of the key; a spending limit can be set there.
+
+Put both into `.env` next to `docker-compose.yml` and run `docker compose up -d`:
+
+```bash
+ANTHROPIC_API_KEY=…
+ANTHROPIC_MODEL=…
+```
+
+The [model overview](https://platform.claude.com/docs/en/about-claude/models/overview) lists ids and prices. The model has to support images and structured outputs.
 
 ### Without a connection
 
@@ -288,6 +305,7 @@ It checks the whole archive before it changes anything and moves the replaced da
 | `HOST` | `0.0.0.0` | Interface the server binds to |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Database and uploads |
 | `APP_ORIGIN` | – | Address the app is opened with, e.g. `https://virage.example.ts.net`; turns on the passkey login |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | – | Turn on reading receipts, see [Reading receipts](#reading-receipts) |
 | `ALLOWED_HOSTS` | – | Comma-separated host names to accept while the login is off |
 | `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone of the daily backup |
 | `BACKUP_DIR` | `DATA_DIR/backups` | Daily backups and database copies made before migrations |

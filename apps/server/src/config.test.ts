@@ -17,6 +17,12 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ BACKUP_KEEP: value })).toThrow('Invalid BACKUP_KEEP');
   });
 
+  it('turns on reading receipts with a key and a model', () => {
+    expect(loadConfig({ ANTHROPIC_API_KEY: '', ANTHROPIC_MODEL: '' }).claude).toBeUndefined();
+    expect(loadConfig({ ANTHROPIC_API_KEY: 'key', ANTHROPIC_MODEL: 'some-model' }).claude).toEqual({ apiKey: 'key', model: 'some-model' });
+    expect(() => loadConfig({ ANTHROPIC_API_KEY: 'key' })).toThrow('ANTHROPIC_MODEL');
+  });
+
   it('takes the address of the app as origin', () => {
     expect(loadConfig({ APP_ORIGIN: 'https://virage.example.ts.net/' }).appOrigin).toBe('https://virage.example.ts.net');
     expect(loadConfig({ APP_ORIGIN: 'http://localhost:3000' }).appOrigin).toBe('http://localhost:3000');

@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import type {
   CustomPid,
   Dashboard,
+  Receipts,
   AccessKey,
   Webhook,
   AuthStatus,
@@ -219,6 +220,8 @@ export interface MockData {
   wishlist?: Wishlist;
   shoppingList?: ShoppingItem[];
   stock?: StockItem[];
+  /** What the server reads on a photo, or the message it fails with. Left out, it has no key for that. */
+  receipts?: Receipts | string;
   dashboards?: Dashboard[];
   customPids?: CustomPid[];
   webhooks?: Webhook[];
@@ -272,6 +275,12 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (url === '/api/calendar') {
       if (method !== 'GET') calendar = { path: method === 'POST' ? '/api/calendar/secret/virage.ics' : null };
       return method === 'DELETE' ? new Response(null, { status: 204 }) : json(calendar);
+    }
+    if (url === '/api/receipts') return json({ enabled: data.receipts !== undefined });
+    const receiptMatch = /^\/api\/receipts\/(fuel|service)$/.exec(url);
+    if (receiptMatch && data.receipts) {
+      if (typeof data.receipts === 'string') return json({ message: data.receipts }, 424);
+      return json(data.receipts[receiptMatch[1] as keyof Receipts]);
     }
     if (url === '/api/dashboards') return method === 'GET' ? json(data.dashboards ?? []) : json({ id: 'd9', createdAt: '', updatedAt: '', ...body }, 201);
     if (url === '/api/custom-pids') return json(data.customPids ?? []);

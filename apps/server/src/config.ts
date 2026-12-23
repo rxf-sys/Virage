@@ -17,6 +17,8 @@ export interface Config {
   appOrigin: string | undefined;
   /** Further host names the app may be opened with while the login is off. */
   allowedHosts: string[];
+  /** Access to the Claude API, for reading receipts. Without it, the app does not offer that. */
+  claude: { apiKey: string; model: string } | undefined;
 }
 
 /** Migrations live in apps/server/drizzle, one level above both src/ and dist/. */
@@ -30,6 +32,13 @@ function parseAppOrigin(value: string): string {
   if (/^[\d.]+$|^\[/.test(url.hostname)) throw invalid('passkeys need a host name, not an IP address');
   if (url.protocol !== 'https:' && url.hostname !== 'localhost') throw invalid('passkeys need https');
   return url.origin;
+}
+
+function parseClaude({ ANTHROPIC_API_KEY: apiKey, ANTHROPIC_MODEL: model }: NodeJS.ProcessEnv): Config['claude'] {
+  if (!apiKey) return undefined;
+  // The choice decides about the price, so there is no silent default.
+  if (!model) throw new Error('ANTHROPIC_API_KEY needs ANTHROPIC_MODEL as well: the id of the model that reads the receipts');
+  return { apiKey, model };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -53,5 +62,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     migrationsDir: DEFAULT_MIGRATIONS_DIR,
     appOrigin: env.APP_ORIGIN ? parseAppOrigin(env.APP_ORIGIN) : undefined,
     allowedHosts: (env.ALLOWED_HOSTS ?? '').split(',').map((host) => host.trim().toLowerCase()).filter(Boolean),
+    claude: parseClaude(env),
   };
 }

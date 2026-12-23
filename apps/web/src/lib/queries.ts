@@ -34,6 +34,7 @@ export const queries = {
   projects: () => queryOptions({ queryKey: ['projects'], queryFn: api.listProjects }),
   accessKeys: () => queryOptions({ queryKey: ['access-keys'], queryFn: api.listAccessKeys }),
   webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: api.listWebhooks }),
+  receipts: () => queryOptions({ queryKey: ['receipts'], queryFn: api.receiptStatus }),
   dashboards: () => queryOptions({ queryKey: ['dashboards'], queryFn: api.listDashboards }),
   customPids: () => queryOptions({ queryKey: ['custom-pids'], queryFn: api.listCustomPids }),
   shoppingList: () => queryOptions({ queryKey: ['shopping-list'], queryFn: api.shoppingList }),

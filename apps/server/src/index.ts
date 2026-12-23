@@ -6,6 +6,7 @@ import { loadConfig } from './config.js';
 import { openDatabase } from './db/client.js';
 import { startDueNotices } from './notices.js';
 import { sendWebPush } from './push.js';
+import { createReceiptReader } from './receipts.js';
 import { postWebhook } from './webhooks.js';
 
 const config = loadConfig();
@@ -19,6 +20,7 @@ const app = await buildApp({
   webDist: config.webDist,
   appOrigin: config.appOrigin,
   allowedHosts: config.allowedHosts,
+  readReceipt: config.claude && createReceiptReader(config.claude),
   logger: true,
 });
 

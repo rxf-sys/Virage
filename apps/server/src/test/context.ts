@@ -15,7 +15,7 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
-export async function createTestContext(options: Pick<AppOptions, 'webDist' | 'appOrigin' | 'allowedHosts' | 'sendPush' | 'sendWebhook'> = {}): Promise<TestContext> {
+export async function createTestContext(options: Pick<AppOptions, 'webDist' | 'appOrigin' | 'allowedHosts' | 'sendPush' | 'sendWebhook' | 'readReceipt'> = {}): Promise<TestContext> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'virage-test-'));
   const uploadsDir = path.join(dir, 'uploads');
   const backupsDir = path.join(dir, 'backups');

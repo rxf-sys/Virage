@@ -29,6 +29,9 @@ import type {
   FixedCostUpdate,
   FuelCreate,
   ImageWidth,
+  ReceiptKind,
+  Receipts,
+  ReceiptStatus,
   FuelEntry,
   FuelLog,
   Hotspot,
@@ -201,6 +204,12 @@ export const api = {
   createWebhook: (input: WebhookCreate) => request<Webhook>('/api/webhooks', json('POST', input)),
   testWebhook: (id: string) => request<void>(`/api/webhooks/${encodeURIComponent(id)}/test`, { method: 'POST' }),
   deleteWebhook: (id: string) => request<void>(`/api/webhooks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  receiptStatus: () => request<ReceiptStatus>('/api/receipts'),
+  readReceipt: <K extends ReceiptKind>(kind: K, photo: File) => {
+    const body = new FormData();
+    body.append('file', photo);
+    return request<Receipts[K]>(`/api/receipts/${kind}`, { method: 'POST', body });
+  },
   listDashboards: () => request<Dashboard[]>('/api/dashboards'),
   createDashboard: (input: DashboardInput) => request<Dashboard>('/api/dashboards', json('POST', input)),
   updateDashboard: (id: string, input: DashboardInput) => request<Dashboard>(`/api/dashboards/${encodeURIComponent(id)}`, json('PUT', input)),

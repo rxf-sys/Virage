@@ -33,6 +33,10 @@ export type GaugeStyle = (typeof GAUGE_STYLES)[number];
 /** An adapter answers one request at a time, so every further value slows down the others. */
 export const MAX_GAUGES = 6;
 
+/** Forms that can be filled in from a photo. */
+export const RECEIPT_KINDS = ['fuel', 'service'] as const;
+export type ReceiptKind = (typeof RECEIPT_KINDS)[number];
+
 /** What a webhook can be told about. */
 export const WEBHOOK_EVENTS = ['change', 'due'] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];

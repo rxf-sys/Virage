@@ -10,6 +10,7 @@ import {
   PART_STATUSES,
   PAYMENT_INTERVALS,
   PROJECT_STATUSES,
+  RECEIPT_KINDS,
   SERVICE_TYPES,
   STOCK_UNITS,
   WEBHOOK_EVENTS,
@@ -143,6 +144,8 @@ export const stockMove = z.object({ changeMilli: integer(-MAX_AMOUNT, MAX_AMOUNT
 export type StockCreate = z.input<typeof stockCreate>;
 export type StockUpdate = z.input<typeof stockUpdate>;
 export type StockMove = z.input<typeof stockMove>;
+
+export const receiptParams = z.object({ kind: z.enum(RECEIPT_KINDS) });
 
 export const accessKeyCreate = z.object({ name: text(60) });
 export type AccessKeyCreate = z.input<typeof accessKeyCreate>;
