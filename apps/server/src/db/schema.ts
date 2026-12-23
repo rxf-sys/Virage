@@ -1,5 +1,6 @@
 import {
   type ControlUnit,
+  type DashboardGauge,
   DOCUMENT_CATEGORIES,
   FIXED_COST_KINDS,
   type FreezeFrame,
@@ -428,6 +429,27 @@ export const pushDevices = sqliteTable('push_devices', {
 export const dueNotices = sqliteTable('due_notices', {
   itemId: text('item_id').primaryKey(),
   stage: text('stage').notNull(),
+});
+
+/** Values of control units that OBD-II does not define. */
+export const customPids = sqliteTable('custom_pids', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  unit: text('unit').notNull(),
+  request: text('request').notNull(),
+  header: text('header'),
+  formula: text('formula').notNull(),
+  min: real('min').notNull(),
+  max: real('max').notNull(),
+  ...timestamps,
+});
+
+/** Own arrangements of gauges for live data. */
+export const dashboards = sqliteTable('dashboards', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  gauges: text('gauges', { mode: 'json' }).$type<DashboardGauge[]>().notNull(),
+  ...timestamps,
 });
 
 /** Keys other systems read the state of the garage with. Only a hash is kept. */

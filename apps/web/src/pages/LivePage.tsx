@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { FaultPanel } from '../components/faults/FaultPanel';
+import { CustomPidsSection } from '../components/live/CustomPidsSection';
+import { DashboardsSection } from '../components/live/DashboardsSection';
+import { Hud } from '../components/live/Hud';
 import { Gauge } from '../components/logs/Gauge';
 import { ChartGroup } from '../components/logs/ChartGroup';
 import { LogChart } from '../components/logs/LogChart';
@@ -14,11 +17,21 @@ import { queries } from '../lib/queries';
 import { formatSeconds } from '../lib/chart';
 import { formatDate, vehicleTitle } from '../lib/format';
 import { isBluetoothAvailable } from '../lib/obd/bluetooth';
-import { PID_BY_CODE, PIDS } from '../lib/obd/pids';
-import { MAX_LIVE_PIDS, useLiveObd, WINDOW_S } from '../lib/obd/useLiveObd';
+import { customDefinition, DEFAULT_PIDS, PIDS } from '../lib/obd/pids';
+import { useLiveObd, WINDOW_S } from '../lib/obd/useLiveObd';
+import { MAX_GAUGES } from '../lib/types';
 
 export function LivePage() {
-  const live = useLiveObd();
+  const dashboards = useQuery(queries.dashboards());
+  const customPids = useQuery(queries.customPids());
+  const custom = useMemo(() => (customPids.data ?? []).map(customDefinition).filter((def) => def !== undefined), [customPids.data]);
+  const definitions = useMemo(() => [...PIDS, ...custom], [custom]);
+  const [chosen, setChosen] = useState(DEFAULT_PIDS);
+  const [dashboardId, setDashboardId] = useState('');
+  const dashboard = dashboards.data?.find(({ id }) => id === dashboardId);
+  const live = useLiveObd(dashboard ? dashboard.gauges.map(({ pid }) => pid) : chosen, custom);
+  const [hudOpen, setHudOpen] = useState(false);
+  const closeHud = useCallback(() => setHudOpen(false), [setHudOpen]);
   const navigate = useNavigate();
   const vehicles = useQuery(queries.vehicles());
   const [vehicleId, setVehicleId] = useState('');
@@ -31,6 +44,7 @@ export function LivePage() {
   const targetVehicle = vehicleId || vehicles.data?.[0]?.id || '';
 
   const latestT = Math.max(0, ...Object.values(live.latest).map((s) => s.t));
+  const definitionOf = (pid: string) => definitions.find((def) => def.pid === pid);
   const windowStart = Math.max(0, latestT - WINDOW_S);
 
   async function stopAndSave() {
@@ -49,7 +63,7 @@ export function LivePage() {
         versionId: versionId || null,
         recordedAt: result.startedAt,
         source: `Virage Live · ${live.adapter?.version || live.adapter?.name || 'OBD'}`,
-        channels: pids.map((pid) => ({ name: PID_BY_CODE.get(pid)!.name, unit: PID_BY_CODE.get(pid)!.unit })),
+        channels: pids.map((pid) => ({ name: definitionOf(pid)?.name ?? pid, unit: definitionOf(pid)?.unit ?? '' })),
         series: pids.map((pid) => result.data[pid]!),
       });
       navigate(`/logs/${log.id}`);
@@ -59,6 +73,26 @@ export function LivePage() {
       setSaving(false);
     }
   }
+
+  const toggle = (pid: string) => setChosen(chosen.includes(pid) ? chosen.filter((other) => other !== pid) : [...chosen, pid]);
+
+  const gauges = live.selected.map((pid) => {
+    const def = definitionOf(pid)!;
+    const gauge = dashboard?.gauges.find((entry) => entry.pid === pid);
+    return (
+      <Gauge
+        key={pid}
+        label={def.name}
+        unit={def.unit}
+        value={live.latest[pid]?.v}
+        min={def.min}
+        max={def.max}
+        color={colorOf(pid)}
+        style={gauge?.style}
+        warnFrom={gauge?.warnFrom}
+      />
+    );
+  });
 
   return (
     <div className="page">
@@ -117,31 +151,54 @@ export function LivePage() {
 
       {live.status === 'connected' && (
         <>
-          <section className="card log-controls" aria-label="Messwerte">
+          <section className="card log-controls" aria-label="Anzeige">
+            <div className="actions">
+              {dashboards.data && dashboards.data.length > 0 && (
+                <label className="select">
+                  <span className="visually-hidden">Dashboard</span>
+                  <select value={dashboard ? dashboardId : ''} onChange={(e) => setDashboardId(e.target.value)}>
+                    <option value="">Freie Auswahl</option>
+                    {dashboards.data.map(({ id, name }) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button type="button" className="btn" disabled={gauges.length === 0} onClick={() => setHudOpen(true)}>
+                Vollbild
+              </button>
+            </div>
+            {!dashboard && (
             <div className="chip-row" role="group" aria-label="Messwerte">
-              {PIDS.filter((p) => live.supported.includes(p.pid)).map((p) => (
+              {definitions.filter((p) => p.request || live.supported.includes(p.pid)).map((p) => (
                 <button
                   key={p.pid}
                   type="button"
                   className="chip"
                   aria-pressed={live.selected.includes(p.pid)}
-                  disabled={!live.selected.includes(p.pid) && live.selected.length >= MAX_LIVE_PIDS}
-                  onClick={() => live.toggle(p.pid)}
+                  disabled={!live.selected.includes(p.pid) && live.selected.length >= MAX_GAUGES}
+                  onClick={() => toggle(p.pid)}
                 >
                   {live.selected.includes(p.pid) && <i className="chip__dot" style={{ background: `var(${colorOf(p.pid)})` }} />}
                   {p.name}
                 </button>
               ))}
             </div>
+            )}
+            {dashboard && live.selected.length < dashboard.gauges.length && <span className="muted live-hint">Einige Werte dieses Dashboards kennt das Steuergerät nicht.</span>}
             <span className="muted live-hint">Je mehr Werte, desto seltener wird jeder einzelne abgefragt.</span>
           </section>
 
           <div className="gauge-grid">
-            {live.selected.map((pid) => {
-              const def = PID_BY_CODE.get(pid)!;
-              return <Gauge key={pid} label={def.name} unit={def.unit} value={live.latest[pid]?.v} min={def.min} max={def.max} color={colorOf(pid)} />;
-            })}
+            {gauges}
           </div>
+          {hudOpen && (
+            <Hud count={gauges.length} onClose={closeHud}>
+              {gauges}
+            </Hud>
+          )}
 
           <section className="card section live-record" aria-label="Aufnahme">
             <AnimatePresence mode="wait" initial={false}>
@@ -208,7 +265,7 @@ export function LivePage() {
           <ChartGroup label="Verlauf der letzten 60 Sekunden" xMax={WINDOW_S}>
             {(view) =>
               live.selected.map((pid) => {
-                const def = PID_BY_CODE.get(pid)!;
+                const def = definitionOf(pid)!;
                 const [times = [], values = []] = live.buffers[pid] ?? [];
                 const series = [{ key: pid, color: colorOf(pid), times: times.map((t) => t - windowStart), values }];
                 return <LogChart key={pid} title={def.name} unit={def.unit} series={series} view={view} height={150} />;
@@ -217,6 +274,9 @@ export function LivePage() {
           </ChartGroup>
         </>
       )}
+
+      <DashboardsSection definitions={definitions} />
+      <CustomPidsSection />
     </div>
   );
 }

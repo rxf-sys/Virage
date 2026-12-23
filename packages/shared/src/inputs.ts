@@ -1,5 +1,21 @@
 import * as z from 'zod';
-import { DOCUMENT_CATEGORIES, FIXED_COST_KINDS, FUEL_TYPES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PAYMENT_INTERVALS, PROJECT_STATUSES, SERVICE_TYPES, STOCK_UNITS, WEBHOOK_EVENTS, WISH_PRIORITIES } from './constants.js';
+import {
+  DOCUMENT_CATEGORIES,
+  FIXED_COST_KINDS,
+  FUEL_TYPES,
+  GAUGE_STYLES,
+  IMAGE_WIDTHS,
+  MAX_GAUGES,
+  PART_CATEGORIES,
+  PART_STATUSES,
+  PAYMENT_INTERVALS,
+  PROJECT_STATUSES,
+  SERVICE_TYPES,
+  STOCK_UNITS,
+  WEBHOOK_EVENTS,
+  WISH_PRIORITIES,
+} from './constants.js';
+import { compileFormula } from './formula.js';
 
 /**
  * Request bodies and queries of the API. The server validates with these schemas, the web app uses their types.
@@ -137,6 +153,43 @@ export const webhookFields = z.object({
   events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).transform((events) => [...new Set(events)]),
 });
 export type WebhookCreate = z.input<typeof webhookFields>;
+
+const gaugeLimit = z.number().min(-1_000_000).max(1_000_000);
+
+const customPidFields = z.object({
+  name: text(60),
+  unit: z.string().trim().max(12),
+  // Only services that read. Nothing here may write to a control unit or start a routine in it.
+  request: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^(01[0-9A-F]{2}|21[0-9A-F]{2}|22[0-9A-F]{4})$/, 'must be a request that reads, like 22F40C'),
+  header: z
+    .string()
+    .regex(/^7E[0-7]$/)
+    .nullable()
+    .default(null),
+  formula: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((formula) => compileFormula(formula) !== null, 'must be a formula like (A*256+B)/10'),
+  min: gaugeLimit,
+  max: gaugeLimit,
+});
+export const customPidInput = customPidFields.refine(({ min, max }) => min < max, { path: ['max'], message: 'must be greater than min' });
+export type CustomPidInput = z.input<typeof customPidInput>;
+
+export const dashboardInput = z.object({
+  name: text(60),
+  gauges: z
+    .array(z.object({ pid: z.string().regex(/^([0-9A-F]{2}|[\w-]{8,40})$/), style: z.enum(GAUGE_STYLES), warnFrom: gaugeLimit.nullable().default(null) }))
+    .min(1)
+    .max(MAX_GAUGES)
+    .refine((gauges) => new Set(gauges.map(({ pid }) => pid)).size === gauges.length, 'must not show a value twice'),
+});
+export type DashboardInput = z.input<typeof dashboardInput>;
 
 export const versionCreate = z.object({ label: text(120), note: optionalText(MAX_NOTES).optional() });
 export type VersionCreate = z.input<typeof versionCreate>;

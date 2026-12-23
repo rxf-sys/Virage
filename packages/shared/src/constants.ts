@@ -28,6 +28,11 @@ export type PartCategory = (typeof PART_CATEGORIES)[number];
 export const STOCK_UNITS = ['piece', 'litre', 'kilogram', 'metre'] as const;
 export type StockUnit = (typeof STOCK_UNITS)[number];
 
+export const GAUGE_STYLES = ['dial', 'bar', 'number'] as const;
+export type GaugeStyle = (typeof GAUGE_STYLES)[number];
+/** An adapter answers one request at a time, so every further value slows down the others. */
+export const MAX_GAUGES = 6;
+
 /** What a webhook can be told about. */
 export const WEBHOOK_EVENTS = ['change', 'due'] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];

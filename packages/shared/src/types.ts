@@ -2,6 +2,7 @@ import type {
   DocumentCategory,
   FixedCostKind,
   FuelType,
+  GaugeStyle,
   PartCategory,
   PartStatus,
   PerformanceSegment,
@@ -103,6 +104,39 @@ export interface Part {
   installedAt: string | null;
   installedMileageKm: number | null;
   notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A value of a control unit that OBD-II does not define, read with an own request. */
+export interface CustomPid {
+  id: string;
+  name: string;
+  unit: string;
+  /** Service and identifier, e.g. "22F40C". */
+  request: string;
+  /** CAN address of the control unit, e.g. "7E1"; null asks all of them. */
+  header: string | null;
+  formula: string;
+  /** Range of the gauge. */
+  min: number;
+  max: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DashboardGauge {
+  /** Two digits of an OBD-II PID or the id of a `CustomPid`. */
+  pid: string;
+  style: GaugeStyle;
+  /** Marked as a warning from this value on. */
+  warnFrom: number | null;
+}
+
+export interface Dashboard {
+  id: string;
+  name: string;
+  gauges: DashboardGauge[];
   createdAt: string;
   updatedAt: string;
 }

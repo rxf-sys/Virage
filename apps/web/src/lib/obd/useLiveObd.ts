@@ -3,12 +3,11 @@ import { BluetoothTransport } from './bluetooth';
 import { type FaultReport, readFaults } from './diagnostics';
 import { clearFaults } from './dtc';
 import { Elm327, type ObdTransport } from './elm327';
-import { DEFAULT_PIDS } from './pids';
+import { DEFAULT_PIDS, type PidDefinition } from './pids';
 import { appendWindow, LiveSession, type Sample } from './session';
 import { SimulatorTransport } from './simulator';
 
 export const WINDOW_S = 60;
-export const MAX_LIVE_PIDS = 6;
 
 export type LiveStatus = 'idle' | 'connecting' | 'connected';
 
@@ -24,13 +23,12 @@ const localIso = (d: Date) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 };
 
-/** Connection, polling, rolling window and recording for the live page. */
-export function useLiveObd() {
+/** Connection, polling, rolling window and recording for the live page. Polls what is `wanted` and can be read. */
+export function useLiveObd(wanted: string[], custom: PidDefinition[]) {
   const [status, setStatus] = useState<LiveStatus>('idle');
   const [adapter, setAdapter] = useState<{ name: string; version: string; simulated: boolean }>();
   const [error, setError] = useState<Error>();
   const [supported, setSupported] = useState<string[]>([]);
-  const [selected, setSelected] = useState<string[]>(DEFAULT_PIDS);
   const [latest, setLatest] = useState<Record<string, Sample>>({});
   const [buffers, setBuffers] = useState<Record<string, [number[], number[]]>>({});
   const [rate, setRate] = useState(0);
@@ -41,6 +39,7 @@ export function useLiveObd() {
   const sessionRef = useRef<LiveSession | null>(null);
   const recordRef = useRef<{ startT: number; data: Record<string, [number[], number[]]> } | null>(null);
   const roundTimes = useRef<number[]>([]);
+  const selected = wanted.filter((pid) => supported.includes(pid) || custom.some((def) => def.pid === pid));
 
   const onRound = useCallback((samples: Sample[]) => {
     const now = performance.now();
@@ -88,10 +87,8 @@ export function useLiveObd() {
         const version = await elm.init();
         const pids = await elm.supportedPids();
         const usable = pids.length > 0 ? pids : DEFAULT_PIDS;
-        const initial = DEFAULT_PIDS.filter((p) => usable.includes(p));
         elmRef.current = elm;
         setSupported(usable);
-        setSelected(initial);
         setLatest({});
         setBuffers({});
         setAdapter({
@@ -99,7 +96,7 @@ export function useLiveObd() {
           version,
           simulated: kind === 'simulator',
         });
-        const session = new LiveSession(elm, initial, {
+        const session = new LiveSession(elm, [], {
           onRound,
           onError: (err) => {
             setError(err);
@@ -120,13 +117,13 @@ export function useLiveObd() {
     [disconnect, onRound],
   );
 
-  const toggle = useCallback((pid: string) => {
-    setSelected((current) => {
-      const next = current.includes(pid) ? current.filter((p) => p !== pid) : current.length >= MAX_LIVE_PIDS ? current : [...current, pid];
-      sessionRef.current?.setPids(next);
-      return next;
-    });
-  }, []);
+  // The arrays are new in every render, so their contents decide.
+  const polled = selected.join();
+  useEffect(() => {
+    if (status !== 'connected') return;
+    elmRef.current?.setCustom(custom);
+    sessionRef.current?.setPids(polled ? polled.split(',') : []);
+  }, [status, custom, polled]);
 
   const startRecording = useCallback(() => {
     const startT = Math.max(0, ...Object.values(latest).map((s) => s.t));
@@ -182,7 +179,6 @@ export function useLiveObd() {
     recording,
     connect,
     disconnect,
-    toggle,
     startRecording,
     stopRecording,
     faults,

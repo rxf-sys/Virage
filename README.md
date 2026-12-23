@@ -52,6 +52,8 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/projects` | List or create projects of a vehicle |
 | `GET`, `PATCH`, `DELETE` | `/api/projects/:id` | Read (with parts), update or delete a project |
 | `POST` | `/api/projects/:id/parts` | Add a part |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/dashboards`, `/api/dashboards/:id` | Arrangements of gauges for live data |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/custom-pids`, `/api/custom-pids/:id` | Own values for live data |
 | `GET` | `/api/integrations/state` | State of the garage for other systems, with an access key as `Authorization: Bearer …` |
 | `GET`, `POST`, `DELETE` | `/api/access-keys`, `/api/access-keys/:id` | Access keys for that |
 | `GET`, `POST`, `DELETE` | `/api/webhooks`, `/api/webhooks/:id` | Addresses that are told about events (test with `POST /api/webhooks/:id/test`) |
@@ -166,6 +168,14 @@ The app also keeps a copy of the data last seen (`apps/web/src/lib/snapshot.ts`)
 ### Value tracking
 
 The invested sum is the purchase price plus ordered and installed parts (price × quantity) plus service costs. Fuel is left out as a running cost. Each value estimate the owner enters (for example from mobile.de or an appraisal) is compared with what had been invested by its date: parts count from their install date, else from when they were added.
+
+## Live dashboards
+
+The page *Live-Daten* reads values over a Bluetooth OBD adapter (ELM327 compatible) or from the built-in simulator. The browser talks to the adapter, so it needs Web Bluetooth: Chrome or Edge on Android and computers, not Safari on an iPhone.
+
+- *Dashboards* arrange up to six values as dials, bars or numbers, each with an optional warning limit.
+- *Vollbild* shows only the gauges on black and keeps the screen on. *Spiegeln* mirrors them, so that a phone on the dashboard is readable as a reflection in the windscreen.
+- *Eigene Messwerte* ask a control unit for values that OBD-II does not define: a request of the services 01, 21 or 22 (`22F40C`), the control unit (`7E0` to `7E7`), and a formula with the answer bytes `A` to `D`, for example `(A*256+B)/10` or `signed(A)*256+B`. Other services are refused, so nothing is written to the car. The answer has to fit into one CAN frame.
 
 ## Home Assistant and webhooks
 

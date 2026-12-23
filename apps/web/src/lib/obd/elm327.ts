@@ -50,11 +50,17 @@ export function parseReply(raw: string, marker: string): number[] | null {
 /** Data bytes of a mode 01 reply for `pid`. */
 export const parseMode01 = (raw: string, pid: string) => parseReply(raw, `41${pid.toUpperCase()}`);
 
-/** Decodes a value; null when the reply is missing or too short. */
+const requestOf = (def: PidDefinition) => def.request ?? `01${def.pid}`;
+
+/** A positive answer repeats the request, with 0x40 added to the service. */
+const answerTo = (request: string) => (parseInt(request.slice(0, 2), 16) + 0x40).toString(16).toUpperCase() + request.slice(2);
+
+/** Decodes a value; null when the reply is missing, too short or no number. */
 export function decodePid(def: PidDefinition, raw: string): number | null {
-  const bytes = parseMode01(raw, def.pid);
+  const bytes = parseReply(raw, answerTo(requestOf(def)));
   if (!bytes || bytes.length < def.bytes) return null;
-  return Math.round(def.decode(bytes) * 100) / 100;
+  const value = Math.round(def.decode(bytes) * 100) / 100;
+  return Number.isFinite(value) ? value : null;
 }
 
 /** Reads the "PIDs supported" bitmaps (0100, 0120, 0140) into PID codes. */
@@ -68,19 +74,35 @@ export function parseSupported(base: number, bytes: number[]): string[] {
   return out;
 }
 
+/** Address of all control units that know OBD-II. */
+const EVERYONE = '7DF';
+
 export const INIT_COMMANDS = ['ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH0', 'ATSP0'];
 
 /** ELM327 session: initialisation, one command at a time, PID reads. */
 export class Elm327 {
   private queue: Promise<unknown> = Promise.resolve();
+  private header = EVERYONE;
+  private custom = new Map<string, PidDefinition>();
 
   constructor(private readonly transport: ObdTransport) {}
 
   /** Runs commands strictly one after another; the adapter cannot handle overlapping requests. */
-  command(cmd: string): Promise<string> {
-    const run = this.queue.then(() => this.transport.send(cmd));
+  command(cmd: string, header = EVERYONE): Promise<string> {
+    const run = this.queue.then(async () => {
+      if (header !== this.header) {
+        await this.transport.send(`ATSH${header}`);
+        this.header = header;
+      }
+      return this.transport.send(cmd);
+    });
     this.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** Replaces the values that `read` knows besides those of OBD-II. */
+  setCustom(definitions: PidDefinition[]) {
+    this.custom = new Map(definitions.map((def) => [def.pid, def]));
   }
 
   async init(): Promise<string> {
@@ -112,9 +134,9 @@ export class Elm327 {
   }
 
   async read(pid: string): Promise<number | null> {
-    const def = PID_BY_CODE.get(pid);
+    const def = PID_BY_CODE.get(pid) ?? this.custom.get(pid);
     if (!def) throw new ObdError(`Unbekannte PID ${pid}`);
-    return decodePid(def, await this.command(`01${pid}`));
+    return decodePid(def, await this.command(requestOf(def), def.header));
   }
 
   close(): Promise<void> {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { cleanReply, decodePid, Elm327, ObdError, type ObdTransport, parseMode01, parseSupported } from './elm327';
-import { PID_BY_CODE } from './pids';
+import { customDefinition, PID_BY_CODE } from './pids';
 import { SimulatorTransport } from './simulator';
 
 const def = (pid: string) => PID_BY_CODE.get(pid)!;
@@ -65,6 +65,24 @@ describe('Elm327', () => {
     const elm = new Elm327({ send, close: async () => undefined });
     await expect(elm.read('0D')).rejects.toThrow('timeout');
     expect(await elm.read('0D')).toBe(16);
+  });
+
+  it('asks a control unit for own values and everyone again afterwards', async () => {
+    const sent: string[] = [];
+    const answers: Record<string, string> = { '221040': '62 10 40 FF FE\r>', '010D': '41 0D 32\r>' };
+    const elm = new Elm327({ send: async (cmd) => (sent.push(cmd), answers[cmd] ?? 'OK\r>'), close: async () => undefined });
+    const pid = { id: 'own', name: 'Drehmoment', unit: 'Nm', request: '221040', header: '7E1', formula: '(signed(A)*256+B)/2', min: -100, max: 500, createdAt: '', updatedAt: '' };
+    elm.setCustom([customDefinition(pid)!]);
+    expect(await Promise.all([elm.read('own'), elm.read('own'), elm.read('0D')])).toEqual([-1, -1, 50]);
+    expect(sent).toEqual(['ATSH7E1', '221040', '221040', 'ATSH7DF', '010D']);
+    // Too few bytes, a negative answer, and a division by zero.
+    for (const answer of ['62 10 40 FF\r>', '7F 22 31\r>']) {
+      answers['221040'] = answer;
+      expect(await elm.read('own')).toBeNull();
+    }
+    elm.setCustom([customDefinition({ ...pid, formula: '1/A' })!]);
+    answers['221040'] = '62 10 40 00\r>';
+    expect(await elm.read('own')).toBeNull();
   });
 
   it('fails init when the engine control unit does not answer', async () => {

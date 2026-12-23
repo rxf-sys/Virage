@@ -81,6 +81,33 @@ export const SCREENS: Screen[] = [
     open: (page) => page.getByRole('button', { name: 'Teil hinzufügen' }).click(),
   },
   {
+    name: 'live dashboard',
+    url: () => '/live',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Simulator starten' }).click();
+      await page.getByRole('combobox', { name: 'Dashboard' }).selectOption('Rennstrecke');
+    },
+  },
+  {
+    name: 'full screen gauges',
+    url: () => '/live',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Simulator starten' }).click();
+      await page.getByRole('combobox', { name: 'Dashboard' }).selectOption('Rennstrecke');
+      await page.getByRole('button', { name: 'Vollbild' }).click();
+    },
+  },
+  {
+    name: 'dashboard form',
+    url: () => '/live',
+    open: (page) => page.getByRole('button', { name: 'Dashboard anlegen' }).click(),
+  },
+  {
+    name: 'own value form',
+    url: () => '/live',
+    open: (page) => page.getByRole('button', { name: 'Messwert anlegen' }).click(),
+  },
+  {
     name: 'webhook form',
     url: () => '/integrations',
     open: (page) => page.getByRole('button', { name: 'Webhook anlegen' }).click(),

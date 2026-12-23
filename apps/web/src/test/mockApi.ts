@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 import type {
+  CustomPid,
+  Dashboard,
   AccessKey,
   Webhook,
   AuthStatus,
@@ -217,6 +219,8 @@ export interface MockData {
   wishlist?: Wishlist;
   shoppingList?: ShoppingItem[];
   stock?: StockItem[];
+  dashboards?: Dashboard[];
+  customPids?: CustomPid[];
   webhooks?: Webhook[];
   value?: VehicleValue;
 }
@@ -269,6 +273,8 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (method !== 'GET') calendar = { path: method === 'POST' ? '/api/calendar/secret/virage.ics' : null };
       return method === 'DELETE' ? new Response(null, { status: 204 }) : json(calendar);
     }
+    if (url === '/api/dashboards') return method === 'GET' ? json(data.dashboards ?? []) : json({ id: 'd9', createdAt: '', updatedAt: '', ...body }, 201);
+    if (url === '/api/custom-pids') return json(data.customPids ?? []);
     if (url === '/api/webhooks') return json(data.webhooks ?? []);
     if (url === '/api/access-keys') {
       if (method === 'GET') return json(accessKeys);

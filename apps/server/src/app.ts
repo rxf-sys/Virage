@@ -20,6 +20,7 @@ import { vehicleRoutes } from './routes/vehicles.js';
 import { backupRoutes } from './routes/backup.js';
 import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
+import { dashboardRoutes } from './routes/dashboards.js';
 import { announceChanges, integrationRoutes } from './routes/integrations.js';
 import { stockRoutes } from './routes/stock.js';
 import { wishlistRoutes } from './routes/wishlist.js';
@@ -99,6 +100,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await app.register(wishlistRoutes, { orm: db.orm });
   await app.register(valueRoutes, { orm: db.orm });
   await app.register(notificationRoutes, { orm: db.orm, sendPush, appOrigin });
+  await app.register(dashboardRoutes, { orm: db.orm });
   await app.register(integrationRoutes, { orm: db.orm, sendWebhook, version: APP_VERSION });
   await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir });
 

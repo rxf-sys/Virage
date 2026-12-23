@@ -923,6 +923,58 @@ describe('Live data', () => {
     expect(posts.at(-1)?.body).toMatchObject({ action: 'clear', stored: [], pending: [] });
   });
 
+  it('shows a dashboard with an own value and a warning, also over the full screen', async () => {
+    const stamps = { createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' };
+    installMockApi([makeVehicle()], {
+      customPids: [{ id: 'own-value', name: 'Öl (UDS)', unit: '°C', request: '22F45C', header: '7E0', formula: 'A-40', min: 0, max: 150, ...stamps }],
+      dashboards: [
+        {
+          id: 'd1', name: 'Rennstrecke', ...stamps,
+          gauges: [{ pid: 'own-value', style: 'dial', warnFrom: 90 }, { pid: '05', style: 'number', warnFrom: 110 }, { pid: '2F', style: 'bar', warnFrom: null }],
+        },
+      ],
+    });
+    renderAt('/live');
+    expect(await screen.findByText('Öl (UDS) · Kühlmitteltemperatur')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Simulator starten' }));
+    fireEvent.change(await screen.findByLabelText('Dashboard', {}, { timeout: 3000 }), { target: { value: 'd1' } });
+    const oil = await screen.findByRole('group', { name: 'Öl (UDS)' });
+    await vi.waitFor(() => expect(oil.textContent).toBe('Öl (UDS)98 °CWarnung: ab 90 °C'), { timeout: 3000 });
+    await vi.waitFor(() => expect(screen.getByRole('group', { name: 'Kühlmitteltemperatur' }).textContent).toBe('Kühlmitteltemperatur90 °CWarnung ab 110 °C'), { timeout: 3000 });
+    expect(screen.getByText('Einige Werte dieses Dashboards kennt das Steuergerät nicht.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vollbild' }));
+    const hud = within(await screen.findByRole('dialog', { name: 'Vollbildanzeige' }));
+    expect(hud.getAllByRole('group')).toHaveLength(2);
+    fireEvent.click(hud.getByRole('button', { name: 'Spiegeln' }));
+    expect(hud.getByRole('button', { name: 'Spiegeln' }).getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      fireEvent.click(hud.getByRole('button', { name: 'Schließen' }));
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('checks a dashboard before it is saved', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/live');
+    fireEvent.click(await screen.findByRole('button', { name: 'Dashboard anlegen' }));
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Alltag' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anzeige hinzufügen' }));
+    const values = screen.getAllByLabelText('Messwert') as HTMLSelectElement[];
+    fireEvent.change(values[2]!, { target: { value: '0C' } });
+    fireEvent.change(screen.getAllByLabelText('Warnung ab')[0]!, { target: { value: '6.500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
+    expect(screen.getByText('Dieser Messwert ist schon dabei.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Anzeige 3 entfernen' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
+    });
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/dashboards')?.body).toEqual({
+      name: 'Alltag',
+      gauges: [{ pid: '0C', style: 'dial', warnFrom: 6500 }, { pid: '05', style: 'number', warnFrom: null }],
+    });
+  });
+
   it('runs the simulator, shows live values and saves a recording to the vehicle', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderAt('/live');
