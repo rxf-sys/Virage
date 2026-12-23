@@ -164,6 +164,29 @@ describe('Notifications', () => {
   });
 });
 
+describe('Fixed costs', () => {
+  it('suggests the tax from the data of the car and shows the costs per year and kilometre', async () => {
+    const running = { from: '2026-01-01', to: '2026-12-01', distanceKm: 10_000, fuelCentsPerKm: 11, serviceCentsPerKm: 3, fixedCentsPerKm: 6 };
+    const { calls } = installMockApi([makeVehicle({ fuelType: 'petrol', displacementCcm: 1984, co2GPerKm: 139 })], {
+      costs: { totalServiceCents: 30_000, totalPartsCents: 0, totalFixedCents: 60_000, byYear: [], byServiceType: [], running },
+    });
+    renderAt('/vehicles/v1?tab=service');
+    expect(await screen.findByText(/^Kfz-Steuer nach den Fahrzeugdaten: 128,00\s€ im Jahr/)).toBeTruthy();
+    expect(await screen.findByText('0,20 €/km')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fixkosten eintragen' }));
+    fireEvent.change(screen.getByLabelText('Art'), { target: { value: 'tax' } });
+    expect((screen.getByLabelText('Betrag') as HTMLInputElement).value).toBe('128,00');
+    fireEvent.change(screen.getByLabelText('Erste Zahlung'), { target: { value: '2022-06-18' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    expect(await screen.findByText('seit 18.06.2022')).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      kind: 'tax', title: 'Kfz-Steuer', amountCents: 12_800, intervalMonths: 12, startsOn: '2022-06-18', endsOn: null, notes: null,
+    });
+    expect(screen.queryByText(/^Kfz-Steuer nach den Fahrzeugdaten/)).toBeNull();
+  });
+});
+
 describe('Errors', () => {
   it('keeps the navigation when a page crashes', async () => {
     installMockApi();
@@ -330,7 +353,10 @@ describe('Maintenance', () => {
   it('shows urgent reminders across vehicles and the costs', async () => {
     installMockApi([makeVehicle()], {
       reminders: [makeReminder(), makeReminder({ id: 'r2', title: 'HU / AU', due: { nextDate: '2028-05-01', nextKm: null, daysLeft: 500, kmLeft: null, status: 'ok' } })],
-      costs: { totalServiceCents: 14_900, totalPartsCents: 89_900, byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900 }], byServiceType: [{ type: 'oil', cents: 14_900 }] },
+      costs: {
+        totalServiceCents: 14_900, totalPartsCents: 89_900, totalFixedCents: 0, running: null,
+        byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900, fixedCents: 0 }], byServiceType: [{ type: 'oil', cents: 14_900 }],
+      },
     });
     renderAt('/service');
     expect(await screen.findByText('1 Termin braucht Aufmerksamkeit.')).toBeTruthy();

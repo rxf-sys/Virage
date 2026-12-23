@@ -1,5 +1,7 @@
 import {
   DOCUMENT_CATEGORIES,
+  FIXED_COST_KINDS,
+  FUEL_TYPES,
   type LogChannel,
   PART_CATEGORIES,
   PART_STATUSES,
@@ -31,6 +33,10 @@ export const vehicles = sqliteTable('vehicles', {
   colorCode: text('color_code'),
   powerKw: integer('power_kw'),
   weightKg: integer('weight_kg'),
+  fuelType: text('fuel_type', { enum: FUEL_TYPES }),
+  displacementCcm: integer('displacement_ccm'),
+  /** CO₂ emission in g/km; with the two above the base of the vehicle tax. */
+  co2GPerKm: integer('co2_g_per_km'),
   licensePlate: text('license_plate'),
   mileageKm: integer('mileage_km'),
   notes: text('notes'),
@@ -119,7 +125,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish', 'value'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish', 'value', 'fixedCost'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -329,6 +335,30 @@ export const sessions = sqliteTable('sessions', {
   expiresAt: text('expires_at').notNull(),
   createdAt: timestamps.createdAt,
 });
+
+/** Amounts that are paid regularly, such as insurance and tax. */
+export const fixedCosts = sqliteTable(
+  'fixed_costs',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: FIXED_COST_KINDS }).notNull(),
+    title: text('title').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    /** Months between two payments. */
+    intervalMonths: integer('interval_months').notNull(),
+    /** Day of the first payment. */
+    startsOn: text('starts_on').notNull(),
+    endsOn: text('ends_on'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('fixed_costs_vehicle_idx').on(table.vehicleId)],
+);
+
+export type FixedCostRow = typeof fixedCosts.$inferSelect;
 
 /** Values of the whole installation. */
 export const settings = sqliteTable('settings', {

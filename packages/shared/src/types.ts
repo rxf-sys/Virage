@@ -1,4 +1,4 @@
-import type { DocumentCategory, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, WishPriority } from './constants.js';
+import type { DocumentCategory, FixedCostKind, FuelType, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, WishPriority } from './constants.js';
 
 /** JSON shapes of the API's answers. */
 
@@ -17,6 +17,10 @@ export interface Vehicle {
   colorCode: string | null;
   powerKw: number | null;
   weightKg: number | null;
+  fuelType: FuelType | null;
+  displacementCcm: number | null;
+  /** CO₂ emission in g/km as in the registration certificate. */
+  co2GPerKm: number | null;
   licensePlate: string | null;
   mileageKm: number | null;
   notes: string | null;
@@ -147,7 +151,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish' | 'value';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish' | 'value' | 'fixedCost';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -202,8 +206,41 @@ export interface Reminder {
 export interface CostSummary {
   totalServiceCents: number;
   totalPartsCents: number;
-  byYear: { year: number; serviceCents: number; partsCents: number }[];
+  /** Payments that were due until today. */
+  totalFixedCents: number;
+  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number }[];
   byServiceType: { type: ServiceType; cents: number }[];
+}
+
+/** What a kilometre costs, without parts and loss of value. */
+export interface RunningCosts {
+  /** Service and fixed costs count between the first and the last odometer reading. */
+  from: string;
+  to: string;
+  distanceKm: number;
+  serviceCentsPerKm: number;
+  fixedCentsPerKm: number;
+  /** From the fuel log, which may have started later; null without one. */
+  fuelCentsPerKm: number | null;
+}
+
+export interface VehicleCosts extends CostSummary {
+  running: RunningCosts | null;
+}
+
+/** An amount that is paid regularly. */
+export interface FixedCost {
+  id: string;
+  vehicleId: string;
+  kind: FixedCostKind;
+  title: string;
+  amountCents: number;
+  /** Months between two payments. */
+  intervalMonths: number;
+  /** Day of the first payment. */
+  startsOn: string;
+  endsOn: string | null;
+  notes: string | null;
 }
 
 export interface LogChannel {

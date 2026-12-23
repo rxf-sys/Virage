@@ -7,6 +7,7 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleCosts } from '../components/vehicle/VehicleCosts';
 import { VehicleDocuments } from '../components/vehicle/VehicleDocuments';
+import { VehicleFixedCosts } from '../components/vehicle/VehicleFixedCosts';
 import { VehicleFuel } from '../components/vehicle/VehicleFuel';
 import { VehicleLogs } from '../components/vehicle/VehicleLogs';
 import { VehicleReminders, VehicleServiceBook } from '../components/vehicle/VehicleMaintenance';
@@ -114,6 +115,7 @@ export function VehiclePage() {
             <VehicleReminders vehicleId={v.id} />
             <VehicleServiceBook vehicleId={v.id} documents={documents} />
             <VehicleFuel vehicleId={v.id} />
+            <VehicleFixedCosts vehicle={v} />
             <VehicleCosts vehicleId={v.id} />
           </>
         )}

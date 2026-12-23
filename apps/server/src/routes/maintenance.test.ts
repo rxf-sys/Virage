@@ -38,13 +38,16 @@ describe('summarizeCosts', () => {
         { status: 'ordered', priceCents: 1_000, quantity: 4, installedAt: null, createdAt: '2025-12-01T00:00:00Z' },
         { status: 'planned', priceCents: 99_999, quantity: 1, installedAt: null, createdAt: '2026-01-01T00:00:00Z' },
       ],
+      [{ amountCents: 1_000, intervalMonths: 6, startsOn: '2025-07-01', endsOn: null }],
+      '2026-06-30',
     );
     expect(summary).toEqual({
       totalServiceCents: 33_000,
       totalPartsCents: 54_000,
+      totalFixedCents: 2_000,
       byYear: [
-        { year: 2026, serviceCents: 24_000, partsCents: 50_000 },
-        { year: 2025, serviceCents: 9_000, partsCents: 4_000 },
+        { year: 2026, serviceCents: 24_000, partsCents: 50_000, fixedCents: 1_000 },
+        { year: 2025, serviceCents: 9_000, partsCents: 4_000, fixedCents: 1_000 },
       ],
       byServiceType: [
         { type: 'oil', cents: 19_000 },
@@ -128,7 +131,8 @@ describe('maintenance API', () => {
     await inject('POST', `/api/vehicles/${vehicleId}/service`, oilChange);
     const project = (await inject('POST', `/api/vehicles/${vehicleId}/projects`, { title: 'Stage 1' })).json();
     await inject('POST', `/api/projects/${project.id}/parts`, { name: 'Downpipe', priceCents: 89_900, status: 'installed', installedAt: '2026-06-01' });
-    const costs = (await inject('GET', `/api/vehicles/${vehicleId}/costs`)).json();
+    const { running, ...costs } = (await inject('GET', `/api/vehicles/${vehicleId}/costs`)).json();
+    expect(running).toBeNull();
     expect(costs).toMatchObject({ totalServiceCents: 14_900, totalPartsCents: 89_900, byYear: [{ year: 2026 }] });
     expect((await inject('GET', '/api/costs')).json()).toEqual(costs);
   });

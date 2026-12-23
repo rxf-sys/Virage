@@ -65,7 +65,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/reminders` | All reminders with due status, most urgent first |
 | `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
 | `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
-| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
+| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part and fixed costs by year; per vehicle also the running costs per kilometre |
 | `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
 | `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
 | `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |
@@ -80,6 +80,8 @@ The Vite dev server proxies `/api` to the API server.
 | `POST` | `/api/push/devices` | Register a browser for notifications |
 | `DELETE` | `/api/push/devices/:id` | Remove a device; `POST …/:id/test` sends a test |
 | `GET` | `/api/backup` | Full backup as ZIP: database copy and all uploads |
+| `GET`, `POST` | `/api/vehicles/:id/fixed-costs` | Regular payments such as insurance and tax |
+| `PATCH`, `DELETE` | `/api/fixed-costs/:id` | Update or delete a regular payment |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
@@ -125,6 +127,12 @@ On the *Benachrichtigungen* page (from the settings, or the bell on the maintena
 - Outgoing internet access for the server and the device: messages travel through the push service of the browser (Apple, Google, Mozilla or Microsoft). They are encrypted for the device; the service sees when a message is sent and how long it is, not what it says.
 
 The calendar is a subscription for calendar apps with an all-day event for everything that is due on a date. Calendar apps cannot log in, so its address contains a secret; it can be replaced or turned off at any time. The app that subscribes has to reach the server, which services such as Google Calendar cannot do in a private network.
+
+### Fixed costs and vehicle tax
+
+Insurance, tax, parking and other regular payments are entered with an amount, a payment interval and the day of the first payment. They count in the year in which they were due. The costs per kilometre add up service and fixed costs between the first and the last odometer reading and the fuel of the fuel log, without parts and loss of value.
+
+With fuel, displacement, CO₂ value and first registration the app calculates the German vehicle tax for cars first registered from 1 July 2009 on (§ 9 KraftStG: 2.00 € for petrol or 9.50 € for diesel per 100 cm³ or part of it, plus CO₂ above 120, 110 or 95 g/km, in bands from 2021 on) and knows the ten-year exemption of electric cars (§ 3d). Older cars are taxed by emission class: enter the amount of the tax notice. The result is a suggestion, the tax notice decides.
 
 ### Fuel log
 

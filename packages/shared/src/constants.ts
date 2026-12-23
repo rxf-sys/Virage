@@ -56,3 +56,12 @@ export const PERFORMANCE_SEGMENTS = [
   { id: 'quarter-mile', metres: 402.336 },
 ] as const;
 export type PerformanceSegment = (typeof PERFORMANCE_SEGMENTS)[number]['id'];
+
+export const FUEL_TYPES = ['petrol', 'diesel', 'electric'] as const;
+export type FuelType = (typeof FUEL_TYPES)[number];
+
+/** What is paid regularly for a vehicle. */
+export const FIXED_COST_KINDS = ['insurance', 'tax', 'parking', 'membership', 'leasing', 'other'] as const;
+export type FixedCostKind = (typeof FIXED_COST_KINDS)[number];
+/** Months between two payments. */
+export const PAYMENT_INTERVALS = [1, 3, 6, 12] as const;

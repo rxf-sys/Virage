@@ -10,7 +10,7 @@ import { newId } from '../ids.js';
 import type { Thumbnails } from '../thumbnails.js';
 import type { App } from '../validation.js';
 
-const LOGGED_FIELDS = [...SPEC_FIELDS, 'notes'];
+const LOGGED_FIELDS = [...SPEC_FIELDS, 'fuelType', 'displacementCcm', 'co2GPerKm', 'notes'];
 
 export const vehicleLabel = (v: Pick<VehicleRow, 'make' | 'model' | 'variant'>) => [v.make, v.model, v.variant].filter(Boolean).join(' ');
 

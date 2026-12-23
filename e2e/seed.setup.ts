@@ -18,7 +18,7 @@ setup('seed', async ({ request, page }) => {
   const golf = await post('/api/vehicles', {
     make: 'Volkswagen', model: 'Golf VII', variant: 'GTI Performance', vin: 'WVWZZZAUZKW123456', hsn: '0603', tsn: 'BKD',
     firstRegistration: '2019-04-12', engineCode: 'DLBA', gearbox: '6-Gang DSG (DQ250)', colorName: 'Tornadorot', colorCode: 'LP3G',
-    powerKw: 180, weightKg: 1415, licensePlate: 'M-VG 245', mileageKm: 78450, notes: 'Scheckheftgepflegt, zweite Hand.',
+    powerKw: 180, weightKg: 1415, fuelType: 'petrol', displacementCcm: 1984, co2GPerKm: 148, licensePlate: 'M-VG 245', mileageKm: 78450, notes: 'Scheckheftgepflegt, zweite Hand.',
     wishlistBudgetCents: 350000, purchasePriceCents: 2690000, purchaseDate: '2022-06-18',
   });
   const s3 = await post('/api/vehicles', {
@@ -59,6 +59,12 @@ setup('seed', async ({ request, page }) => {
       date: `2026-0${i + 3}-12`, mileageKm: 72000 + 560 * i, volumeMl: 42000 + i * 900, totalCents: 7600 + i * 140, fullTank: i !== 2, station: 'Aral München-Pasing',
     });
   }
+
+  for (const cost of [
+    { kind: 'insurance', title: 'HUK-COBURG Vollkasko', amountCents: 38640, intervalMonths: 6, startsOn: '2025-01-01', notes: 'SF 14, 500 € Selbstbeteiligung' },
+    { kind: 'tax', title: 'Kfz-Steuer', amountCents: 14600, intervalMonths: 12, startsOn: '2024-06-18' },
+    { kind: 'parking', title: 'Tiefgarage', amountCents: 6500, intervalMonths: 1, startsOn: '2024-01-01', endsOn: '2025-06-30' },
+  ]) await post(`${golfUrl}/fixed-costs`, cost);
 
   const pdf = Buffer.from('%PDF-1.4\n%%EOF\n');
   const insurance = await upload(`${golfUrl}/files?category=insurance`, 'Versicherung_2026.pdf', 'application/pdf', pdf);

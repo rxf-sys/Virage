@@ -16,6 +16,9 @@ import type {
   ExpiringDocument,
   FaultScan,
   FaultScanCreate,
+  FixedCost,
+  FixedCostCreate,
+  FixedCostUpdate,
   FuelCreate,
   FuelEntry,
   FuelLog,
@@ -46,6 +49,7 @@ import type {
   UpdatedProject,
   ValueEstimate,
   Vehicle,
+  VehicleCosts,
   VehicleCreate,
   VehicleUpdate,
   VehicleValue,
@@ -110,8 +114,8 @@ export const api = {
   deleteCalendar: () => request<void>('/api/calendar', { method: 'DELETE' }),
   push: () => request<PushStatus>('/api/push'),
   addPushDevice: (device: PushDeviceCreate) => request<PushDevice>('/api/push/devices', json('POST', device)),
-  testPushDevice: (id: string) => request<void>(`/api/push/devices/${id}/test`, { method: 'POST' }),
-  deletePushDevice: (id: string) => request<void>(`/api/push/devices/${id}`, { method: 'DELETE' }),
+  testPushDevice: (id: string) => request<void>(`/api/push/devices/${encodeURIComponent(id)}/test`, { method: 'POST' }),
+  deletePushDevice: (id: string) => request<void>(`/api/push/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   listPasskeys: () => request<Passkey[]>('/api/auth/passkeys'),
   passkeyOptions: () => request<PublicKeyCredentialCreationOptionsJSON>('/api/auth/passkeys/options', { method: 'POST' }),
@@ -222,7 +226,11 @@ export const api = {
     request<Hotspot>(`/api/vehicles/${encodeURIComponent(vehicleId)}/hotspots`, json('POST', input)),
   updateHotspot: (id: string, input: HotspotUpdate) => request<Hotspot>(`/api/hotspots/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteHotspot: (id: string) => request<void>(`/api/hotspots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
+  vehicleCosts: (vehicleId: string) => request<VehicleCosts>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
+  listFixedCosts: (vehicleId: string) => request<FixedCost[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fixed-costs`),
+  createFixedCost: (vehicleId: string, input: FixedCostCreate) => request<FixedCost>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fixed-costs`, json('POST', input)),
+  updateFixedCost: (id: string, input: FixedCostUpdate) => request<FixedCost>(`/api/fixed-costs/${encodeURIComponent(id)}`, json('PATCH', input)),
+  deleteFixedCost: (id: string) => request<void>(`/api/fixed-costs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
 /** Full backup (database and uploads) as ZIP download. */

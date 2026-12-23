@@ -11,11 +11,15 @@ import {
   serviceQuery,
   type ServiceType,
   serviceUpdate,
+  type VehicleCosts,
 } from '@virage/shared';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Db, Orm } from '../db/client.js';
 import {
+  type FixedCostRow,
+  fixedCosts,
   files,
+  fuelEntries,
   parts,
   type ReminderRow,
   reminders,
@@ -25,6 +29,7 @@ import {
   vehicles,
 } from '../db/schema.js';
 import { badRequest, notFound } from '../errors.js';
+import { computeRunningCosts, paymentDates } from '../fixedCosts.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue, todayIso } from '../maintenance.js';
@@ -39,24 +44,27 @@ const REMINDER_LOGGED_FIELDS = Object.keys(reminderFields.shape);
 /** Reminders that a service of this type completes. Generic types never complete a reminder. */
 const COMPLETES_REMINDERS = (type: string) => type !== 'repair' && type !== 'other';
 
-/** Service costs by entry date and parts (ordered or installed) by install date, else creation date. */
+/** Service costs by entry date, parts (ordered or installed) by install date, else creation date, fixed costs by due date. */
 export function summarizeCosts(
   entries: Pick<ServiceEntryRow, 'date' | 'type' | 'costCents'>[],
   partRows: { status: string; priceCents: number | null; quantity: number; installedAt: string | null; createdAt: string }[],
+  fixedRows: Pick<FixedCostRow, 'amountCents' | 'intervalMonths' | 'startsOn' | 'endsOn'>[],
+  today: string,
 ): CostSummary {
-  const years = new Map<number, { serviceCents: number; partsCents: number }>();
+  const years = new Map<number, { serviceCents: number; partsCents: number; fixedCents: number }>();
   const types = new Map<ServiceType, number>();
   const yearOf = (iso: string) => Number(iso.slice(0, 4));
   const bucket = (year: number) => {
     let entry = years.get(year);
     if (!entry) {
-      entry = { serviceCents: 0, partsCents: 0 };
+      entry = { serviceCents: 0, partsCents: 0, fixedCents: 0 };
       years.set(year, entry);
     }
     return entry;
   };
   let totalServiceCents = 0;
   let totalPartsCents = 0;
+  let totalFixedCents = 0;
   for (const e of entries) {
     const cents = e.costCents ?? 0;
     if (cents === 0) continue;
@@ -71,9 +79,17 @@ export function summarizeCosts(
     totalPartsCents += cents;
     bucket(yearOf(p.installedAt ?? p.createdAt)).partsCents += cents;
   }
+  for (const cost of fixedRows) {
+    if (cost.amountCents === 0) continue;
+    for (const date of paymentDates(cost, today)) {
+      totalFixedCents += cost.amountCents;
+      bucket(yearOf(date)).fixedCents += cost.amountCents;
+    }
+  }
   return {
     totalServiceCents,
     totalPartsCents,
+    totalFixedCents,
     byYear: [...years.entries()].sort(([a], [b]) => b - a).map(([year, v]) => ({ year, ...v })),
     byServiceType: [...types.entries()].sort(([, a], [, b]) => b - a).map(([type, cents]) => ({ type, cents })),
   };
@@ -326,26 +342,19 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
 
   // Costs
 
-  const costsFor = (vehicleIds: string[]) =>
-    summarizeCosts(
-      vehicleIds.length ? orm.select().from(serviceEntries).where(inArray(serviceEntries.vehicleId, vehicleIds)).all() : [],
-      vehicleIds.length ? orm.select().from(parts).where(inArray(parts.vehicleId, vehicleIds)).all() : [],
-    );
-
-  app.get(
-    '/api/costs',
-    async (): Promise<CostSummary> =>
-      costsFor(
-        orm
-          .select({ id: vehicles.id })
-          .from(vehicles)
-          .all()
-          .map((v) => v.id),
-      ),
+  app.get('/api/costs', async (): Promise<CostSummary> =>
+    summarizeCosts(orm.select().from(serviceEntries).all(), orm.select().from(parts).all(), orm.select().from(fixedCosts).all(), todayIso()),
   );
 
-  app.get('/api/vehicles/:id/costs', { schema: { params: idParams } }, async (request): Promise<CostSummary> => {
-    requireVehicle(orm, request.params.id);
-    return costsFor([request.params.id]);
+  app.get('/api/vehicles/:id/costs', { schema: { params: idParams } }, async (request): Promise<VehicleCosts> => {
+    const { id } = request.params;
+    requireVehicle(orm, id);
+    const service = orm.select().from(serviceEntries).where(eq(serviceEntries.vehicleId, id)).all();
+    const fixed = orm.select().from(fixedCosts).where(eq(fixedCosts.vehicleId, id)).all();
+    const fuel = orm.select().from(fuelEntries).where(eq(fuelEntries.vehicleId, id)).all();
+    return {
+      ...summarizeCosts(service, orm.select().from(parts).where(eq(parts.vehicleId, id)).all(), fixed, todayIso()),
+      running: computeRunningCosts(fuel, service, fixed),
+    };
   });
 }

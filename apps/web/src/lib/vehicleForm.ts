@@ -1,4 +1,4 @@
-import type { Vehicle, VehicleCreate } from './types';
+import type { FuelType, Vehicle, VehicleCreate } from './types';
 
 export const FORM_FIELDS = [
   'make',
@@ -15,6 +15,9 @@ export const FORM_FIELDS = [
   'colorCode',
   'powerKw',
   'weightKg',
+  'fuelType',
+  'displacementCcm',
+  'co2GPerKm',
   'mileageKm',
   'notes',
 ] as const satisfies readonly (keyof VehicleCreate)[];
@@ -26,6 +29,8 @@ export type FormErrors = Partial<Record<FormField, string>>;
 const INT_RANGES: Partial<Record<FormField, [number, number]>> = {
   powerKw: [1, 2000],
   weightKg: [100, 10000],
+  displacementCcm: [50, 20_000],
+  co2GPerKm: [0, 1000],
   mileageKm: [0, 3_000_000],
 };
 
@@ -90,6 +95,10 @@ export function formToInput(values: FormValues): { input?: VehicleCreate; errors
       colorCode: optional('colorCode'),
       powerKw: ints.powerKw ?? null,
       weightKg: ints.weightKg ?? null,
+      // Only has the values of its choice.
+      fuelType: optional('fuelType') as FuelType | null,
+      displacementCcm: ints.displacementCcm ?? null,
+      co2GPerKm: ints.co2GPerKm ?? null,
       mileageKm: ints.mileageKm ?? null,
       notes: optional('notes'),
     },

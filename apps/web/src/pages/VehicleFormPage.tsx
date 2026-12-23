@@ -4,11 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
+import { SelectField } from '../components/SelectField';
 import { api } from '../lib/api';
 import { queries } from '../lib/queries';
 import { kwToPs, vehicleTitle } from '../lib/format';
-import type { Vehicle } from '../lib/types';
+import { FUEL_TYPE_LABELS, FUEL_TYPES, type Vehicle } from '../lib/types';
 import { emptyForm, type FormErrors, type FormField, formFromVehicle, formToInput, type FormValues } from '../lib/vehicleForm';
+
+const FUEL_OPTIONS = [['', 'Keine Angabe'], ...FUEL_TYPES.map((type) => [type, FUEL_TYPE_LABELS[type]] as const)] as const;
 
 export function VehicleFormPage() {
   const { id } = useParams();
@@ -85,6 +88,9 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
           <Field label="Getriebe" autoComplete="off" placeholder="z. B. DSG 6-Gang" {...bind('gearbox')} />
           <Field label="Leistung (kW)" inputMode="numeric" hint={psHint} {...bind('powerKw')} />
           <Field label="Leergewicht (kg)" inputMode="numeric" {...bind('weightKg')} />
+          <SelectField label="Kraftstoff" options={FUEL_OPTIONS} hint="Feld P.3, Hybride wie ihr Verbrenner" {...bind('fuelType')} />
+          <Field label="Hubraum (cm³)" inputMode="numeric" hint="Feld P.1" {...bind('displacementCcm')} />
+          <Field label="CO₂ (g/km)" inputMode="numeric" hint="Feld V.7, für die Kfz-Steuer" {...bind('co2GPerKm')} />
           <Field label="Farbe" autoComplete="off" placeholder="z. B. Tornadorot" {...bind('colorName')} />
           <Field label="Farbcode" autoComplete="off" placeholder="z. B. LP3G" {...bind('colorCode')} />
         </fieldset>

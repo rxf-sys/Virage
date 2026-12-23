@@ -75,6 +75,9 @@
 .budget__dot--planned {
   background: color-mix(in srgb, var(--accent) 50%, transparent);
 }
+.budget__dot--fixed {
+  background: var(--chart-1);
+}
 .budget__over {
   color: var(--orange);
   font-weight: 700;

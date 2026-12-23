@@ -1,8 +1,12 @@
+import { FIXED_COST_LABELS } from './fixedCosts';
 import { formatDate, formatNumber } from './format';
 import { formatLitres } from './fuel';
 import { formatEuro } from './money';
 import {
   type Change,
+  type FixedCostKind,
+  FUEL_TYPE_LABELS,
+  type FuelType,
   PART_CATEGORY_LABELS,
   PART_STATUS_LABELS,
   type PartCategory,
@@ -28,6 +32,9 @@ export const FIELD_LABELS: Record<string, string> = {
   colorCode: 'Farbcode',
   powerKw: 'Leistung',
   weightKg: 'Leergewicht',
+  fuelType: 'Kraftstoff',
+  displacementCcm: 'Hubraum',
+  co2GPerKm: 'CO₂-Wert',
   licensePlate: 'Kennzeichen',
   mileageKm: 'Kilometerstand',
   notes: 'Notizen',
@@ -51,6 +58,10 @@ export const FIELD_LABELS: Record<string, string> = {
   totalCents: 'Betrag',
   fullTank: 'Vollgetankt',
   station: 'Tankstelle',
+  kind: 'Art',
+  amountCents: 'Betrag',
+  startsOn: 'Erste Zahlung',
+  endsOn: 'Ende',
   workshop: 'Werkstatt',
   fileId: 'Dokument',
   intervalMonths: 'Intervall (Monate)',
@@ -82,12 +93,15 @@ export function formatFieldValue(field: string, value: unknown, entity?: Change[
     case 'priceCents':
     case 'costCents':
     case 'totalCents':
+    case 'amountCents':
       return formatEuro(Number(value));
     case 'firstRegistration':
     case 'installedAt':
     case 'date':
     case 'lastDoneDate':
     case 'dueDate':
+    case 'startsOn':
+    case 'endsOn':
       return formatDate(String(value));
     case 'volumeMl':
       return formatLitres(Number(value));
@@ -96,6 +110,14 @@ export function formatFieldValue(field: string, value: unknown, entity?: Change[
       return value ? 'Ja' : 'Nein';
     case 'intervalMonths':
       return `${value} Monate`;
+    case 'displacementCcm':
+      return `${formatNumber(Number(value))} cm³`;
+    case 'co2GPerKm':
+      return `${formatNumber(Number(value))} g/km`;
+    case 'fuelType':
+      return FUEL_TYPE_LABELS[value as FuelType] ?? String(value);
+    case 'kind':
+      return FIXED_COST_LABELS[value as FixedCostKind] ?? String(value);
     case 'type':
       return SERVICE_TYPE_LABELS[value as ServiceType] ?? String(value);
     case 'category':
@@ -121,6 +143,7 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   fault: 'Fehlerspeicher',
   wish: 'Wunsch',
   value: 'Wertschätzung',
+  fixedCost: 'Fixkosten',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */
