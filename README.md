@@ -280,6 +280,8 @@ It checks the whole archive before it changes anything and moves the replaced da
 
 *Fahrzeugakte* on a vehicle opens a print layout with master data, purchase and value, installed parts, versions, service history, consumption, documents and the last fault memory read-out. *Drucken oder als PDF sichern* opens the browser's print dialog, where it can be saved as PDF.
 
+*Datei erstellen* writes the same record with the chosen photos into a single HTML file, to send to a buyer for example. It opens in every browser, contains no scripts and loads nothing from the server or the internet. Plate and VIN can be hidden; they then disappear from notes and file names as well, but not from photos. Photos are made smaller and lose their metadata, such as where they were taken. The purchase price and the estimate are part of the record.
+
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `3000` | Port the server listens on |

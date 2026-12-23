@@ -16,6 +16,8 @@ async function loadDossier(id: string) {
   return { vehicle, parts, versions, service, fuel, files, value, faultScans };
 }
 
+export type Dossier = Awaited<ReturnType<typeof loadDossier>>;
+
 /**
  * Everything the app reads, for `useQuery`. Components that need the same data share one request.
  * There is no need to reload after a change: `App` marks all data as outdated then.

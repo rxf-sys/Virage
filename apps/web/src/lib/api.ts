@@ -28,6 +28,7 @@ import type {
   FixedCostCreate,
   FixedCostUpdate,
   FuelCreate,
+  ImageWidth,
   FuelEntry,
   FuelLog,
   Hotspot,
@@ -112,7 +113,8 @@ function connectionFailed(options?: ErrorOptions) {
   return new ConnectionError(options);
 }
 
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+/** A successful response, or an error with what the server said. */
+async function send(url: string, init: RequestInit): Promise<Response> {
   const res = await fetch(url, init).catch((error: unknown) => {
     throw connectionFailed({ cause: error });
   });
@@ -128,6 +130,11 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(res.status, message);
   }
+  return res;
+}
+
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(url, init);
   const body = (res.status === 204 ? undefined : await res.json()) as T;
   if (init.method) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
   return body;
@@ -175,6 +182,8 @@ export const api = {
     const query = category ? `?category=${category}` : '';
     return request<StoredFile>(`/api/vehicles/${encodeURIComponent(vehicleId)}/files${query}`, { method: 'POST', body });
   },
+  /** A photo in one of the smaller sizes; the original if the server cannot make it smaller. */
+  getPhoto: async (id: string, width: ImageWidth) => (await send(`${fileUrl(id)}?w=${width}`, {})).blob(),
   /** Uploads an image as the vehicle's 2D side view, replacing the previous one. */
   uploadSideView: (vehicleId: string, file: File) => {
     const body = new FormData();
