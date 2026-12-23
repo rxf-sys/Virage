@@ -54,9 +54,17 @@
 
   --stage: radial-gradient(120% 120% at 30% 0%, #ffffff, #e7e5dd 75%);
 
-  /* Chart series, validated for colour-vision deficiency and 3:1 contrast on --bg-group. */
+  /*
+   * Measuring channels, in this order: neighbours stay apart for every kind of colour vision and all have
+   * 3:1 contrast on --bg-group, light and dark. A recording to compare with is gray.
+   */
   --chart-1: #a8721f;
-  --chart-2: #2f5f96;
+  --chart-2: #2f6db0;
+  --chart-3: #2b8a3e;
+  --chart-4: #6a4ce2;
+  --chart-5: #c8452f;
+  --chart-6: #a03fa0;
+  --chart-compare: #77777d;
 
   /* Buttons, segments and chips: slightly rounded on the desktop, capsules under a finger. */
   --radius-control: 6px;
@@ -146,6 +154,11 @@
 
   --chart-1: #c28a3a;
   --chart-2: #5f98e0;
+  --chart-3: #3faa55;
+  --chart-4: #9887ef;
+  --chart-5: #e0654c;
+  --chart-6: #c56cc8;
+  --chart-compare: #98a2ae;
 }
 
 @media (max-width: 820px), (pointer: coarse) {

@@ -49,9 +49,16 @@
   color: var(--label);
 }
 .chip[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg-content);
+  background: var(--bg-selected);
+  border-color: var(--control-border);
+  color: var(--label);
+}
+.chip__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-8);
+  border-radius: 50%;
 }
 .chip:disabled {
   opacity: 0.45;
@@ -67,11 +74,28 @@
   margin: var(--space-4) 0 0 var(--axis-width);
   font-size: var(--text-caption);
 }
+.log-charts__zoom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  /* As high as the button, so that nothing moves when it appears. */
+  min-height: 28px;
+  font-size: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
 .log-chart {
   margin: 0;
 }
-.log-chart__title {
+.log-chart__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-16);
   margin-bottom: var(--space-4);
+}
+.log-chart__title {
   font-weight: 600;
   font-size: var(--text-body);
 }
@@ -79,70 +103,56 @@
   color: var(--label-2);
   font-weight: 500;
 }
-.log-chart__plot {
-  position: relative;
-  width: 100%;
-  touch-action: pan-y;
-}
-.log-chart__plot svg {
-  display: block;
-  overflow: visible;
-}
-.log-chart__grid {
-  stroke: var(--hairline);
-  stroke-width: 1;
-}
-.log-chart__tick {
-  fill: var(--label-2);
-  font: 500 var(--text-caption) var(--font);
+.log-chart__readout {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  font-size: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
-.log-chart__marker {
-  stroke: var(--accent);
-  stroke-opacity: 0.45;
-  stroke-dasharray: 3 4;
+.log-chart__moment {
+  color: var(--label-2);
 }
-.log-chart__crosshair {
-  stroke: var(--label-2);
-  stroke-width: 1;
+.log-chart__value {
+  font-weight: 600;
 }
-.log-chart__dot {
-  stroke: var(--bg-group);
-  stroke-width: 2;
+.log-chart__value .log-chart__swatch {
+  margin-right: var(--space-4);
+  vertical-align: middle;
 }
-.log-chart__tooltip {
-  position: absolute;
-  top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 120px;
-  padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-s);
-  background: var(--bg-content);
-  border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-glass);
+.log-chart__delta {
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--fill-strong);
   font-size: var(--text-caption);
-  pointer-events: none;
-  z-index: 2;
+  font-weight: 600;
 }
-.log-chart__tooltip-time {
-  color: var(--label-2);
+.log-chart__plot {
+  border-radius: var(--radius-s);
 }
-.log-chart__tooltip-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--label);
+.log-chart__plot .uplot {
+  font-family: var(--font);
 }
-.log-chart__tooltip-label {
-  color: var(--label-2);
+/* Up and down scrolls the page; everything else belongs to the chart. */
+.log-chart__plot .u-over {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.log-chart__plot .u-cursor-x {
+  border-right: 1px solid var(--label-2);
+}
+.log-chart__plot .u-select {
+  background: var(--fill-strong);
 }
 .log-chart__swatch {
   display: inline-block;
-  width: 10px;
+  width: 14px;
   height: 3px;
   border-radius: var(--radius-pill);
+}
+/* This recording: every channel in its own colour. */
+.log-chart__swatch--own {
+  background: linear-gradient(90deg, var(--chart-1) 33%, var(--chart-2) 33% 66%, var(--chart-3) 66%);
 }
 
 /* Live page */
@@ -205,7 +215,6 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--chart-1);
 }
 .live-record__row {
   display: flex;

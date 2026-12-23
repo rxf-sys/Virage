@@ -5,13 +5,14 @@ import { Link, useNavigate } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { FaultPanel } from '../components/faults/FaultPanel';
 import { Gauge } from '../components/logs/Gauge';
+import { ChartGroup } from '../components/logs/ChartGroup';
 import { LogChart } from '../components/logs/LogChart';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
+import { useChannelColors } from '../lib/channelColors';
 import { queries } from '../lib/queries';
 import { formatSeconds } from '../lib/chart';
 import { formatDate, vehicleTitle } from '../lib/format';
-import { LOG_COLORS } from '../lib/logs';
 import { isBluetoothAvailable } from '../lib/obd/bluetooth';
 import { PID_BY_CODE, PIDS } from '../lib/obd/pids';
 import { MAX_LIVE_PIDS, useLiveObd, WINDOW_S } from '../lib/obd/useLiveObd';
@@ -23,7 +24,7 @@ export function LivePage() {
   const [vehicleId, setVehicleId] = useState('');
   const versions = useQuery({ ...queries.vehicleVersions(vehicleId ?? ''), enabled: Boolean(vehicleId) });
   const [versionId, setVersionId] = useState('');
-  const [hoverT, setHoverT] = useState<number | null>(null);
+  const colorOf = useChannelColors(live.selected);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
   const bluetooth = isBluetoothAvailable();
@@ -127,6 +128,7 @@ export function LivePage() {
                   disabled={!live.selected.includes(p.pid) && live.selected.length >= MAX_LIVE_PIDS}
                   onClick={() => live.toggle(p.pid)}
                 >
+                  {live.selected.includes(p.pid) && <i className="chip__dot" style={{ background: `var(${colorOf(p.pid)})` }} />}
                   {p.name}
                 </button>
               ))}
@@ -137,7 +139,7 @@ export function LivePage() {
           <div className="gauge-grid">
             {live.selected.map((pid) => {
               const def = PID_BY_CODE.get(pid)!;
-              return <Gauge key={pid} label={def.name} unit={def.unit} value={live.latest[pid]?.v} min={def.min} max={def.max} />;
+              return <Gauge key={pid} label={def.name} unit={def.unit} value={live.latest[pid]?.v} min={def.min} max={def.max} color={colorOf(pid)} />;
             })}
           </div>
 
@@ -203,24 +205,16 @@ export function LivePage() {
             clear={live.clearFaultMemory}
           />
 
-          <section className="card section log-charts" aria-label="Verlauf der letzten 60 Sekunden" onPointerLeave={() => setHoverT(null)}>
-            {live.selected.map((pid) => {
-              const def = PID_BY_CODE.get(pid)!;
-              const [times = [], values = []] = live.buffers[pid] ?? [];
-              return (
-                <LogChart
-                  key={pid}
-                  title={def.name}
-                  unit={def.unit}
-                  series={[{ key: pid, label: def.name, color: LOG_COLORS[0], times: times.map((t) => t - windowStart), values }]}
-                  xMax={WINDOW_S}
-                  hoverT={hoverT}
-                  onHover={setHoverT}
-                  height={150}
-                />
-              );
-            })}
-          </section>
+          <ChartGroup label="Verlauf der letzten 60 Sekunden" xMax={WINDOW_S}>
+            {(view) =>
+              live.selected.map((pid) => {
+                const def = PID_BY_CODE.get(pid)!;
+                const [times = [], values = []] = live.buffers[pid] ?? [];
+                const series = [{ key: pid, color: colorOf(pid), times: times.map((t) => t - windowStart), values }];
+                return <LogChart key={pid} title={def.name} unit={def.unit} series={series} view={view} height={150} />;
+              })
+            }
+          </ChartGroup>
         </>
       )}
     </div>
