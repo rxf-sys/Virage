@@ -8,6 +8,7 @@ import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
 import { notFound, registerErrorHandler } from './errors.js';
 import { fileRoutes, MAX_UPLOAD_BYTES } from './routes/files.js';
 import { faultRoutes } from './routes/faults.js';
+import { codingRoutes } from './routes/codings.js';
 import { fixedCostRoutes } from './routes/fixedCosts.js';
 import { fuelRoutes } from './routes/fuel.js';
 import { notificationRoutes } from './routes/notifications.js';
@@ -84,6 +85,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await app.register(hotspotRoutes, { orm: db.orm });
   await app.register(fuelRoutes, { orm: db.orm });
   await app.register(fixedCostRoutes, { orm: db.orm });
+  await app.register(codingRoutes, { orm: db.orm });
   await app.register(faultRoutes, { orm: db.orm });
   await app.register(wishlistRoutes, { orm: db.orm });
   await app.register(valueRoutes, { orm: db.orm });

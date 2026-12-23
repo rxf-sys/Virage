@@ -84,6 +84,9 @@ The Vite dev server proxies `/api` to the API server.
 | `PATCH`, `DELETE` | `/api/fixed-costs/:id` | Update or delete a regular payment |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
+| `GET`, `POST` | `/api/vehicles/:id/coding-scans` | VCDS Auto-Scans of a vehicle, import one (multipart, `?versionId=`) |
+| `PATCH`, `DELETE` | `/api/coding-scans/:id` | Link a scan to a version, delete it |
+| `GET` | `/api/coding-scans/:id/file` | Download the original file |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
 | `GET`, `PATCH`, `DELETE` | `/api/logs/:id` | A log with all series, update title/notes/version, delete |
 | `POST` | `/api/vehicles/:id/logs/recorded` | Save a live recording (JSON); stored as VCDS-style CSV |
@@ -102,9 +105,13 @@ VCDS has no API, so measuring values come in as the CSV files VCDS writes when l
 
 ### Live OBD
 
+An Auto-Scan (text file, English or German) shows how the control units are coded. The app keeps part number, software and coding of every unit and its subsystems and lists what is different from the scan before or from any other one, long codings by byte and bit as VCDS counts them. A scan can be linked to a build version. Fault codes of a scan are not evaluated.
+
 The live page talks to ELM327-compatible Bluetooth LE adapters directly from the browser via Web Bluetooth (Chrome or Edge on desktop and Android; not Safari, Firefox or iOS). It reads standard OBD-II mode 01 values (rpm, speed, temperatures, manifold pressure, load, throttle, MAF, ignition timing, voltage), shows them as gauges and 60-second charts, and can record to a vehicle. Recordings are stored in the same CSV layout as VCDS logs, so they can be downloaded, re-imported and compared like any other log. A built-in simulator works without a car. Adapters locked to their vendor app (for example Carly) cannot be used.
 
-With an adapter connected, the live page also reads the engine control unit's fault memory (modes 01 PID 01, 03 and 07: check engine light, stored and pending codes) and can clear it (mode 04) after a confirmation. Codes come with a German description for common generic codes, the code group otherwise; manufacturer-specific codes (P1xxx, U1xxx …) need VCDS for details. Only the engine control unit is reached over standard OBD, other modules are not. Every read-out and clear is saved to the selected vehicle and listed on its service tab.
+With an adapter connected, the live page also reads the engine control unit's fault memory (modes 01 PID 01, 03 and 07: check engine light, stored and pending codes) and can clear it (mode 04) after a confirmation. Codes come with a German description for common generic codes, the code group otherwise; manufacturer-specific codes (P1xxx, U1xxx …) need VCDS for details. Only the engine control unit is reached over standard OBD, other modules are not. Every read-out and clear is saved to the selected vehicle and listed on its data tab.
+
+A read-out also contains what the control unit knows besides the codes, as far as it answers: which self tests have run since the last clear (readiness, mode 01 PID 01), the values at the moment the first code was stored (freeze frame, mode 02) and the measured results and limits of the self tests (mode 06, only on CAN). Mode 06 replies of several frames are dropped if two control units answer at once, because their frames cannot be told apart.
 
 ### 3D view
 

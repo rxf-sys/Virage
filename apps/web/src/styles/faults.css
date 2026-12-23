@@ -19,3 +19,20 @@
   margin: 0 0 var(--space-12);
   color: var(--label-2);
 }
+.fault-details {
+  display: grid;
+  gap: var(--space-16);
+  margin-top: var(--space-16);
+}
+.fault-details section {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.fault-details p {
+  margin: 0;
+}
+.coding {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  overflow-wrap: anywhere;
+}

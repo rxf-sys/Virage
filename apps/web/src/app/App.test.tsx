@@ -1,4 +1,4 @@
-import type { PerformanceSegment } from '@virage/shared';
+import type { CodingScan, ControlUnit, PerformanceSegment } from '@virage/shared';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -469,13 +469,50 @@ describe('Fault history', () => {
   it('shows read-outs and clears on the data tab', async () => {
     installMockApi([makeVehicle()], {
       faultScans: [
-        { id: 'fs2', vehicleId: 'v1', action: 'clear', milOn: false, stored: [], pending: [], source: null, createdAt: '2026-12-16T12:05:00.000Z' },
-        { id: 'fs1', vehicleId: 'v1', action: 'read', milOn: true, stored: ['P0299'], pending: [], source: null, createdAt: '2026-12-16T12:00:00.000Z' },
+        { id: 'fs2', vehicleId: 'v1', action: 'clear', milOn: false, stored: [], pending: [], readiness: null, freezeFrame: null, monitorTests: null, source: null, createdAt: '2026-12-16T12:05:00.000Z' },
+        { id: 'fs1', vehicleId: 'v1', action: 'read', milOn: true, stored: ['P0299'], pending: [], readiness: null, freezeFrame: null, monitorTests: null, source: null, createdAt: '2026-12-16T12:00:00.000Z' },
       ],
     });
     renderAt('/vehicles/v1?tab=data');
     expect(await screen.findByText('Ladedruck zu niedrig (Underboost)')).toBeTruthy();
     expect(screen.getByText('Fehlerspeicher gelöscht')).toBeTruthy();
+  });
+});
+
+describe('Codings', () => {
+  const unit = (address: string, name: string, coding: string | null): ControlUnit => ({
+    address, name, coding, partNumber: coding && '5Q0 937 084', component: coding && 'BCM H28 0151', subsystems: [],
+  });
+  const scan = (id: string, scannedAt: string, units: ControlUnit[]): CodingScan => ({
+    id, vehicleId: 'v1', versionId: null, scannedAt, mileageKm: 70_000, originalName: 'scan.txt', units, createdAt: '2026-12-01T00:00:00.000Z',
+  });
+  const codingScans = [
+    scan('c3', '2026-12-15T10:00:00', [unit('01', 'Motor', '0020'), unit('09', 'Bordnetz', '0100005086'), unit('5F', 'Radio', null)]),
+    scan('c2', '2026-06-06T10:00:00', [unit('01', 'Motor', '0010'), unit('09', 'Bordnetz', '0100081086'), unit('5F', 'Radio', '0101')]),
+    scan('c1', '2026-01-02T10:00:00', [unit('09', 'Bordnetz', '0100081086'), unit('5F', 'Radio', '0101')]),
+  ];
+
+  it('lists the scans with the number of changed control units', async () => {
+    installMockApi([makeVehicle()], { codingScans });
+    renderAt('/vehicles/v1?tab=data');
+    const list = within(await screen.findByRole('list', { name: 'Auto-Scans' }));
+    expect(list.getByText('Auto-Scan vom 15.12.2026')).toBeTruthy();
+    expect(list.getByText('3 Steuergeräte geändert seit dem vorigen Scan')).toBeTruthy();
+    expect(list.getByText('Ein Steuergerät geändert seit dem vorigen Scan')).toBeTruthy();
+    expect(list.getByText('Erster Scan')).toBeTruthy();
+  });
+
+  it('shows what has changed, byte by byte, since the scan before or another one', async () => {
+    installMockApi([makeVehicle()], { codingScans });
+    renderAt('/vehicles/v1/codings/c3');
+    const changes = async () => within(await screen.findByRole('list', { name: 'Änderungen' })).getAllByRole('listitem').map((item) => item.textContent);
+    expect(await changes()).toEqual([
+      '01MotorCodierung: 0010 → 0020',
+      '09BordnetzCodierung, Byte 2: 08 → 00 (Bit 3 aus)Codierung, Byte 3: 10 → 50 (Bit 6 an)',
+      '5FRadioWar nicht erreichbar',
+    ]);
+    fireEvent.change(screen.getByLabelText('Vergleichen mit'), { target: { value: 'c1' } });
+    expect((await changes())[0]).toBe('01MotorNeu im Scan');
   });
 });
 
@@ -763,13 +800,19 @@ describe('Live data', () => {
     expect(screen.getByText('Sporadisch')).toBeTruthy();
     expect(screen.getByText(/Motorkontrollleuchte an · 3 Fehler/)).toBeTruthy();
     await vi.waitFor(() => expect(calls.some((c) => c.url === '/api/vehicles/v1/fault-scans')).toBe(true));
-    expect(calls.find((c) => c.url === '/api/vehicles/v1/fault-scans')?.body).toEqual({
+    expect(calls.find((c) => c.url === '/api/vehicles/v1/fault-scans')?.body).toMatchObject({
       action: 'read',
       milOn: true,
       stored: ['P0171', 'P0301'],
       pending: ['P0420'],
+      freezeFrame: { code: 'P0171' },
       source: 'Virage Live · ELM327 v1.5 (Simulator)',
     });
+
+    expect(screen.getByText('6 von 7 abgeschlossen. Offen: Tankentlüftung.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Werte beim Auftreten von P0171' })).toBeTruthy();
+    const tests = within(screen.getByRole('list', { name: 'Abgastests' })).getAllByRole('listitem');
+    expect(tests[0]!.textContent).toMatch(/Fehlzündungen Zylinder 1.*höchstens 250.*Nicht bestanden.*320/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Fehler löschen' }));
     await act(async () => {

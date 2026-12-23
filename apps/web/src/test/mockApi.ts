@@ -3,6 +3,7 @@ import type {
   AuthStatus,
   CalendarFeed,
   Change,
+  CodingScan,
   Comparison,
   ExpiringDocument,
   FaultScan,
@@ -198,6 +199,7 @@ export interface MockData {
   service?: ServiceEntry[];
   costs?: VehicleCosts;
   fixedCosts?: FixedCost[];
+  codingScans?: CodingScan[];
   files?: StoredFile[];
   projects?: ProjectDetail[];
   versions?: VersionSummary[];
@@ -333,7 +335,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     }
     const vehiclePartsMatch = /^\/api\/vehicles\/([^/]+)\/parts$/.exec(url);
     if (vehiclePartsMatch && method === 'GET') return json(vehicleParts.filter((p) => p.vehicleId === vehiclePartsMatch[1]));
-    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|fixed-costs|logs|fuel|fault-scans)/.exec(url);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|fixed-costs|logs|fuel|fault-scans|coding-scans)/.exec(url);
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
       service.push(created);
@@ -364,6 +366,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (kind === 'reminders') return json(reminders.filter((r) => r.vehicleId === vehicleId));
       if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
       if (kind === 'costs') return json(costs);
+      if (kind === 'coding-scans') return json(data.codingScans ?? []);
       if (kind === 'fixed-costs') return json(fixedCosts);
       if (kind === 'fuel') return json(fuel);
       if (kind === 'logs') return json(logs.filter((l) => l.vehicleId === vehicleId).map((l) => ({ ...l, series: undefined, performance: undefined })));

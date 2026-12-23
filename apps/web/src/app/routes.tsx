@@ -13,6 +13,7 @@ const PAGES: { path?: string; index?: true; load: () => Promise<ComponentType> }
   { path: 'vehicles/:id/edit', load: async () => (await import('../pages/VehicleFormPage')).VehicleFormPage },
   { path: 'vehicles/:id/compare', load: async () => (await import('../pages/ComparePage')).ComparePage },
   { path: 'vehicles/:id/dossier', load: async () => (await import('../pages/DossierPage')).DossierPage },
+  { path: 'vehicles/:id/codings/:scanId', load: async () => (await import('../pages/CodingPage')).CodingPage },
   { path: 'logs/:id', load: async () => (await import('../pages/LogPage')).LogPage },
   { path: 'projects', load: async () => (await import('../pages/ProjectsPage')).ProjectsPage },
   { path: 'projects/new', load: async () => (await import('../pages/ProjectFormPage')).ProjectFormPage },

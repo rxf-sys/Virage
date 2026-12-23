@@ -9,6 +9,7 @@ export interface SeedIds {
   s3: string;
   project: string;
   log: string;
+  coding: string;
 }
 
 export const readIds = () => JSON.parse(fs.readFileSync(IDS_FILE, 'utf8')) as SeedIds;
@@ -40,6 +41,7 @@ export const SCREENS: Screen[] = [
   { name: 'project', url: (ids) => `/projects/${ids.project}` },
   { name: 'project new', url: () => '/projects/new' },
   { name: 'log', url: (ids) => `/logs/${ids.log}` },
+  { name: 'coding', url: (ids) => `/vehicles/${ids.golf}/codings/${ids.coding}` },
   { name: 'live', url: () => '/live' },
   { name: 'service', url: () => '/service' },
   { name: 'settings', url: () => '/settings' },

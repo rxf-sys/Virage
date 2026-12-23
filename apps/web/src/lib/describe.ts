@@ -144,6 +144,7 @@ const ENTITY_LABELS: Record<Change['entity'], string> = {
   wish: 'Wunsch',
   value: 'Wertschätzung',
   fixedCost: 'Fixkosten',
+  coding: 'Codierungen',
 };
 
 /** One-line summary of a change log entry, e.g. "Teil hinzugefügt: Downpipe". */
@@ -156,6 +157,9 @@ export function describeChange(change: Change): string {
   if (change.entity === 'service' && change.action === 'create') return `Wartung eingetragen: ${change.label}`;
   if (change.entity === 'reminder' && change.diff.lastDoneDate && Object.keys(change.diff).length <= 2) {
     return `Erinnerung zurückgesetzt: ${change.label}`;
+  }
+  if (change.entity === 'coding') {
+    return `${change.label} ${change.action === 'create' ? 'hochgeladen' : change.action === 'update' ? 'einer anderen Version zugeordnet' : 'gelöscht'}`;
   }
   if (change.entity === 'wish' && change.action === 'create') return `Auf die Wunschliste: ${change.label}`;
   if (change.action === 'create') return `${entity} angelegt: ${change.label}`;

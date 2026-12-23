@@ -1,0 +1,59 @@
+Dienstag,15,Dezember,2026,17:54:25:44329
+VCDS -- Windows-basierter VAG/VAS-Emulator läuft auf Windows 11 x64
+VCDS-Version: 25.3.0.0 (x64) HEX-V2 CB: 0.4687.4
+Datenstand: 20250901 DS356.0
+www.VCDSpro.de
+
+
+Fahrzeug-Ident.-Nr.: WVWZZZAUZEW000001   KFZ-Kennzeichen: 
+Kilometerstand: 74240km   Reparaturauftrag: 
+
+
+
+Fahrzeugtyp: AU-VW37 (5Q0)
+Scan: 01 02 09 5F
+
+-------------------------------------------------------------------------------
+Adresse 01: Motorelektronik (J623-CHHB)       Labeldatei:| 06K-907-425-V1.clb
+   Teilenummer SW: 5G0 906 259 L    HW: 06K 907 425 B
+   Bauteil: R4 2.0l TFSI  H13 0006  
+   Revision: --H13---    
+   Codierung: 0125001A18270A080000
+   Betriebsnr.: WSC 01279 785 00200
+   VCID: 3E8C1F0A2D7B5C44A1-8074
+
+Kein(e) Fehlercode(s) gefunden.
+Readiness: 0000 0000
+
+-------------------------------------------------------------------------------
+Adresse 02: Getriebe (J743)       Labeldatei:| 02E-300-0XX.clb
+   Teilenummer SW: 0D9 300 012 L    HW: 02E 927 770 AL
+   Bauteil: GSG DSG AG6  511 4517  
+   Codierung: 0020
+   Betriebsnr.: WSC 00000 000 00000
+
+Kein(e) Fehlercode(s) gefunden.
+
+-------------------------------------------------------------------------------
+Adresse 09: Zentralelektrik (J519)       Labeldatei:| 5Q0-937-08X-09-H.clb
+   Teilenummer SW: 5Q0 937 084 AA    HW: 5Q0 937 084 AA
+   Bauteil: BCM MQBAB M  H28 0151  
+   Codierung: 01000003111005086E40020C1E0000000000
+   Betriebsnr.: WSC 05311 000 00000
+
+   Subsystem 1 - Teilenummer SW: 5G1 955 119 A    HW: 5G1 955 119 A    Labeldatei: 5G0-955-119.CLB
+   Bauteil: WWS_VW370___ 043 0705 
+   Codierung: 039DDD
+
+Kein(e) Fehlercode(s) gefunden.
+
+-------------------------------------------------------------------------------
+Adresse 5F: Informationselektronik (J794)       Labeldatei: Keine
+   Teilenummer SW: 5G0 035 021 B    HW: 5G0 035 021 B
+   Bauteil: MU-H-LND-EU  040 0253  
+   Codierung: 02730001FF00000011110001001F0000EB000001000F
+   Betriebsnr.: WSC 01357 011 00200
+
+Kein(e) Fehlercode(s) gefunden.
+
+Ende------------------------(Gesamtzeit: 03:05)---------------------------

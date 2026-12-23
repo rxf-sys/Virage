@@ -27,11 +27,11 @@ export async function faultRoutes(app: App, { orm }: { orm: Orm }) {
     async (request, reply): Promise<FaultScan> => {
       const vehicleId = request.params.id;
       requireVehicle(orm, vehicleId);
-      const { action, milOn = null, stored = [], pending = [], source = null } = request.body;
+      const { source, ...scan } = request.body;
       const row = orm.transaction((tx) => {
         const created = tx
           .insert(faultScans)
-          .values({ id: newId(), vehicleId, action, milOn, stored, pending, source: source?.trim() || null })
+          .values({ ...scan, id: newId(), vehicleId, source: source?.trim() || null })
           .returning()
           .get();
         recordChange(tx, {

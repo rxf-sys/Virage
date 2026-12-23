@@ -1,11 +1,15 @@
 import {
+  type ControlUnit,
   DOCUMENT_CATEGORIES,
   FIXED_COST_KINDS,
+  type FreezeFrame,
   FUEL_TYPES,
   type LogChannel,
+  type MonitorTest,
   PART_CATEGORIES,
   PART_STATUSES,
   PROJECT_STATUSES,
+  type Readiness,
   SERVICE_TYPES,
   type SnapshotPart,
   WISH_PRIORITIES,
@@ -125,7 +129,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish', 'value', 'fixedCost'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish', 'value', 'fixedCost', 'coding'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -266,10 +270,33 @@ export const faultScans = sqliteTable(
     milOn: integer('mil_on', { mode: 'boolean' }),
     stored: text('stored', { mode: 'json' }).$type<string[]>().notNull(),
     pending: text('pending', { mode: 'json' }).$type<string[]>().notNull(),
+    readiness: text('readiness', { mode: 'json' }).$type<Readiness>(),
+    freezeFrame: text('freeze_frame', { mode: 'json' }).$type<FreezeFrame>(),
+    monitorTests: text('monitor_tests', { mode: 'json' }).$type<MonitorTest[]>(),
     source: text('source'),
     createdAt: timestamps.createdAt,
   },
   (table) => [index('fault_scans_vehicle_idx').on(table.vehicleId, table.createdAt)],
+);
+
+/** A VCDS Auto-Scan with the coding of every control unit. */
+export const codingScans = sqliteTable(
+  'coding_scans',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    versionId: text('version_id').references(() => versions.id, { onDelete: 'set null' }),
+    scannedAt: text('scanned_at'),
+    mileageKm: integer('mileage_km'),
+    originalName: text('original_name').notNull(),
+    /** The file as uploaded. */
+    text: text('text').notNull(),
+    units: text('units', { mode: 'json' }).$type<ControlUnit[]>().notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [index('coding_scans_vehicle_idx').on(table.vehicleId)],
 );
 
 /** A part the owner would like to buy, not yet planned in a project. */

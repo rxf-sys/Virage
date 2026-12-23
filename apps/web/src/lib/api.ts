@@ -8,6 +8,7 @@ import type {
   AuthStatus,
   CalendarFeed,
   Change,
+  CodingScan,
   Comparison,
   CostSummary,
   DocumentCategory,
@@ -215,6 +216,15 @@ export const api = {
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs${suffix}`, { method: 'POST', body });
   },
+  listCodingScans: (vehicleId: string) => request<CodingScan[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/coding-scans`),
+  uploadCodingScan: (vehicleId: string, file: File, versionId?: string) => {
+    const body = new FormData();
+    body.append('file', file);
+    const query = versionId ? `?${new URLSearchParams({ versionId }).toString()}` : '';
+    return request<CodingScan>(`/api/vehicles/${encodeURIComponent(vehicleId)}/coding-scans${query}`, { method: 'POST', body });
+  },
+  updateCodingScan: (id: string, versionId: string | null) => request<CodingScan>(`/api/coding-scans/${encodeURIComponent(id)}`, json('PATCH', { versionId })),
+  deleteCodingScan: (id: string) => request<void>(`/api/coding-scans/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   saveRecording: (vehicleId: string, input: RecordingCreate) => request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs/recorded`, json('POST', input)),
   getLog: (id: string) => request<LogDetail>(`/api/logs/${encodeURIComponent(id)}`),
   updateLog: (id: string, input: LogUpdate) =>

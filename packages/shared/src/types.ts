@@ -151,7 +151,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish' | 'value' | 'fixedCost';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish' | 'value' | 'fixedCost' | 'coding';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -349,6 +349,28 @@ export interface FuelLog {
   stats: FuelStats;
 }
 
+/** Self tests the control unit supports, and whether they have run since the codes were cleared. */
+export interface Readiness {
+  engine: 'spark' | 'compression';
+  monitors: { id: string; complete: boolean }[];
+}
+
+/** Values at the moment a fault code was stored. */
+export interface FreezeFrame {
+  code: string;
+  values: { pid: string; value: number }[];
+}
+
+/** Result of a self test (mode 06) as sent by the car: 16-bit numbers, scaled by `unit` of SAE J1979. */
+export interface MonitorTest {
+  monitor: number;
+  test: number;
+  unit: number;
+  value: number;
+  min: number;
+  max: number;
+}
+
 export interface FaultScan {
   id: string;
   vehicleId: string;
@@ -356,7 +378,40 @@ export interface FaultScan {
   milOn: boolean | null;
   stored: string[];
   pending: string[];
+  /** Null for what the car or the adapter did not answer. */
+  readiness: Readiness | null;
+  freezeFrame: FreezeFrame | null;
+  monitorTests: MonitorTest[] | null;
   source: string | null;
+  createdAt: string;
+}
+
+/** Part number, software and coding of a control unit; null for what it did not tell. */
+export interface CodedPart {
+  partNumber: string | null;
+  /** Name and software version as the unit reports them. */
+  component: string | null;
+  coding: string | null;
+}
+
+export interface ControlUnit extends CodedPart {
+  /** Two digits as in VCDS, e.g. "09". */
+  address: string;
+  name: string;
+  /** Units behind this one, such as the wiper motor. */
+  subsystems: (CodedPart & { number: number })[];
+}
+
+/** A VCDS Auto-Scan. */
+export interface CodingScan {
+  id: string;
+  vehicleId: string;
+  versionId: string | null;
+  /** Local time without a zone; null if the file did not tell. */
+  scannedAt: string | null;
+  mileageKm: number | null;
+  originalName: string;
+  units: ControlUnit[];
   createdAt: string;
 }
 

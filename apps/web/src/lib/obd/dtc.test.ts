@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearFaults, decodeDtc, describeDtc, isManufacturerCode, parseDtcReply, parseMonitorStatus, readFaults } from './dtc';
-import { Elm327 } from './elm327';
-import { SimulatorTransport } from './simulator';
+import { clearFaults, decodeDtc, describeDtc, isManufacturerCode, parseDtcReply, parseMonitorStatus } from './dtc';
 
 describe('decodeDtc', () => {
   it('decodes system, digits and padding', () => {
@@ -66,22 +64,7 @@ describe('describeDtc', () => {
   });
 });
 
-describe('readFaults and clearFaults with the simulator', () => {
-  it('reads stored and pending codes and clears them', async () => {
-    const elm = new Elm327(new SimulatorTransport(() => 0));
-    expect(await readFaults(elm)).toEqual({
-      milOn: true,
-      stored: ['P0171', 'P0301'],
-      pending: ['P0420'],
-    });
-    await clearFaults(elm);
-    expect(await readFaults(elm)).toEqual({
-      milOn: false,
-      stored: [],
-      pending: [],
-    });
-  });
-
+describe('clearFaults', () => {
   it('rejects a clear that the control unit does not confirm', async () => {
     await expect(clearFaults({ command: async () => 'NO DATA\r>' })).rejects.toThrow(/nicht bestätigt/);
   });

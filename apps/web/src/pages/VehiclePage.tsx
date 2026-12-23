@@ -5,6 +5,7 @@ import { VehicleFaults } from '../components/faults/VehicleFaults';
 import { PageHeader } from '../components/PageHeader';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
+import { VehicleCodings } from '../components/vehicle/VehicleCodings';
 import { VehicleCosts } from '../components/vehicle/VehicleCosts';
 import { VehicleDocuments } from '../components/vehicle/VehicleDocuments';
 import { VehicleFixedCosts } from '../components/vehicle/VehicleFixedCosts';
@@ -124,6 +125,7 @@ export function VehiclePage() {
             <VehicleLogs vehicleId={v.id} />
             <VehiclePerformance vehicleId={v.id} />
             <VehicleFaults vehicleId={v.id} />
+            <VehicleCodings vehicleId={v.id} />
             <VehicleDocuments vehicleId={v.id} documents={documents} />
           </>
         )}

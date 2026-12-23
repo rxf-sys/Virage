@@ -75,6 +75,9 @@ setup('seed', async ({ request, page }) => {
   const log = await upload(`${golfUrl}/logs?versionId=${stage1.id}`, 'Beschleunigung_Stage1.csv', 'text/csv', Buffer.from(accelerationLog()));
 
   await post(`${golfUrl}/fault-scans`, { action: 'read', milOn: true, stored: ['P0299', 'P0420'], pending: ['P0171'], source: 'OBDLink MX+' });
+  await upload(`${golfUrl}/coding-scans?versionId=${serie.id}`, 'AutoScan_70120km.txt', 'text/plain', fs.readFileSync('apps/server/src/test/fixtures/autoscan-en.txt'));
+  const coding = await upload(`${golfUrl}/coding-scans?versionId=${stage1.id}`, 'AutoScan_74240km.txt', 'text/plain', fs.readFileSync('apps/server/src/test/fixtures/autoscan-de.txt'));
+
   await post(`${golfUrl}/fault-scans`, { action: 'clear', source: 'OBDLink MX+' });
   for (const wish of [
     { name: 'Recaro Sportster CS', brand: 'Recaro', category: 'interior', url: 'https://www.recaro-automotive.com/', priceCents: 289000, quantity: 2, priority: 'low' },
@@ -87,7 +90,7 @@ setup('seed', async ({ request, page }) => {
   ]) await post(`${golfUrl}/value-estimates`, estimate);
   await post(`${golfUrl}/hotspots`, { label: 'KW V3 vorne', partId: created[0]!.id, x: 1.3, y: 0.4, z: 0.75 });
 
-  const ids: SeedIds = { golf: golf.id, s3: s3.id, project: project.id, log: log.id };
+  const ids: SeedIds = { golf: golf.id, s3: s3.id, project: project.id, log: log.id, coding: coding.id };
   fs.writeFileSync(IDS_FILE, JSON.stringify(ids));
 });
 

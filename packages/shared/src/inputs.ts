@@ -175,11 +175,25 @@ const faultCodes = z
   .array(z.string().regex(/^[PCBU][0-3][0-9A-F]{3}$/))
   .max(200)
   .refine((codes) => new Set(codes).size === codes.length, 'must not contain a code twice');
+const word = integer(0, 0xffff);
+const readiness = z.object({
+  engine: z.enum(['spark', 'compression']),
+  monitors: z.array(z.object({ id: z.string().max(30), complete: z.boolean() })).max(20),
+});
+const freezeFrame = z.object({
+  code: z.string().regex(/^[PCBU][0-3][0-9A-F]{3}$/),
+  values: z.array(z.object({ pid: z.string().max(4), value: z.number() })).max(50),
+});
+const monitorTests = z.array(z.object({ monitor: integer(0, 0xff), test: integer(0, 0xff), unit: integer(0, 0xff), value: word, min: word, max: word })).max(500);
+
 export const faultScanCreate = z.object({
   action: z.enum(['read', 'clear']),
   milOn: z.boolean().nullable().default(null),
   stored: faultCodes.default([]),
   pending: faultCodes.default([]),
+  readiness: readiness.nullable().default(null),
+  freezeFrame: freezeFrame.nullable().default(null),
+  monitorTests: monitorTests.nullable().default(null),
   source: optionalText(120).default(null),
 });
 export type FaultScanCreate = z.input<typeof faultScanCreate>;
@@ -243,6 +257,9 @@ export const recordingCreate = z
 export type RecordingCreate = z.input<typeof recordingCreate>;
 export const logUpdate = changesOf(z.object({ title: text(120), notes: optionalText(MAX_NOTES), versionId: reference.nullable() }));
 export type LogUpdate = z.input<typeof logUpdate>;
+
+export const codingUploadQuery = z.object({ versionId: reference.optional() });
+export const codingScanUpdate = z.object({ versionId: reference.nullable() });
 
 export const loginCode = z.object({ code: z.string().max(50) });
 

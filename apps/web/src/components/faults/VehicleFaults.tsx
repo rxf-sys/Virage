@@ -5,6 +5,7 @@ import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText } from '../List';
 import { Section } from '../Section';
 import { FaultCodeList } from './FaultCodeList';
+import { FaultDetails, hasDetails } from './FaultDetails';
 
 /** Vehicle page: history of fault memory read-outs and clears from the live page. */
 export function VehicleFaults({ vehicleId }: { vehicleId: string }) {
@@ -19,7 +20,15 @@ export function VehicleFaults({ vehicleId }: { vehicleId: string }) {
               {scan.action === 'clear' ? (
                 <ListText>Fehlerspeicher gelöscht</ListText>
               ) : (
-                <FaultCodeList stored={scan.stored} pending={scan.pending} />
+                <>
+                  <FaultCodeList stored={scan.stored} pending={scan.pending} />
+                  {hasDetails(scan) && (
+                    <details className="disclosure">
+                      <summary>Prüfungen und Messwerte</summary>
+                      <FaultDetails report={scan} />
+                    </details>
+                  )}
+                </>
               )}
             </ListRow>
           ))}

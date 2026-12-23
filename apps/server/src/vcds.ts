@@ -33,20 +33,9 @@ export const MAX_CHANNELS = 64;
 export const MAX_ROWS = 200_000;
 
 const STAMP = /^(time\s*)?stamp$/i;
-const MONTHS = [
-  'january',
-  'february',
-  'march',
-  'april',
-  'may',
-  'june',
-  'july',
-  'august',
-  'september',
-  'october',
-  'november',
-  'december',
-];
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const GERMAN_MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+const MONTH_NUMBERS = new Map([MONTHS, GERMAN_MONTHS].flatMap((names) => names.map((name, index) => [name, index + 1] as const)));
 
 /** Decodes UTF-8, falling back to Windows-1252 (VCDS writes "°C" in the ANSI code page). */
 export function decodeLog(buffer: Buffer): string {
@@ -97,14 +86,14 @@ function detectDelimiter(lines: string[]): ',' | ';' {
 
 /** Parses "Thursday,04,September,2003,16:11:49:12345" style first lines into a local ISO timestamp. */
 export function parseRecordedAt(cells: string[]): string | null {
-  const monthIndex = cells.findIndex((c) => MONTHS.includes(c.toLowerCase()));
+  const monthIndex = cells.findIndex((c) => MONTH_NUMBERS.has(c.toLowerCase()));
   if (monthIndex < 1) return null;
   const day = Number(cells[monthIndex - 1]);
   const year = Number(cells[monthIndex + 1]);
   const time = /^(\d{1,2}):(\d{2}):(\d{2})/.exec(cells[monthIndex + 2] ?? '');
   if (!Number.isInteger(day) || !Number.isInteger(year) || day < 1 || day > 31 || year < 1990) return null;
   const pad = (n: number | string) => String(n).padStart(2, '0');
-  const date = `${year}-${pad(MONTHS.indexOf(cells[monthIndex]!.toLowerCase()) + 1)}-${pad(day)}`;
+  const date = `${year}-${pad(MONTH_NUMBERS.get(cells[monthIndex]!.toLowerCase())!)}-${pad(day)}`;
   return time ? `${date}T${pad(time[1]!)}:${time[2]}:${time[3]}` : date;
 }
 

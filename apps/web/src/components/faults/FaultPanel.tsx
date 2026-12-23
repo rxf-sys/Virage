@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { api } from '../../lib/api';
-import type { FaultReport } from '../../lib/obd/dtc';
+import type { FaultReport } from '../../lib/obd/diagnostics';
 import { useAction } from '../../lib/useAction';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Section } from '../Section';
 import { FaultCodeList } from './FaultCodeList';
+import { FaultDetails } from './FaultDetails';
 
 interface FaultPanelProps {
   faults: FaultReport | null;
@@ -24,13 +25,7 @@ export function FaultPanel({ faults, vehicleId, vehicleLabel, source, read, clea
 
   const save = async (action: 'read' | 'clear', report: FaultReport) => {
     if (!vehicleId) return;
-    await api.saveFaultScan(vehicleId, {
-      action,
-      milOn: report.milOn,
-      stored: report.stored,
-      pending: report.pending,
-      source,
-    });
+    await api.saveFaultScan(vehicleId, { ...report, action, source });
     setSavedTo(vehicleLabel);
   };
 
@@ -61,7 +56,7 @@ export function FaultPanel({ faults, vehicleId, vehicleLabel, source, read, clea
         onOpenChange={setConfirmClear}
         onConfirm={() => void run(async () => save('clear', await clear()))}
       />
-      {!faults && <p className="muted">Liest gespeicherte und sporadische Fehler des Motorsteuergeräts (Standard-OBD).</p>}
+      {!faults && <p className="muted">Liest Fehler, Bereitschaftstests und Abgastests des Motorsteuergeräts (Standard-OBD).</p>}
       {faults && (
         <>
           <p className="fault-summary">
@@ -74,6 +69,7 @@ export function FaultPanel({ faults, vehicleId, vehicleLabel, source, read, clea
             {savedTo && ` · gespeichert bei ${savedTo}`}
           </p>
           <FaultCodeList stored={faults.stored} pending={faults.pending} />
+          <FaultDetails report={faults} />
         </>
       )}
     </Section>
