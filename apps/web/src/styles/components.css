@@ -133,8 +133,8 @@
 /* Garage */
 .vehicle-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-16);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-20);
 }
 
 .vehicle-card {
@@ -144,7 +144,7 @@
 }
 
 .vehicle-card__media {
-  height: 176px;
+  aspect-ratio: 16 / 9;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,6 +190,16 @@
   margin: 0;
   font-size: var(--text-headline);
   font-weight: 600;
+}
+
+.paint-dot {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: var(--space-8);
+  /* Keeps white and black paints visible on every surface. */
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
 }
 
 /* Forms */
