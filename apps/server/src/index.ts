@@ -4,6 +4,8 @@ import { hasPasskeys } from './auth.js';
 import { startAutoBackup } from './backup.js';
 import { loadConfig } from './config.js';
 import { openDatabase } from './db/client.js';
+import { startDueNotices } from './notices.js';
+import { sendWebPush } from './push.js';
 
 const config = loadConfig();
 const uploadsDir = path.join(config.dataDir, 'uploads');
@@ -11,6 +13,7 @@ const db = openDatabase(path.join(config.dataDir, 'virage.db'), config.migration
 const app = await buildApp({
   db,
   uploadsDir,
+  cacheDir: path.join(config.dataDir, 'cache'),
   backupsDir: config.backupsDir,
   webDist: config.webDist,
   appOrigin: config.appOrigin,
@@ -19,10 +22,11 @@ const app = await buildApp({
 });
 
 const stopAutoBackup = await startAutoBackup({ sqlite: db.sqlite, uploadsDir, backupsDir: config.backupsDir }, config.backupKeep, app.log);
+const stopDueNotices = startDueNotices(db.orm, sendWebPush, app.log);
 
 async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'shutting down');
-  await stopAutoBackup();
+  await Promise.all([stopAutoBackup(), stopDueNotices()]);
   await app.close();
   db.sqlite.close();
   process.exit(0);

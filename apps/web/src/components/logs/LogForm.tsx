@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { VersionSummary } from '../../lib/types';
 import { FileField } from '../FileField';
-import { SelectField } from '../SelectField';
 import { SheetForm } from '../Sheet';
+import { VersionField } from '../VersionField';
 
 interface LogFormProps {
   versions: VersionSummary[];
@@ -22,15 +22,7 @@ export function LogForm({ versions, onSubmit }: LogFormProps) {
   return (
     <SheetForm submitLabel="Hochladen" onSubmit={submit}>
       <FileField label="CSV-Dateien aus VCDS" accept=".csv,text/csv" onChange={setFiles} error={error} />
-      {versions.length > 0 && (
-        <SelectField
-          wide
-          label="Version des Umbaus"
-          options={[['', 'Ohne Version'], ...versions.map((v) => [v.id, `V${v.number} · ${v.label}`] as const)]}
-          value={versionId}
-          onChange={setVersionId}
-        />
-      )}
+      <VersionField versions={versions} value={versionId} onChange={setVersionId} />
     </SheetForm>
   );
 }

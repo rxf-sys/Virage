@@ -1,4 +1,4 @@
-import { cleanReply, type Elm327, ObdError, parseMode01 } from './elm327';
+import { cleanReply, type Elm327, ObdError } from './elm327';
 
 /** Replies without fault codes or without an answering control unit. */
 const NO_DATA = /NO DATA|UNABLE TO CONNECT|CAN ERROR|BUS INIT|STOPPED|\?/;
@@ -198,20 +198,6 @@ export function describeDtc(code: string): DtcInfo {
     exact: false,
     manufacturer,
   };
-}
-
-export interface FaultReport {
-  milOn: boolean | null;
-  stored: string[];
-  pending: string[];
-}
-
-/** Reads the engine control unit's fault memory: check engine light, stored and pending codes. */
-export async function readFaults(elm: Pick<Elm327, 'command'>): Promise<FaultReport> {
-  const status = parseMonitorStatus(parseMode01(await elm.command('0101'), '01'));
-  const stored = parseDtcReply(await elm.command('03'), '43');
-  const pending = parseDtcReply(await elm.command('07'), '47');
-  return { milOn: status?.milOn ?? null, stored, pending };
 }
 
 /** Clears codes and readiness monitors (mode 04). The engine should be off with the ignition on. */

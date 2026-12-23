@@ -69,6 +69,9 @@
 .cost-year__parts {
   background: color-mix(in srgb, var(--accent) 50%, transparent);
 }
+.cost-year__fixed {
+  background: var(--chart-1);
+}
 .cost-year__value {
   font-weight: 600;
   white-space: nowrap;

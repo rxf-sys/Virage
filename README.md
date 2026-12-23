@@ -65,7 +65,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/reminders` | All reminders with due status, most urgent first |
 | `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
 | `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
-| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service and part costs by year and service type |
+| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part and fixed costs by year; per vehicle also the running costs per kilometre |
 | `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
 | `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
 | `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |
@@ -74,16 +74,26 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/vehicles/:id/value` | Invested sum (purchase, parts, service) and value estimates with the sum invested by each date |
 | `POST` | `/api/vehicles/:id/value-estimates` | Add a value estimate |
 | `DELETE` | `/api/value-estimates/:id` | Delete a value estimate |
+| `GET`, `POST`, `DELETE` | `/api/calendar` | Address of the calendar feed; create it or replace it with a new one, turn it off |
+| `GET` | `/api/calendar/:token/virage.ics` | Calendar feed (iCalendar) with all due dates; no login, the address is the secret |
+| `GET` | `/api/push` | Public key for push subscriptions and the devices that get notifications |
+| `POST` | `/api/push/devices` | Register a browser for notifications |
+| `DELETE` | `/api/push/devices/:id` | Remove a device; `POST …/:id/test` sends a test |
 | `GET` | `/api/backup` | Full backup as ZIP: database copy and all uploads |
+| `GET`, `POST` | `/api/vehicles/:id/fixed-costs` | Regular payments such as insurance and tax |
+| `PATCH`, `DELETE` | `/api/fixed-costs/:id` | Update or delete a regular payment |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
 | `PATCH`, `DELETE` | `/api/fuel/:id` | Update or delete a fill |
+| `GET`, `POST` | `/api/vehicles/:id/coding-scans` | VCDS Auto-Scans of a vehicle, import one (multipart, `?versionId=`) |
+| `PATCH`, `DELETE` | `/api/coding-scans/:id` | Link a scan to a version, delete it |
+| `GET` | `/api/coding-scans/:id/file` | Download the original file |
 | `GET`, `POST` | `/api/vehicles/:id/logs` | Measuring logs of a vehicle, import a VCDS CSV (multipart, `?title=&versionId=`) |
 | `GET`, `PATCH`, `DELETE` | `/api/logs/:id` | A log with all series, update title/notes/version, delete |
 | `POST` | `/api/vehicles/:id/logs/recorded` | Save a live recording (JSON); stored as VCDS-style CSV |
-| `GET` | `/api/vehicles/:id/performance` | Acceleration runs (0–100, 100–200 km/h) of every log of a vehicle |
+| `GET` | `/api/vehicles/:id/performance` | Acceleration runs (0–100, 80–120, 100–200 km/h, quarter mile) of every log of a vehicle |
 | `GET` | `/api/logs/:id/file` | Download the original CSV |
 
-Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB, recognised by their content. The first photo becomes the cover automatically.
+Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB, recognised by their content. The first photo becomes the cover automatically. `GET /api/files/:id?w=480|960|1600` delivers a photo as a smaller WebP without its metadata; these versions are made on demand and kept in `DATA_DIR/cache`, which can be deleted at any time and is not part of backups. HEIC cannot be converted and is delivered as it is; iPhones convert their photos to JPEG when they are uploaded in the app.
 
 ### Versioning
 
@@ -91,13 +101,17 @@ Every create, update and delete of a vehicle, project or part is written to an a
 
 ### Measuring logs
 
-VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification. Logs with a speed channel (km/h) are scanned for uninterrupted accelerations from 0 to 100 and 100 to 200 km/h; standing starts count from 1 km/h, crossings are interpolated between samples, and runs from logs sampled slower than every 0.5 s are flagged as rough. The measuring logs tab shows the best time per build version.
+VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification. Logs with a speed channel (km/h) are scanned for uninterrupted accelerations from 0 to 100, 80 to 120 and 100 to 200 km/h and over a quarter mile (the area below the speed curve); standing starts count from 1 km/h, crossings are interpolated between samples, and runs from logs sampled slower than every 0.5 s are flagged as rough. The measuring logs tab shows the best time per build version.
 
 ### Live OBD
 
+An Auto-Scan (text file, English or German) shows how the control units are coded. The app keeps part number, software and coding of every unit and its subsystems and lists what is different from the scan before or from any other one, long codings by byte and bit as VCDS counts them. A scan can be linked to a build version. Fault codes of a scan are not evaluated.
+
 The live page talks to ELM327-compatible Bluetooth LE adapters directly from the browser via Web Bluetooth (Chrome or Edge on desktop and Android; not Safari, Firefox or iOS). It reads standard OBD-II mode 01 values (rpm, speed, temperatures, manifold pressure, load, throttle, MAF, ignition timing, voltage), shows them as gauges and 60-second charts, and can record to a vehicle. Recordings are stored in the same CSV layout as VCDS logs, so they can be downloaded, re-imported and compared like any other log. A built-in simulator works without a car. Adapters locked to their vendor app (for example Carly) cannot be used.
 
-With an adapter connected, the live page also reads the engine control unit's fault memory (modes 01 PID 01, 03 and 07: check engine light, stored and pending codes) and can clear it (mode 04) after a confirmation. Codes come with a German description for common generic codes, the code group otherwise; manufacturer-specific codes (P1xxx, U1xxx …) need VCDS for details. Only the engine control unit is reached over standard OBD, other modules are not. Every read-out and clear is saved to the selected vehicle and listed on its service tab.
+With an adapter connected, the live page also reads the engine control unit's fault memory (modes 01 PID 01, 03 and 07: check engine light, stored and pending codes) and can clear it (mode 04) after a confirmation. Codes come with a German description for common generic codes, the code group otherwise; manufacturer-specific codes (P1xxx, U1xxx …) need VCDS for details. Only the engine control unit is reached over standard OBD, other modules are not. Every read-out and clear is saved to the selected vehicle and listed on its data tab.
+
+A read-out also contains what the control unit knows besides the codes, as far as it answers: which self tests have run since the last clear (readiness, mode 01 PID 01), the values at the moment the first code was stored (freeze frame, mode 02) and the measured results and limits of the self tests (mode 06, only on CAN). Mode 06 replies of several frames are dropped if two control units answer at once, because their frames cannot be told apart.
 
 ### 3D view
 
@@ -110,6 +124,22 @@ Reminders are due by time interval, mileage interval or a fixed date (e.g. the H
 ### Document expiry
 
 Documents (insurance, HU report, permits) can carry a *valid until* date. It uses the same due logic as reminders: due soon within 30 days, overdue after the date. Expiring documents of all vehicles appear under *Fällig* on the maintenance page.
+
+### Notifications and calendar
+
+On the *Benachrichtigungen* page (from the settings, or the bell on the maintenance page) a browser can be registered for Web Push. The server checks reminders and documents once an hour and tells each device 30 days (or 1,000 km) and one week before something is due and once it is overdue, between 9 am and 9 pm server time. Needs:
+
+- https (or localhost), because browsers only run service workers there.
+- On iPhones the app has to be on the Home Screen.
+- Outgoing internet access for the server and the device: messages travel through the push service of the browser (Apple, Google, Mozilla or Microsoft). They are encrypted for the device; the service sees when a message is sent and how long it is, not what it says.
+
+The calendar is a subscription for calendar apps with an all-day event for everything that is due on a date. Calendar apps cannot log in, so its address contains a secret; it can be replaced or turned off at any time. The app that subscribes has to reach the server, which services such as Google Calendar cannot do in a private network.
+
+### Fixed costs and vehicle tax
+
+Insurance, tax, parking and other regular payments are entered with an amount, a payment interval and the day of the first payment. They count in the year in which they were due. The costs per kilometre add up service and fixed costs between the first and the last odometer reading and the fuel of the fuel log, without parts and loss of value.
+
+With fuel, displacement, CO₂ value and first registration the app calculates the German vehicle tax for cars first registered from 1 July 2009 on (§ 9 KraftStG: 2.00 € for petrol or 9.50 € for diesel per 100 cm³ or part of it, plus CO₂ above 120, 110 or 95 g/km, in bands from 2021 on) and knows the ten-year exemption of electric cars (§ 3d). Older cars are taxed by emission class: enter the amount of the tax notice. The result is a suggestion, the tax notice decides.
 
 ### Fuel log
 
@@ -222,7 +252,7 @@ Forms open in a `Sheet`, further actions sit in an `ActionMenu` (a menu on large
 
 Charts are drawn with [uPlot](https://github.com/leeoniya/uPlot) (`apps/web/src/components/logs`). All plots of a page share one time axis: the crosshair shows the values of the same moment in each of them, and dragging, pinching or `+`/`-` zooms them together. A channel keeps its colour while others are switched on and off; the six colours stay apart for every kind of colour vision, and a recording to compare with is gray. The usual English value names of VCDS are shown in German (`apps/web/src/lib/channelNames.ts`), names that are not known stay as they are.
 
-`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
+`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. The app can be installed (*Add to Home Screen* on iPhones, *Install* in Chrome and Edge). A service worker (`apps/web/src/sw.ts`, only over https or on localhost) keeps the app itself, so it opens without a connection and says that the server is missing; data always comes from the server. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
 
 ## Roadmap
 

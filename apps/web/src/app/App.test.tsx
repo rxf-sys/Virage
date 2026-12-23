@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import type { CodingScan, ControlUnit, PerformanceSegment } from '@virage/shared';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
@@ -125,7 +126,7 @@ describe('Data', () => {
     const failing = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     vi.stubGlobal('fetch', failing);
     await comeBack();
-    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('alert'))[0]!.textContent).toContain('Keine Verbindung zum Server.');
     expect(failing).toHaveBeenCalled();
     expect(screen.getByRole('heading', { level: 1, name: /Golf VII/ })).toBeTruthy();
   });
@@ -137,6 +138,52 @@ describe('Data', () => {
     vehicles[0]!.model = 'Golf VIII';
     fireEvent.click(edit);
     expect(((await screen.findByLabelText(/^Modell/)) as HTMLInputElement).value).toBe('Golf VIII');
+  });
+});
+
+describe('Notifications', () => {
+  const devices = [{ id: 'd1', name: 'iPhone', endpoint: 'https://web.push.apple.com/a', createdAt: '2026-12-01T10:00:00.000Z' }];
+
+  it('says what is missing for notifications, and lets devices be tested and removed', async () => {
+    const { calls } = installMockApi([makeVehicle()], { push: { publicKey: 'AAAA', devices } });
+    renderAt('/notifications');
+    expect(await screen.findByText('Eingeschaltet am 01.12.2026')).toBeTruthy();
+    expect(await screen.findByText(/brauchen eine Adresse mit https/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Auf diesem Gerät einschalten' })).toBeNull();
+    await choose('Aktionen für das Gerät iPhone', 'Test senden');
+    await waitFor(() => expect(calls).toContainEqual({ method: 'POST', url: '/api/push/devices/d1/test', body: undefined }));
+  });
+
+  it('turns the calendar on and shows its address', async () => {
+    installMockApi([makeVehicle()]);
+    renderAt('/notifications');
+    fireEvent.click(await screen.findByRole('button', { name: 'Kalender einschalten' }));
+    const address = (await screen.findByLabelText('Adresse')) as HTMLInputElement;
+    expect(address.value).toBe(`${location.origin}/api/calendar/secret/virage.ics`);
+    expect(screen.getByRole('link', { name: 'Abonnieren' }).getAttribute('href')).toBe(`webcal://${location.host}/api/calendar/secret/virage.ics`);
+  });
+});
+
+describe('Fixed costs', () => {
+  it('suggests the tax from the data of the car and shows the costs per year and kilometre', async () => {
+    const running = { from: '2026-01-01', to: '2026-12-01', distanceKm: 10_000, fuelCentsPerKm: 11, serviceCentsPerKm: 3, fixedCentsPerKm: 6 };
+    const { calls } = installMockApi([makeVehicle({ fuelType: 'petrol', displacementCcm: 1984, co2GPerKm: 139 })], {
+      costs: { totalServiceCents: 30_000, totalPartsCents: 0, totalFixedCents: 60_000, byYear: [], byServiceType: [], running },
+    });
+    renderAt('/vehicles/v1?tab=service');
+    expect(await screen.findByText(/^Kfz-Steuer nach den Fahrzeugdaten: 128,00\s€ im Jahr/)).toBeTruthy();
+    expect(await screen.findByText('0,20 €/km')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fixkosten eintragen' }));
+    fireEvent.change(screen.getByLabelText('Art'), { target: { value: 'tax' } });
+    expect((screen.getByLabelText('Betrag') as HTMLInputElement).value).toBe('128,00');
+    fireEvent.change(screen.getByLabelText('Erste Zahlung'), { target: { value: '2022-06-18' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    expect(await screen.findByText('seit 18.06.2022')).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      kind: 'tax', title: 'Kfz-Steuer', amountCents: 12_800, intervalMonths: 12, startsOn: '2022-06-18', endsOn: null, notes: null,
+    });
+    expect(screen.queryByText(/^Kfz-Steuer nach den Fahrzeugdaten/)).toBeNull();
   });
 });
 
@@ -306,7 +353,10 @@ describe('Maintenance', () => {
   it('shows urgent reminders across vehicles and the costs', async () => {
     installMockApi([makeVehicle()], {
       reminders: [makeReminder(), makeReminder({ id: 'r2', title: 'HU / AU', due: { nextDate: '2028-05-01', nextKm: null, daysLeft: 500, kmLeft: null, status: 'ok' } })],
-      costs: { totalServiceCents: 14_900, totalPartsCents: 89_900, byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900 }], byServiceType: [{ type: 'oil', cents: 14_900 }] },
+      costs: {
+        totalServiceCents: 14_900, totalPartsCents: 89_900, totalFixedCents: 0, running: null,
+        byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900, fixedCents: 0 }], byServiceType: [{ type: 'oil', cents: 14_900 }],
+      },
     });
     renderAt('/service');
     expect(await screen.findByText('1 Termin braucht Aufmerksamkeit.')).toBeTruthy();
@@ -389,25 +439,25 @@ describe('Document expiry', () => {
 });
 
 describe('Performance runs', () => {
-  const run = (from: number, to: number, seconds: number, maxGapS = 0.2) => ({ from, to, seconds, startT: 12.4, maxGapS });
+  const run = (segment: PerformanceSegment, seconds: number, maxGapS = 0.2) => ({ segment, seconds, startT: 12.4, endKmh: 100, maxGapS });
 
   it('compares the best times per version on the measuring logs tab', async () => {
     installMockApi([makeVehicle()], {
       versions: [makeVersion()],
       logs: [
-        makeLog({ id: 'l1', title: 'Serie Vollgas', versionId: 'ver1', performance: [run(0, 100, 6.42), run(100, 200, 15.8, 1)] }),
-        makeLog({ id: 'l2', title: 'Ohne', versionId: null, performance: [run(0, 100, 5.91)] }),
+        makeLog({ id: 'l1', title: 'Serie Vollgas', versionId: 'ver1', performance: [run('0-100', 6.42), run('100-200', 15.8, 1)] }),
+        makeLog({ id: 'l2', title: 'Ohne', versionId: null, performance: [run('0-100', 5.91)] }),
       ],
     });
     renderAt('/vehicles/v1?tab=logs');
     const table = await screen.findByRole('table');
     const rows = within(table).getAllByRole('row');
-    expect(rows[1]!.textContent).toMatch(/V1 · Serie6,42 s15,80 s \(grob\)/);
-    expect(rows[2]!.textContent).toMatch(/Ohne Version5,91 s–/);
+    expect(rows[1]!.textContent).toMatch(/V1 · Serie6,42 s–15,80 s \(grob\)–/);
+    expect(rows[2]!.textContent).toMatch(/Ohne Version5,91 s–––/);
   });
 
   it('shows the runs of a log', async () => {
-    installMockApi([makeVehicle()], { logs: [makeLog({ performance: [run(0, 100, 6.42)] })] });
+    installMockApi([makeVehicle()], { logs: [makeLog({ performance: [run('0-100', 6.42)] })] });
     renderAt('/logs/l1');
     expect(await screen.findByText('6,42 s')).toBeTruthy();
     expect(screen.getByText('0–100 km/h')).toBeTruthy();
@@ -419,13 +469,50 @@ describe('Fault history', () => {
   it('shows read-outs and clears on the data tab', async () => {
     installMockApi([makeVehicle()], {
       faultScans: [
-        { id: 'fs2', vehicleId: 'v1', action: 'clear', milOn: false, stored: [], pending: [], source: null, createdAt: '2026-12-16T12:05:00.000Z' },
-        { id: 'fs1', vehicleId: 'v1', action: 'read', milOn: true, stored: ['P0299'], pending: [], source: null, createdAt: '2026-12-16T12:00:00.000Z' },
+        { id: 'fs2', vehicleId: 'v1', action: 'clear', milOn: false, stored: [], pending: [], readiness: null, freezeFrame: null, monitorTests: null, source: null, createdAt: '2026-12-16T12:05:00.000Z' },
+        { id: 'fs1', vehicleId: 'v1', action: 'read', milOn: true, stored: ['P0299'], pending: [], readiness: null, freezeFrame: null, monitorTests: null, source: null, createdAt: '2026-12-16T12:00:00.000Z' },
       ],
     });
     renderAt('/vehicles/v1?tab=data');
     expect(await screen.findByText('Ladedruck zu niedrig (Underboost)')).toBeTruthy();
     expect(screen.getByText('Fehlerspeicher gelöscht')).toBeTruthy();
+  });
+});
+
+describe('Codings', () => {
+  const unit = (address: string, name: string, coding: string | null): ControlUnit => ({
+    address, name, coding, partNumber: coding && '5Q0 937 084', component: coding && 'BCM H28 0151', subsystems: [],
+  });
+  const scan = (id: string, scannedAt: string, units: ControlUnit[]): CodingScan => ({
+    id, vehicleId: 'v1', versionId: null, scannedAt, mileageKm: 70_000, originalName: 'scan.txt', units, createdAt: '2026-12-01T00:00:00.000Z',
+  });
+  const codingScans = [
+    scan('c3', '2026-12-15T10:00:00', [unit('01', 'Motor', '0020'), unit('09', 'Bordnetz', '0100005086'), unit('5F', 'Radio', null)]),
+    scan('c2', '2026-06-06T10:00:00', [unit('01', 'Motor', '0010'), unit('09', 'Bordnetz', '0100081086'), unit('5F', 'Radio', '0101')]),
+    scan('c1', '2026-01-02T10:00:00', [unit('09', 'Bordnetz', '0100081086'), unit('5F', 'Radio', '0101')]),
+  ];
+
+  it('lists the scans with the number of changed control units', async () => {
+    installMockApi([makeVehicle()], { codingScans });
+    renderAt('/vehicles/v1?tab=data');
+    const list = within(await screen.findByRole('list', { name: 'Auto-Scans' }));
+    expect(list.getByText('Auto-Scan vom 15.12.2026')).toBeTruthy();
+    expect(list.getByText('3 Steuergeräte geändert seit dem vorigen Scan')).toBeTruthy();
+    expect(list.getByText('Ein Steuergerät geändert seit dem vorigen Scan')).toBeTruthy();
+    expect(list.getByText('Erster Scan')).toBeTruthy();
+  });
+
+  it('shows what has changed, byte by byte, since the scan before or another one', async () => {
+    installMockApi([makeVehicle()], { codingScans });
+    renderAt('/vehicles/v1/codings/c3');
+    const changes = async () => within(await screen.findByRole('list', { name: 'Änderungen' })).getAllByRole('listitem').map((item) => item.textContent);
+    expect(await changes()).toEqual([
+      '01MotorCodierung: 0010 → 0020',
+      '09BordnetzCodierung, Byte 2: 08 → 00 (Bit 3 aus)Codierung, Byte 3: 10 → 50 (Bit 6 an)',
+      '5FRadioWar nicht erreichbar',
+    ]);
+    fireEvent.change(screen.getByLabelText('Vergleichen mit'), { target: { value: 'c1' } });
+    expect((await changes())[0]).toBe('01MotorNeu im Scan');
   });
 });
 
@@ -508,7 +595,7 @@ describe('Value tracking', () => {
     });
     renderAt('/vehicles/v1?tab=build');
     expect(await screen.findByText('vom 01.12.2026')).toBeTruthy();
-    expect(screen.getAllByText(/−5\.039,00\s€/)).toHaveLength(2);
+    expect(screen.getAllByText(/−5\.039\s€/)).toHaveLength(2);
     expect(screen.getByText(/Kaufpreis 25\.000,00\s€ am 01\.03\.2024/)).toBeTruthy();
 
     await act(async () => {
@@ -587,7 +674,7 @@ describe('Export and backup', () => {
     expect(screen.queryByText('Schalensitze')).toBeNull();
     expect(screen.getByText('Ölwechsel 5W-30')).toBeTruthy();
     expect(screen.getByText(/22\.000,00\s€ \(01\.12\.2026, DAT\)/)).toBeTruthy();
-    expect(screen.getByText(/−4\.048,00\s€/)).toBeTruthy();
+    expect(screen.getByText(/−4\.048\s€/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Drucken oder als PDF sichern' }));
     expect(print).toHaveBeenCalledTimes(1);
   });
@@ -713,13 +800,19 @@ describe('Live data', () => {
     expect(screen.getByText('Sporadisch')).toBeTruthy();
     expect(screen.getByText(/Motorkontrollleuchte an · 3 Fehler/)).toBeTruthy();
     await vi.waitFor(() => expect(calls.some((c) => c.url === '/api/vehicles/v1/fault-scans')).toBe(true));
-    expect(calls.find((c) => c.url === '/api/vehicles/v1/fault-scans')?.body).toEqual({
+    expect(calls.find((c) => c.url === '/api/vehicles/v1/fault-scans')?.body).toMatchObject({
       action: 'read',
       milOn: true,
       stored: ['P0171', 'P0301'],
       pending: ['P0420'],
+      freezeFrame: { code: 'P0171' },
       source: 'Virage Live · ELM327 v1.5 (Simulator)',
     });
+
+    expect(screen.getByText('6 von 7 abgeschlossen. Offen: Tankentlüftung.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Werte beim Auftreten von P0171' })).toBeTruthy();
+    const tests = within(screen.getByRole('list', { name: 'Abgastests' })).getAllByRole('listitem');
+    expect(tests[0]!.textContent).toMatch(/Fehlzündungen Zylinder 1.*höchstens 250.*Nicht bestanden.*320/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Fehler löschen' }));
     await act(async () => {

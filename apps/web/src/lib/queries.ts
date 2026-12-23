@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './api';
+import { ownEndpoint, pushSupport } from './push';
 
 async function loadDossier(id: string) {
   const [vehicle, parts, versions, service, fuel, files, value, faultScans] = await Promise.all([
@@ -21,6 +22,10 @@ async function loadDossier(id: string) {
  */
 export const queries = {
   authStatus: () => queryOptions({ queryKey: ['auth'], queryFn: api.authStatus }),
+  calendar: () => queryOptions({ queryKey: ['calendar'], queryFn: api.calendar }),
+  push: () => queryOptions({ queryKey: ['push'], queryFn: api.push }),
+  /** What this browser itself knows about its notifications. */
+  ownPush: () => queryOptions({ queryKey: ['own-push'], queryFn: async () => ({ support: await pushSupport(), endpoint: (await ownEndpoint()) ?? null }) }),
   passkeys: () => queryOptions({ queryKey: ['passkeys'], queryFn: api.listPasskeys }),
 
   vehicles: () => queryOptions({ queryKey: ['vehicles'], queryFn: api.listVehicles }),
@@ -44,6 +49,8 @@ export const queries = {
   vehicleService: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'service'], queryFn: () => api.listVehicleService(id) }),
   vehicleReminders: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'reminders'], queryFn: () => api.listVehicleReminders(id) }),
   vehicleCosts: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'costs'], queryFn: () => api.vehicleCosts(id) }),
+  vehicleFixedCosts: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'fixed-costs'], queryFn: () => api.listFixedCosts(id) }),
+  vehicleCodingScans: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'coding-scans'], queryFn: () => api.listCodingScans(id) }),
   vehicleLogs: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'logs'], queryFn: () => api.listLogs(id) }),
   vehiclePerformance: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'performance'], queryFn: () => api.vehiclePerformance(id) }),
   vehicleHotspots: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'hotspots'], queryFn: () => api.listHotspots(id) }),

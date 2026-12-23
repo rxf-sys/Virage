@@ -26,13 +26,12 @@ export function cleanReply(raw: string): string[] {
 }
 
 /**
- * Extracts the data bytes of a mode 01 reply for `pid`. Accepts replies with or without spaces and with
- * CAN headers or several ECUs answering; the first matching frame wins.
+ * Extracts the data bytes after `marker`, the service and PID a reply starts with. Accepts replies with or without
+ * spaces and with CAN headers or several ECUs answering; the first matching frame wins.
  */
-export function parseMode01(raw: string, pid: string): number[] | null {
+export function parseReply(raw: string, marker: string): number[] | null {
   const lines = cleanReply(raw);
   if (lines.some((l) => NO_DATA.test(l))) return null;
-  const marker = `41${pid.toUpperCase()}`;
   for (const line of lines) {
     let hex = line.replace(/\s/g, '').toUpperCase();
     if (!/^[0-9A-F]+$/.test(hex)) continue;
@@ -47,6 +46,9 @@ export function parseMode01(raw: string, pid: string): number[] | null {
   }
   return null;
 }
+
+/** Data bytes of a mode 01 reply for `pid`. */
+export const parseMode01 = (raw: string, pid: string) => parseReply(raw, `41${pid.toUpperCase()}`);
 
 /** Decodes a value; null when the reply is missing or too short. */
 export function decodePid(def: PidDefinition, raw: string): number | null {

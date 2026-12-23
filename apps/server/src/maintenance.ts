@@ -70,6 +70,10 @@ export function computeDue(reminder: ReminderTiming, currentKm: number | null, t
   return { nextDate, nextKm, daysLeft, kmLeft, status };
 }
 
+/** Due status of a document that is valid up to and including a date. */
+export const expiryDue = (expiresOn: string, today: string): DueInfo =>
+  computeDue({ intervalMonths: null, intervalKm: null, lastDoneDate: null, lastDoneKm: null, dueDate: expiresOn, dueKm: null }, null, today);
+
 const URGENCY: Record<DueStatus, number> = { overdue: 0, soon: 1, ok: 2, unknown: 3, done: 4 };
 
 /** Sorts by status, then by the nearest due date. */

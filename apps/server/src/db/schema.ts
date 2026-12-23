@@ -1,9 +1,15 @@
 import {
+  type ControlUnit,
   DOCUMENT_CATEGORIES,
+  FIXED_COST_KINDS,
+  type FreezeFrame,
+  FUEL_TYPES,
   type LogChannel,
+  type MonitorTest,
   PART_CATEGORIES,
   PART_STATUSES,
   PROJECT_STATUSES,
+  type Readiness,
   SERVICE_TYPES,
   type SnapshotPart,
   WISH_PRIORITIES,
@@ -31,6 +37,10 @@ export const vehicles = sqliteTable('vehicles', {
   colorCode: text('color_code'),
   powerKw: integer('power_kw'),
   weightKg: integer('weight_kg'),
+  fuelType: text('fuel_type', { enum: FUEL_TYPES }),
+  displacementCcm: integer('displacement_ccm'),
+  /** CO₂ emission in g/km; with the two above the base of the vehicle tax. */
+  co2GPerKm: integer('co2_g_per_km'),
   licensePlate: text('license_plate'),
   mileageKm: integer('mileage_km'),
   notes: text('notes'),
@@ -119,7 +129,7 @@ export const changes = sqliteTable(
     vehicleId: text('vehicle_id')
       .notNull()
       .references(() => vehicles.id, { onDelete: 'cascade' }),
-    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish', 'value'] }).notNull(),
+    entity: text('entity', { enum: ['vehicle', 'project', 'part', 'version', 'service', 'reminder', 'log', 'fuel', 'fault', 'wish', 'value', 'fixedCost', 'coding'] }).notNull(),
     entityId: text('entity_id').notNull(),
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     /** Short human-readable label of the entity at the time of the change. */
@@ -260,10 +270,33 @@ export const faultScans = sqliteTable(
     milOn: integer('mil_on', { mode: 'boolean' }),
     stored: text('stored', { mode: 'json' }).$type<string[]>().notNull(),
     pending: text('pending', { mode: 'json' }).$type<string[]>().notNull(),
+    readiness: text('readiness', { mode: 'json' }).$type<Readiness>(),
+    freezeFrame: text('freeze_frame', { mode: 'json' }).$type<FreezeFrame>(),
+    monitorTests: text('monitor_tests', { mode: 'json' }).$type<MonitorTest[]>(),
     source: text('source'),
     createdAt: timestamps.createdAt,
   },
   (table) => [index('fault_scans_vehicle_idx').on(table.vehicleId, table.createdAt)],
+);
+
+/** A VCDS Auto-Scan with the coding of every control unit. */
+export const codingScans = sqliteTable(
+  'coding_scans',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    versionId: text('version_id').references(() => versions.id, { onDelete: 'set null' }),
+    scannedAt: text('scanned_at'),
+    mileageKm: integer('mileage_km'),
+    originalName: text('original_name').notNull(),
+    /** The file as uploaded. */
+    text: text('text').notNull(),
+    units: text('units', { mode: 'json' }).$type<ControlUnit[]>().notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (table) => [index('coding_scans_vehicle_idx').on(table.vehicleId)],
 );
 
 /** A part the owner would like to buy, not yet planned in a project. */
@@ -330,6 +363,54 @@ export const sessions = sqliteTable('sessions', {
   createdAt: timestamps.createdAt,
 });
 
+/** Amounts that are paid regularly, such as insurance and tax. */
+export const fixedCosts = sqliteTable(
+  'fixed_costs',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id')
+      .notNull()
+      .references(() => vehicles.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: FIXED_COST_KINDS }).notNull(),
+    title: text('title').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    /** Months between two payments. */
+    intervalMonths: integer('interval_months').notNull(),
+    /** Day of the first payment. */
+    startsOn: text('starts_on').notNull(),
+    endsOn: text('ends_on'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('fixed_costs_vehicle_idx').on(table.vehicleId)],
+);
+
+export type FixedCostRow = typeof fixedCosts.$inferSelect;
+
+/** Values of the whole installation. */
+export const settings = sqliteTable('settings', {
+  key: text('key', { enum: ['calendarToken', 'pushKeys'] }).primaryKey(),
+  value: text('value').notNull(),
+});
+
+/** Browsers that get notifications. */
+export const pushDevices = sqliteTable('push_devices', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** Address at the browser's push service, with the keys that only this browser can decrypt messages of. */
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  createdAt: timestamps.createdAt,
+});
+
+/** What was last sent about a reminder or document, so that nobody is told twice. */
+export const dueNotices = sqliteTable('due_notices', {
+  itemId: text('item_id').primaryKey(),
+  stage: text('stage').notNull(),
+});
+
+export type PushDeviceRow = typeof pushDevices.$inferSelect;
 export type PasskeyRow = typeof passkeys.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type VehicleRow = typeof vehicles.$inferSelect;

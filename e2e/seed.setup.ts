@@ -18,7 +18,7 @@ setup('seed', async ({ request, page }) => {
   const golf = await post('/api/vehicles', {
     make: 'Volkswagen', model: 'Golf VII', variant: 'GTI Performance', vin: 'WVWZZZAUZKW123456', hsn: '0603', tsn: 'BKD',
     firstRegistration: '2019-04-12', engineCode: 'DLBA', gearbox: '6-Gang DSG (DQ250)', colorName: 'Tornadorot', colorCode: 'LP3G',
-    powerKw: 180, weightKg: 1415, licensePlate: 'M-VG 245', mileageKm: 78450, notes: 'Scheckheftgepflegt, zweite Hand.',
+    powerKw: 180, weightKg: 1415, fuelType: 'petrol', displacementCcm: 1984, co2GPerKm: 148, licensePlate: 'M-VG 245', mileageKm: 78450, notes: 'Scheckheftgepflegt, zweite Hand.',
     wishlistBudgetCents: 350000, purchasePriceCents: 2690000, purchaseDate: '2022-06-18',
   });
   const s3 = await post('/api/vehicles', {
@@ -60,6 +60,12 @@ setup('seed', async ({ request, page }) => {
     });
   }
 
+  for (const cost of [
+    { kind: 'insurance', title: 'HUK-COBURG Vollkasko', amountCents: 38640, intervalMonths: 6, startsOn: '2025-01-01', notes: 'SF 14, 500 € Selbstbeteiligung' },
+    { kind: 'tax', title: 'Kfz-Steuer', amountCents: 14600, intervalMonths: 12, startsOn: '2024-06-18' },
+    { kind: 'parking', title: 'Tiefgarage', amountCents: 6500, intervalMonths: 1, startsOn: '2024-01-01', endsOn: '2025-06-30' },
+  ]) await post(`${golfUrl}/fixed-costs`, cost);
+
   const pdf = Buffer.from('%PDF-1.4\n%%EOF\n');
   const insurance = await upload(`${golfUrl}/files?category=insurance`, 'Versicherung_2026.pdf', 'application/pdf', pdf);
   await upload(`${golfUrl}/files?category=approval`, 'ABE_Gewindefahrwerk.pdf', 'application/pdf', pdf);
@@ -69,6 +75,9 @@ setup('seed', async ({ request, page }) => {
   const log = await upload(`${golfUrl}/logs?versionId=${stage1.id}`, 'Beschleunigung_Stage1.csv', 'text/csv', Buffer.from(accelerationLog()));
 
   await post(`${golfUrl}/fault-scans`, { action: 'read', milOn: true, stored: ['P0299', 'P0420'], pending: ['P0171'], source: 'OBDLink MX+' });
+  await upload(`${golfUrl}/coding-scans?versionId=${serie.id}`, 'AutoScan_70120km.txt', 'text/plain', fs.readFileSync('apps/server/src/test/fixtures/autoscan-en.txt'));
+  const coding = await upload(`${golfUrl}/coding-scans?versionId=${stage1.id}`, 'AutoScan_74240km.txt', 'text/plain', fs.readFileSync('apps/server/src/test/fixtures/autoscan-de.txt'));
+
   await post(`${golfUrl}/fault-scans`, { action: 'clear', source: 'OBDLink MX+' });
   for (const wish of [
     { name: 'Recaro Sportster CS', brand: 'Recaro', category: 'interior', url: 'https://www.recaro-automotive.com/', priceCents: 289000, quantity: 2, priority: 'low' },
@@ -81,7 +90,7 @@ setup('seed', async ({ request, page }) => {
   ]) await post(`${golfUrl}/value-estimates`, estimate);
   await post(`${golfUrl}/hotspots`, { label: 'KW V3 vorne', partId: created[0]!.id, x: 1.3, y: 0.4, z: 0.75 });
 
-  const ids: SeedIds = { golf: golf.id, s3: s3.id, project: project.id, log: log.id };
+  const ids: SeedIds = { golf: golf.id, s3: s3.id, project: project.id, log: log.id, coding: coding.id };
   fs.writeFileSync(IDS_FILE, JSON.stringify(ids));
 });
 

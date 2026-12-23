@@ -42,10 +42,10 @@ export function GarageOverview() {
       label: `Ausgaben ${year}`,
       value: (
         <Link to="/service" className="metric__link">
-          {costs.data ? formatEuro((spent?.serviceCents ?? 0) + (spent?.partsCents ?? 0)) : '–'}
+          {costs.data ? formatEuro(spent ? spent.serviceCents + spent.partsCents + spent.fixedCents : 0) : '–'}
         </Link>
       ),
-      note: costs.data && `${formatEuro(costs.data.totalServiceCents + costs.data.totalPartsCents)} insgesamt`,
+      note: costs.data && `${formatEuro(costs.data.totalServiceCents + costs.data.totalPartsCents + costs.data.totalFixedCents)} insgesamt`,
     },
   ];
 

@@ -18,6 +18,14 @@ export function SettingsPage() {
         <ThemePicker value={theme} onChange={chooseTheme} />
       </section>
       <section className="card section">
+        <h2>Erinnerungen</h2>
+        <List>
+          <ListRow title="Benachrichtigungen" to="/notifications">
+            <ListText>Mitteilungen und Kalender-Abo</ListText>
+          </ListRow>
+        </List>
+      </section>
+      <section className="card section">
         <h2>Server</h2>
         <ServerState status={serverStatus} />
         {loginEnabled && (

@@ -7,9 +7,10 @@ import { files, vehicles, type VehicleRow } from '../db/schema.js';
 import { badRequest, notFound } from '../errors.js';
 import { diffFields, recordChange, SPEC_FIELDS } from '../history.js';
 import { newId } from '../ids.js';
+import type { Thumbnails } from '../thumbnails.js';
 import type { App } from '../validation.js';
 
-const LOGGED_FIELDS = [...SPEC_FIELDS, 'notes'];
+const LOGGED_FIELDS = [...SPEC_FIELDS, 'fuelType', 'displacementCcm', 'co2GPerKm', 'notes'];
 
 export const vehicleLabel = (v: Pick<VehicleRow, 'make' | 'model' | 'variant'>) => [v.make, v.model, v.variant].filter(Boolean).join(' ');
 
@@ -23,9 +24,10 @@ export function requireVehicle(db: Db, id: string): VehicleRow {
 interface VehicleRouteOptions {
   orm: Orm;
   uploadsDir: string;
+  thumbnails: Thumbnails;
 }
 
-export async function vehicleRoutes(app: App, { orm, uploadsDir }: VehicleRouteOptions) {
+export async function vehicleRoutes(app: App, { orm, uploadsDir, thumbnails }: VehicleRouteOptions) {
   app.get('/api/vehicles', async (): Promise<Vehicle[]> => {
     return orm.select().from(vehicles).orderBy(asc(vehicles.createdAt)).all();
   });
@@ -101,6 +103,7 @@ export async function vehicleRoutes(app: App, { orm, uploadsDir }: VehicleRouteO
     if (!deleted) throw notFound('vehicle');
     // Rows are gone via ON DELETE CASCADE; remove the stored files as well.
     await fs.rm(path.join(uploadsDir, id), { recursive: true, force: true });
+    await thumbnails.removeVehicle(id);
     return reply.code(204).send();
   });
 }

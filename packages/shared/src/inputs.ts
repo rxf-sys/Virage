@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { DOCUMENT_CATEGORIES, PART_CATEGORIES, PART_STATUSES, PROJECT_STATUSES, SERVICE_TYPES, WISH_PRIORITIES } from './constants.js';
+import { DOCUMENT_CATEGORIES, FIXED_COST_KINDS, FUEL_TYPES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PAYMENT_INTERVALS, PROJECT_STATUSES, SERVICE_TYPES, WISH_PRIORITIES } from './constants.js';
 
 /**
  * Request bodies and queries of the API. The server validates with these schemas, the web app uses their types.
@@ -50,6 +50,9 @@ export const vehicleFields = z.object({
   colorCode: optionalCode(10),
   powerKw: integer(1, 2000).nullable(),
   weightKg: integer(100, 10_000).nullable(),
+  fuelType: z.enum(FUEL_TYPES).nullable(),
+  displacementCcm: integer(50, 20_000).nullable(),
+  co2GPerKm: integer(0, 1000).nullable(),
   licensePlate: optionalCode(15),
   mileageKm: integer(0, MAX_KM).nullable(),
   notes: optionalText(MAX_NOTES),
@@ -69,6 +72,8 @@ export const fileUploadQuery = z.object({
   /** Store an image as the vehicle's 2D side view instead of a photo. */
   kind: z.literal('sideview').optional(),
 });
+/** `w` asks for a smaller version of a photo. */
+export const fileQuery = z.object({ w: z.enum(IMAGE_WIDTHS).optional() });
 export const documentUpdate = changesOf(z.object({ category: z.enum(DOCUMENT_CATEGORIES), expiresOn: optionalDate }));
 export type DocumentUpdate = z.input<typeof documentUpdate>;
 
@@ -152,15 +157,43 @@ export const fuelCreate = fuelFields.partial().required({ date: true, mileageKm:
 export const fuelUpdate = changesOf(fuelFields);
 export type FuelCreate = z.input<typeof fuelCreate>;
 
+export const fixedCostFields = z.object({
+  kind: z.enum(FIXED_COST_KINDS),
+  title: text(120),
+  amountCents: integer(0, 10_000_000),
+  intervalMonths: z.literal(PAYMENT_INTERVALS),
+  startsOn: z.iso.date().refine((date) => date >= '1950-01-01', 'is too long ago'),
+  endsOn: optionalDate,
+  notes: optionalText(MAX_NOTES),
+});
+export const fixedCostCreate = fixedCostFields.partial({ endsOn: true, notes: true });
+export const fixedCostUpdate = changesOf(fixedCostFields);
+export type FixedCostCreate = z.input<typeof fixedCostCreate>;
+export type FixedCostUpdate = z.input<typeof fixedCostUpdate>;
+
 const faultCodes = z
   .array(z.string().regex(/^[PCBU][0-3][0-9A-F]{3}$/))
   .max(200)
   .refine((codes) => new Set(codes).size === codes.length, 'must not contain a code twice');
+const word = integer(0, 0xffff);
+const readiness = z.object({
+  engine: z.enum(['spark', 'compression']),
+  monitors: z.array(z.object({ id: z.string().max(30), complete: z.boolean() })).max(20),
+});
+const freezeFrame = z.object({
+  code: z.string().regex(/^[PCBU][0-3][0-9A-F]{3}$/),
+  values: z.array(z.object({ pid: z.string().max(4), value: z.number() })).max(50),
+});
+const monitorTests = z.array(z.object({ monitor: integer(0, 0xff), test: integer(0, 0xff), unit: integer(0, 0xff), value: word, min: word, max: word })).max(500);
+
 export const faultScanCreate = z.object({
   action: z.enum(['read', 'clear']),
   milOn: z.boolean().nullable().default(null),
   stored: faultCodes.default([]),
   pending: faultCodes.default([]),
+  readiness: readiness.nullable().default(null),
+  freezeFrame: freezeFrame.nullable().default(null),
+  monitorTests: monitorTests.nullable().default(null),
   source: optionalText(120).default(null),
 });
 export type FaultScanCreate = z.input<typeof faultScanCreate>;
@@ -225,4 +258,15 @@ export type RecordingCreate = z.input<typeof recordingCreate>;
 export const logUpdate = changesOf(z.object({ title: text(120), notes: optionalText(MAX_NOTES), versionId: reference.nullable() }));
 export type LogUpdate = z.input<typeof logUpdate>;
 
+export const codingUploadQuery = z.object({ versionId: reference.optional() });
+export const codingScanUpdate = z.object({ versionId: reference.nullable() });
+
 export const loginCode = z.object({ code: z.string().max(50) });
+
+export const calendarParams = z.object({ token: z.string().max(100) });
+export const pushDeviceCreate = z.object({
+  name: text(60),
+  endpoint: z.string().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
+export type PushDeviceCreate = z.input<typeof pushDeviceCreate>;

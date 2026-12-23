@@ -8,7 +8,10 @@ import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
 import { notFound, registerErrorHandler } from './errors.js';
 import { fileRoutes, MAX_UPLOAD_BYTES } from './routes/files.js';
 import { faultRoutes } from './routes/faults.js';
+import { codingRoutes } from './routes/codings.js';
+import { fixedCostRoutes } from './routes/fixedCosts.js';
 import { fuelRoutes } from './routes/fuel.js';
+import { notificationRoutes } from './routes/notifications.js';
 import { hotspotRoutes } from './routes/hotspots.js';
 import { logRoutes } from './routes/logs.js';
 import { maintenanceRoutes } from './routes/maintenance.js';
@@ -18,13 +21,17 @@ import { backupRoutes } from './routes/backup.js';
 import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
 import { wishlistRoutes } from './routes/wishlist.js';
+import { type PushSender, sendWebPush } from './push.js';
 import { registerSecurity } from './security.js';
+import { createThumbnails } from './thumbnails.js';
 import { type App, type ZodTypeProvider, zodValidator } from './validation.js';
 
 export interface AppOptions {
   db: DatabaseHandle;
   /** Directory where uploaded photos and documents are stored. */
   uploadsDir: string;
+  /** Directory for files that can be made again at any time. */
+  cacheDir: string;
   /** Directory for backups; holds the temporary database copy during a download. */
   backupsDir: string;
   /** Directory of the built web app. Served when it contains index.html. */
@@ -33,6 +40,8 @@ export interface AppOptions {
   appOrigin?: string;
   /** Further host names the app may be opened with while the login is off. */
   allowedHosts?: string[];
+  /** Replaces the push services in tests. */
+  sendPush?: PushSender;
   logger?: boolean;
 }
 
@@ -40,7 +49,7 @@ const packageFile = new URL('../package.json', import.meta.url);
 export const APP_VERSION = (JSON.parse(fs.readFileSync(packageFile, 'utf8')) as { version: string }).version;
 
 export async function buildApp(options: AppOptions): Promise<App> {
-  const { db, uploadsDir, backupsDir, webDist, appOrigin, allowedHosts = [], logger = false } = options;
+  const { db, uploadsDir, cacheDir, backupsDir, webDist, appOrigin, allowedHosts = [], sendPush = sendWebPush, logger = false } = options;
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(zodValidator);
   registerErrorHandler(app);
@@ -66,17 +75,21 @@ export async function buildApp(options: AppOptions): Promise<App> {
     });
   });
 
-  await app.register(vehicleRoutes, { orm: db.orm, uploadsDir });
-  await app.register(fileRoutes, { orm: db.orm, uploadsDir });
+  const thumbnails = createThumbnails(cacheDir);
+  await app.register(vehicleRoutes, { orm: db.orm, uploadsDir, thumbnails });
+  await app.register(fileRoutes, { orm: db.orm, uploadsDir, thumbnails });
   await app.register(projectRoutes, { orm: db.orm });
   await app.register(versionRoutes, { orm: db.orm });
   await app.register(maintenanceRoutes, { orm: db.orm });
   await app.register(logRoutes, { orm: db.orm, uploadsDir });
   await app.register(hotspotRoutes, { orm: db.orm });
   await app.register(fuelRoutes, { orm: db.orm });
+  await app.register(fixedCostRoutes, { orm: db.orm });
+  await app.register(codingRoutes, { orm: db.orm });
   await app.register(faultRoutes, { orm: db.orm });
   await app.register(wishlistRoutes, { orm: db.orm });
   await app.register(valueRoutes, { orm: db.orm });
+  await app.register(notificationRoutes, { orm: db.orm, sendPush, appOrigin });
   await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir });
 
   if (serveWeb) {

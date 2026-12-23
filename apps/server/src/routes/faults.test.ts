@@ -41,6 +41,18 @@ describe('fault scan API', () => {
     expect((await inject('DELETE', `/api/fault-scans/${read.json().id}`)).statusCode).toBe(404);
   });
 
+  it('keeps self tests, freeze frame and mode 06 results', async () => {
+    const details = {
+      readiness: { engine: 'spark', monitors: [{ id: 'catalyst', complete: false }] },
+      freezeFrame: { code: 'P0171', values: [{ pid: '0C', value: 2450 }] },
+      monitorTests: [{ monitor: 0xa2, test: 0x0b, unit: 0x24, value: 320, min: 0, max: 250 }],
+    };
+    const url = `/api/vehicles/${vehicleId}/fault-scans`;
+    expect((await inject('POST', url, { action: 'read', ...details })).json()).toMatchObject(details);
+    expect((await inject('GET', url)).json()[0]).toMatchObject(details);
+    expect((await inject('POST', url, { action: 'read', monitorTests: [{ ...details.monitorTests[0], value: 70_000 }] })).statusCode).toBe(400);
+  });
+
   it('validates codes and the vehicle', async () => {
     expect((await inject('POST', `/api/vehicles/${vehicleId}/fault-scans`, { action: 'read', stored: ['X1234'] })).statusCode).toBe(400);
     expect((await inject('POST', `/api/vehicles/${vehicleId}/fault-scans`, { action: 'reset' })).statusCode).toBe(400);

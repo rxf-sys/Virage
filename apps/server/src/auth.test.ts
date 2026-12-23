@@ -27,7 +27,7 @@ const addPasskey = (id: string) =>
 const cookieFor = (passkeyId: string | null) => `virage_session=${createSession(ctx.db.orm, passkeyId)}`;
 
 describe('login required', () => {
-  it('protects every API route except health, status and login', async () => {
+  it('protects every API route except health, status, login and the calendar with its secret address', async () => {
     // The tree nests by path segment, four characters per level: "│   └── /:id (GET, HEAD, PATCH)".
     const parents: string[] = [];
     const routes: { method: 'GET'; url: string }[] = [];
@@ -44,8 +44,10 @@ describe('login required', () => {
     }
     expect(open.sort()).toEqual([
       'GET /api/auth 200',
+      'GET /api/calendar/:token/virage.ics 404',
       'GET /api/health 200',
       'HEAD /api/auth 200',
+      'HEAD /api/calendar/:token/virage.ics 404',
       'HEAD /api/health 200',
       'POST /api/auth/code 400',
       'POST /api/auth/login 400',

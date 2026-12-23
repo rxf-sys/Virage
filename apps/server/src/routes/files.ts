@@ -2,18 +2,21 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { documentUpdate, type ExpiringDocument, fileUploadQuery, idParams, type StoredFile } from '@virage/shared';
+import { documentUpdate, type ExpiringDocument, fileQuery, fileUploadQuery, idParams, type StoredFile } from '@virage/shared';
 import { and, asc, desc, eq, isNotNull, ne } from 'drizzle-orm';
 import type { Orm } from '../db/client.js';
 import { files, type FileRow, vehicles } from '../db/schema.js';
 import { badRequest, HttpError, notFound } from '../errors.js';
 import { type DetectedType, detectFileType } from '../fileType.js';
 import { newId } from '../ids.js';
-import { compareDue, computeDue, todayIso } from '../maintenance.js';
+import { compareDue, expiryDue, todayIso } from '../maintenance.js';
+import type { Thumbnails } from '../thumbnails.js';
 import type { App } from '../validation.js';
 import { requireVehicle, vehicleLabel } from './vehicles.js';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+/** A stored file never changes; a new one has a new ID. */
+const CACHE_FOREVER = 'private, max-age=31536000, immutable';
 
 const FILE_TYPES: Record<DetectedType, { kind: FileRow['kind']; ext: string }> = {
   'image/jpeg': { kind: 'photo', ext: '.jpg' },
@@ -23,16 +26,6 @@ const FILE_TYPES: Record<DetectedType, { kind: FileRow['kind']; ext: string }> =
   'application/pdf': { kind: 'document', ext: '.pdf' },
   'model/gltf-binary': { kind: 'model', ext: '.glb' },
 };
-
-/** Due status of a document's expiry date; null when it has none. */
-export const expiryDue = (expiresOn: string | null, today = todayIso()) =>
-  expiresOn
-    ? computeDue(
-        { intervalMonths: null, intervalKm: null, lastDoneDate: null, lastDoneKm: null, dueDate: expiresOn, dueKm: null },
-        null,
-        today,
-      )
-    : null;
 
 export function toFileDto(row: FileRow) {
   return {
@@ -44,7 +37,7 @@ export function toFileDto(row: FileRow) {
     mimeType: row.mimeType,
     sizeBytes: row.sizeBytes,
     expiresOn: row.expiresOn,
-    due: expiryDue(row.expiresOn),
+    due: row.expiresOn ? expiryDue(row.expiresOn, todayIso()) : null,
     createdAt: row.createdAt,
     url: `/api/files/${row.id}`,
   };
@@ -53,10 +46,16 @@ export function toFileDto(row: FileRow) {
 interface FileRouteOptions {
   orm: Orm;
   uploadsDir: string;
+  thumbnails: Thumbnails;
 }
 
-export async function fileRoutes(app: App, { orm, uploadsDir }: FileRouteOptions) {
+export async function fileRoutes(app: App, { orm, uploadsDir, thumbnails }: FileRouteOptions) {
   const storagePath = (row: Pick<FileRow, 'vehicleId' | 'storageName'>) => path.join(uploadsDir, row.vehicleId, row.storageName);
+
+  async function removeFile(row: FileRow) {
+    await fs.rm(storagePath(row), { force: true });
+    await thumbnails.remove(row);
+  }
 
   app.get('/api/vehicles/:id/files', { schema: { params: idParams } }, async (request): Promise<StoredFile[]> => {
     const vehicle = requireVehicle(orm, request.params.id);
@@ -131,14 +130,14 @@ export async function fileRoutes(app: App, { orm, uploadsDir }: FileRouteOptions
           .where(and(eq(files.vehicleId, vehicle.id), eq(files.kind, 'sideview'), ne(files.id, row.id)))
           .returning()
           .all();
-        await Promise.all(previous.map((old) => fs.rm(storagePath(old), { force: true })));
+        await Promise.all(previous.map(removeFile));
       }
       reply.code(201);
       return toFileDto(row);
     },
   );
 
-  app.get('/api/files/:id', { schema: { params: idParams } }, async (request, reply) => {
+  app.get('/api/files/:id', { schema: { params: idParams, querystring: fileQuery } }, async (request, reply) => {
     const row = orm.select().from(files).where(eq(files.id, request.params.id)).get();
     if (!row) throw notFound('file');
     const filePath = storagePath(row);
@@ -148,13 +147,22 @@ export async function fileRoutes(app: App, { orm, uploadsDir }: FileRouteOptions
       request.log.error({ fileId: row.id }, 'stored file missing on disk');
       return reply.code(404).send({ error: 'Not Found', message: 'file content missing' });
     }
+    const { w: width } = request.query;
+    if (width && row.mimeType.startsWith('image/')) {
+      try {
+        const thumbnail = await thumbnails.get({ id: row.id, vehicleId: row.vehicleId, file: filePath }, width);
+        return reply.type('image/webp').header('cache-control', CACHE_FOREVER).send(createReadStream(thumbnail));
+      } catch (error) {
+        request.log.warn({ err: error, fileId: row.id }, 'no thumbnail, sending the original');
+      }
+    }
     return (
       reply
         // Browsers apply the page's policy to their built-in PDF viewer, which it would break.
         .removeHeader('content-security-policy')
         .type(row.mimeType)
         .header('content-length', row.sizeBytes)
-        .header('cache-control', 'private, max-age=31536000, immutable')
+        .header('cache-control', CACHE_FOREVER)
         .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(row.originalName)}`)
         .send(createReadStream(filePath))
     );
@@ -179,7 +187,7 @@ export async function fileRoutes(app: App, { orm, uploadsDir }: FileRouteOptions
       .all();
     const today = todayIso();
     return rows
-      .map(({ file, vehicle }) => ({ ...toFileDto(file), due: expiryDue(file.expiresOn, today)!, vehicleLabel: vehicleLabel(vehicle) }))
+      .map(({ file, vehicle }) => ({ ...toFileDto(file), due: expiryDue(file.expiresOn!, today), vehicleLabel: vehicleLabel(vehicle) }))
       .sort((a, b) => compareDue(a.due, b.due));
   });
 
@@ -190,7 +198,7 @@ export async function fileRoutes(app: App, { orm, uploadsDir }: FileRouteOptions
       .returning()
       .get();
     if (!row) throw notFound('file');
-    await fs.rm(storagePath(row), { force: true });
+    await removeFile(row);
     return reply.code(204).send();
   });
 }

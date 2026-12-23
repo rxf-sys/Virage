@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestContext, multipartFile, type TestContext } from '../test/context.js';
 
@@ -25,6 +26,42 @@ async function upload(name: string, type: string, content: Buffer, query = '') {
 }
 
 const getVehicle = async () => (await ctx.app.inject({ method: 'GET', url: `/api/vehicles/${vehicleId}` })).json();
+
+describe('smaller versions of photos', () => {
+  const photo = () => sharp({ create: { width: 2000, height: 1000, channels: 3, background: 'red' } }).withExif({ IFD0: { Copyright: 'me' } }).jpeg().toBuffer();
+  const get = (id: string, query = '') => ctx.app.inject({ method: 'GET', url: `/api/files/${id}${query}` });
+
+  it('delivers a photo in the width that was asked for, without its metadata', async () => {
+    const { id } = (await upload('car.jpg', 'image/jpeg', await photo())).json();
+    const [res, second] = await Promise.all([get(id, '?w=480'), get(id, '?w=480')]);
+    expect(res.headers['content-type']).toBe('image/webp');
+    expect(second.rawPayload).toEqual(res.rawPayload);
+    const image = await sharp(res.rawPayload).metadata();
+    expect([image.width, image.height, image.exif]).toEqual([480, 240, undefined]);
+    expect((await get(id, '?w=5')).statusCode).toBe(400);
+    expect((await sharp((await get(id)).rawPayload).metadata()).width).toBe(2000);
+  });
+
+  it('sends the original when it cannot be read', async () => {
+    const { id } = (await upload('broken.png', 'image/png', PNG)).json();
+    const res = await get(id, '?w=480');
+    expect(res.headers['content-type']).toBe('image/png');
+    expect(res.rawPayload).toEqual(PNG);
+  });
+
+  it('removes them together with the photo and the vehicle', async () => {
+    const stored = () => fs.globSync('cache/thumbnails/**/*.webp', { cwd: ctx.dir }).length;
+    const [first, second] = [(await upload('a.jpg', 'image/jpeg', await photo())).json(), (await upload('b.jpg', 'image/jpeg', await photo())).json()];
+    await get(first.id, '?w=480');
+    await get(first.id, '?w=960');
+    await get(second.id, '?w=480');
+    expect(stored()).toBe(3);
+    await ctx.app.inject({ method: 'DELETE', url: `/api/files/${first.id}` });
+    expect(stored()).toBe(1);
+    await ctx.app.inject({ method: 'DELETE', url: `/api/vehicles/${vehicleId}` });
+    expect(stored()).toBe(0);
+  });
+});
 
 describe('files API', () => {
   it('stores a photo, makes it the cover and serves it back', async () => {

@@ -15,12 +15,12 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
-export async function createTestContext(options: Pick<AppOptions, 'webDist' | 'appOrigin' | 'allowedHosts'> = {}): Promise<TestContext> {
+export async function createTestContext(options: Pick<AppOptions, 'webDist' | 'appOrigin' | 'allowedHosts' | 'sendPush'> = {}): Promise<TestContext> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'virage-test-'));
   const uploadsDir = path.join(dir, 'uploads');
   const backupsDir = path.join(dir, 'backups');
   const db = openDatabase(':memory:', DEFAULT_MIGRATIONS_DIR);
-  const app = await buildApp({ db, uploadsDir, backupsDir, ...options });
+  const app = await buildApp({ db, uploadsDir, cacheDir: path.join(dir, 'cache'), backupsDir, ...options });
   return {
     app,
     db,

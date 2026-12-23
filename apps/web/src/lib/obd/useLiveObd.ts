@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BluetoothTransport } from './bluetooth';
-import { clearFaults, type FaultReport, readFaults } from './dtc';
+import { type FaultReport, readFaults } from './diagnostics';
+import { clearFaults } from './dtc';
 import { Elm327, type ObdTransport } from './elm327';
 import { DEFAULT_PIDS } from './pids';
 import { appendWindow, LiveSession, type Sample } from './session';

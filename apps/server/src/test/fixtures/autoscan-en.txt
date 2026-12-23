@@ -1,0 +1,81 @@
+Saturday,06,June,2026,10:12:33:00471
+VCDS -- Windows Based VAG/VAS Emulator Running on Windows 11 x64
+VCDS Version: 25.3.0.0 (x64) HEX-V2 CB: 0.4687.4
+Data version: 20250901 DS356.0
+www.Ross-Tech.com
+
+
+VIN: WVWZZZAUZEW000001   License Plate: 
+Mileage: 70120km-43570miles   Repair Order: 
+
+
+
+Chassis Type: AU-VW37 (5Q0)
+Scan: 01 02 03 09 17 19 5F
+
+VIN: WVWZZZAUZEW000001   Mileage: 70120km-43570miles
+01-Engine -- Status: OK 0000
+02-Auto Trans -- Status: OK 0000
+03-ABS Brakes -- Status: OK 0000
+09-Cent. Elect. -- Status: Malfunction 0010
+17-Instruments -- Status: OK 0000
+19-CAN Gateway -- Status: OK 0000
+5F-Information Electr. -- Status: Cannot be reached 1100
+
+-------------------------------------------------------------------------------
+Address 01: Engine (J623-CHHB)       Labels:| 06K-907-425-V1.clb
+   Part No SW: 5G0 906 259 L    HW: 06K 907 425 B
+   Component: R4 2.0l TFSI  H13 0004  
+   Revision: --H13---    
+   Coding: 0125001A18270A080000
+   Shop #: WSC 01279 785 00200
+   ASAM Dataset: EV_ECM20TFS0115G0906259L 001003
+   ROD: EV_ECM20TFS0115G0906259L.rod
+   VCID: 3E8C1F0A2D7B5C44A1-8074
+
+No fault code found.
+Readiness: 0000 0000
+
+-------------------------------------------------------------------------------
+Address 02: Auto Trans (J743)       Labels:| 02E-300-0XX.clb
+   Part No SW: 0D9 300 012 L    HW: 02E 927 770 AL
+   Component: GSG DSG AG6  511 4517  
+   Revision: 00051052    Serial number: 00001403281234
+   Coding: 0020
+   Shop #: WSC 00000 000 00000
+   VCID: 2C70B3427547A6D41F-8066
+
+No fault code found.
+
+-------------------------------------------------------------------------------
+Address 09: Cent. Elect. (J519)       Labels:| 5Q0-937-08X-09-H.clb
+   Part No SW: 5Q0 937 084 AA    HW: 5Q0 937 084 AA
+   Component: BCM MQBAB M  H28 0151  
+   Serial number: 0013K0E5D010
+   Coding: 01000003111001086E40020C1E0000000000
+   Shop #: WSC 05311 000 00000
+   VCID: 77F682AE4C859D0C78-803D
+
+   Subsystem 1 - Part No SW: 5G1 955 119 A    HW: 5G1 955 119 A    Labels: 5G0-955-119.CLB
+   Component: WWS_VW370___ 043 0705 
+   Serial number: 14031120101234
+   Coding: 039D9D
+
+   Subsystem 2 - Part No SW: 5Q0 955 547 B    HW: 5Q0 955 547 B
+   Component: G397_RLFSS  H03 0106 
+   Coding: 02806D
+
+1 Fault Found:
+132102 - Bulb for Low Beam; Left 
+          B1275 15 [009] - Open or Short to B+
+          Intermittent - Confirmed - Tested Since Memory Clear
+             Freeze Frame:
+                    Fault Status: 00000001
+                    Mileage: 68210 km
+                    Date: 2026.02.11
+
+-------------------------------------------------------------------------------
+Address 5F: Information Electr. (J794)
+Cannot be reached
+
+End-------------------------(Elapsed Time: 03:05)--------------------------

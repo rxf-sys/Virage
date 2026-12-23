@@ -1,4 +1,4 @@
-import type { DocumentCategory, PartCategory, PartStatus, ProjectStatus, ServiceType, WishPriority } from './constants.js';
+import type { DocumentCategory, FixedCostKind, FuelType, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, WishPriority } from './constants.js';
 
 /** JSON shapes of the API's answers. */
 
@@ -17,6 +17,10 @@ export interface Vehicle {
   colorCode: string | null;
   powerKw: number | null;
   weightKg: number | null;
+  fuelType: FuelType | null;
+  displacementCcm: number | null;
+  /** CO₂ emission in g/km as in the registration certificate. */
+  co2GPerKm: number | null;
   licensePlate: string | null;
   mileageKm: number | null;
   notes: string | null;
@@ -147,7 +151,7 @@ export interface Comparison {
 export interface Change {
   id: string;
   vehicleId: string;
-  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish' | 'value';
+  entity: 'vehicle' | 'project' | 'part' | 'version' | 'service' | 'reminder' | 'log' | 'fuel' | 'fault' | 'wish' | 'value' | 'fixedCost' | 'coding';
   entityId: string;
   action: 'create' | 'update' | 'delete';
   label: string;
@@ -202,8 +206,41 @@ export interface Reminder {
 export interface CostSummary {
   totalServiceCents: number;
   totalPartsCents: number;
-  byYear: { year: number; serviceCents: number; partsCents: number }[];
+  /** Payments that were due until today. */
+  totalFixedCents: number;
+  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number }[];
   byServiceType: { type: ServiceType; cents: number }[];
+}
+
+/** What a kilometre costs, without parts and loss of value. */
+export interface RunningCosts {
+  /** Service and fixed costs count between the first and the last odometer reading. */
+  from: string;
+  to: string;
+  distanceKm: number;
+  serviceCentsPerKm: number;
+  fixedCentsPerKm: number;
+  /** From the fuel log, which may have started later; null without one. */
+  fuelCentsPerKm: number | null;
+}
+
+export interface VehicleCosts extends CostSummary {
+  running: RunningCosts | null;
+}
+
+/** An amount that is paid regularly. */
+export interface FixedCost {
+  id: string;
+  vehicleId: string;
+  kind: FixedCostKind;
+  title: string;
+  amountCents: number;
+  /** Months between two payments. */
+  intervalMonths: number;
+  /** Day of the first payment. */
+  startsOn: string;
+  endsOn: string | null;
+  notes: string | null;
 }
 
 export interface LogChannel {
@@ -238,10 +275,11 @@ export interface LogSummary {
 }
 
 export interface PerformanceRun {
-  from: number;
-  to: number;
+  segment: PerformanceSegment;
   seconds: number;
   startT: number;
+  /** Speed at the end of the run in km/h. */
+  endKmh: number;
   /** Largest gap between samples during the run. */
   maxGapS: number;
 }
@@ -311,6 +349,28 @@ export interface FuelLog {
   stats: FuelStats;
 }
 
+/** Self tests the control unit supports, and whether they have run since the codes were cleared. */
+export interface Readiness {
+  engine: 'spark' | 'compression';
+  monitors: { id: string; complete: boolean }[];
+}
+
+/** Values at the moment a fault code was stored. */
+export interface FreezeFrame {
+  code: string;
+  values: { pid: string; value: number }[];
+}
+
+/** Result of a self test (mode 06) as sent by the car: 16-bit numbers, scaled by `unit` of SAE J1979. */
+export interface MonitorTest {
+  monitor: number;
+  test: number;
+  unit: number;
+  value: number;
+  min: number;
+  max: number;
+}
+
 export interface FaultScan {
   id: string;
   vehicleId: string;
@@ -318,7 +378,40 @@ export interface FaultScan {
   milOn: boolean | null;
   stored: string[];
   pending: string[];
+  /** Null for what the car or the adapter did not answer. */
+  readiness: Readiness | null;
+  freezeFrame: FreezeFrame | null;
+  monitorTests: MonitorTest[] | null;
   source: string | null;
+  createdAt: string;
+}
+
+/** Part number, software and coding of a control unit; null for what it did not tell. */
+export interface CodedPart {
+  partNumber: string | null;
+  /** Name and software version as the unit reports them. */
+  component: string | null;
+  coding: string | null;
+}
+
+export interface ControlUnit extends CodedPart {
+  /** Two digits as in VCDS, e.g. "09". */
+  address: string;
+  name: string;
+  /** Units behind this one, such as the wiper motor. */
+  subsystems: (CodedPart & { number: number })[];
+}
+
+/** A VCDS Auto-Scan. */
+export interface CodingScan {
+  id: string;
+  vehicleId: string;
+  versionId: string | null;
+  /** Local time without a zone; null if the file did not tell. */
+  scannedAt: string | null;
+  mileageKm: number | null;
+  originalName: string;
+  units: ControlUnit[];
   createdAt: string;
 }
 
@@ -374,4 +467,32 @@ export interface Passkey {
   lastUsedAt: string | null;
   /** The passkey this session was opened with. */
   current: boolean;
+}
+
+/** Path of the calendar with all due dates; null while it is turned off. */
+export interface CalendarFeed {
+  path: string | null;
+}
+
+/** A browser that gets notifications. */
+export interface PushDevice {
+  id: string;
+  name: string;
+  /** Address at the browser's push service; tells a browser which entry is its own. */
+  endpoint: string;
+  createdAt: string;
+}
+
+export interface PushStatus {
+  /** Key a browser needs to subscribe. */
+  publicKey: string;
+  devices: PushDevice[];
+}
+
+/** Content of a notification, read by the service worker. */
+export interface PushMessage {
+  title: string;
+  body: string;
+  /** Page that opens on a tap. */
+  path: string;
 }

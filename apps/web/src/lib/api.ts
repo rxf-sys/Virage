@@ -6,7 +6,9 @@ import type {
 } from '@simplewebauthn/browser';
 import type {
   AuthStatus,
+  CalendarFeed,
   Change,
+  CodingScan,
   Comparison,
   CostSummary,
   DocumentCategory,
@@ -15,6 +17,9 @@ import type {
   ExpiringDocument,
   FaultScan,
   FaultScanCreate,
+  FixedCost,
+  FixedCostCreate,
+  FixedCostUpdate,
   FuelCreate,
   FuelEntry,
   FuelLog,
@@ -33,6 +38,9 @@ import type {
   ProjectDetail,
   ProjectSummary,
   ProjectUpdate,
+  PushDevice,
+  PushDeviceCreate,
+  PushStatus,
   RecordingCreate,
   Reminder,
   ReminderCreate,
@@ -42,6 +50,7 @@ import type {
   UpdatedProject,
   ValueEstimate,
   Vehicle,
+  VehicleCosts,
   VehicleCreate,
   VehicleUpdate,
   VehicleValue,
@@ -49,8 +58,8 @@ import type {
   VersionSummary,
   WishCreate,
   WishItem,
-  WishUpdate,
   Wishlist,
+  WishUpdate,
 } from './types';
 
 export class ApiError extends Error {
@@ -70,7 +79,9 @@ export const LOGIN_REQUIRED_EVENT = 'virage:login-required';
 export const DATA_CHANGED_EVENT = 'virage:data-changed';
 
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await fetch(url, init).catch((error: unknown) => {
+    throw new Error('Keine Verbindung zum Server.', { cause: error });
+  });
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
     let message = `${res.status} ${res.statusText}`;
@@ -99,6 +110,14 @@ export const api = {
   login: (response: AuthenticationResponseJSON) => request<void>('/api/auth/login', json('POST', response)),
   loginWithCode: (code: string) => request<void>('/api/auth/code', json('POST', { code })),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+  calendar: () => request<CalendarFeed>('/api/calendar'),
+  createCalendar: () => request<CalendarFeed>('/api/calendar', { method: 'POST' }),
+  deleteCalendar: () => request<void>('/api/calendar', { method: 'DELETE' }),
+  push: () => request<PushStatus>('/api/push'),
+  addPushDevice: (device: PushDeviceCreate) => request<PushDevice>('/api/push/devices', json('POST', device)),
+  testPushDevice: (id: string) => request<void>(`/api/push/devices/${encodeURIComponent(id)}/test`, { method: 'POST' }),
+  deletePushDevice: (id: string) => request<void>(`/api/push/devices/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
   listPasskeys: () => request<Passkey[]>('/api/auth/passkeys'),
   passkeyOptions: () => request<PublicKeyCredentialCreationOptionsJSON>('/api/auth/passkeys/options', { method: 'POST' }),
   addPasskey: (name: string, response: RegistrationResponseJSON) => request<Passkey>('/api/auth/passkeys', json('POST', { name, response })),
@@ -197,6 +216,15 @@ export const api = {
     const suffix = query.size > 0 ? `?${query.toString()}` : '';
     return request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs${suffix}`, { method: 'POST', body });
   },
+  listCodingScans: (vehicleId: string) => request<CodingScan[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/coding-scans`),
+  uploadCodingScan: (vehicleId: string, file: File, versionId?: string) => {
+    const body = new FormData();
+    body.append('file', file);
+    const query = versionId ? `?${new URLSearchParams({ versionId }).toString()}` : '';
+    return request<CodingScan>(`/api/vehicles/${encodeURIComponent(vehicleId)}/coding-scans${query}`, { method: 'POST', body });
+  },
+  updateCodingScan: (id: string, versionId: string | null) => request<CodingScan>(`/api/coding-scans/${encodeURIComponent(id)}`, json('PATCH', { versionId })),
+  deleteCodingScan: (id: string) => request<void>(`/api/coding-scans/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   saveRecording: (vehicleId: string, input: RecordingCreate) => request<LogSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs/recorded`, json('POST', input)),
   getLog: (id: string) => request<LogDetail>(`/api/logs/${encodeURIComponent(id)}`),
   updateLog: (id: string, input: LogUpdate) =>
@@ -208,7 +236,11 @@ export const api = {
     request<Hotspot>(`/api/vehicles/${encodeURIComponent(vehicleId)}/hotspots`, json('POST', input)),
   updateHotspot: (id: string, input: HotspotUpdate) => request<Hotspot>(`/api/hotspots/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteHotspot: (id: string) => request<void>(`/api/hotspots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  vehicleCosts: (vehicleId: string) => request<CostSummary>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
+  vehicleCosts: (vehicleId: string) => request<VehicleCosts>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
+  listFixedCosts: (vehicleId: string) => request<FixedCost[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fixed-costs`),
+  createFixedCost: (vehicleId: string, input: FixedCostCreate) => request<FixedCost>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fixed-costs`, json('POST', input)),
+  updateFixedCost: (id: string, input: FixedCostUpdate) => request<FixedCost>(`/api/fixed-costs/${encodeURIComponent(id)}`, json('PATCH', input)),
+  deleteFixedCost: (id: string) => request<void>(`/api/fixed-costs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
 /** Full backup (database and uploads) as ZIP download. */

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { createAppRouter } from './app/createAppRouter';
 import { preloadPages } from './app/routes';
+import { registerServiceWorker } from './lib/serviceWorker';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';
@@ -25,6 +26,8 @@ createRoot(root).render(
     <App router={createAppRouter()} />
   </StrictMode>,
 );
+
+registerServiceWorker();
 
 const PRELOAD_DELAY_MS = 2000;
 window.addEventListener('load', () => setTimeout(() => void preloadPages(), PRELOAD_DELAY_MS));

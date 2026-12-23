@@ -1,4 +1,4 @@
-import type { DocumentCategory, PartCategory, PartStatus, ProjectStatus, ServiceType, WishPriority } from '@virage/shared';
+import type { DocumentCategory, FuelType, PartCategory, PartStatus, ProjectStatus, ServiceType, WishPriority } from '@virage/shared';
 
 /** The API's types and value sets, plus their German labels. */
 export * from '@virage/shared';
@@ -10,6 +10,12 @@ export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
   inspection: 'HU & Prüfberichte',
   insurance: 'Versicherung',
   other: 'Sonstiges',
+};
+
+export const FUEL_TYPE_LABELS: Record<FuelType, string> = {
+  petrol: 'Benzin',
+  diesel: 'Diesel',
+  electric: 'Elektro',
 };
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {

@@ -6,6 +6,37 @@ const hex = (n: number, bytes = 1) =>
     .toUpperCase()
     .padStart(bytes * 2, '0');
 
+/** Mode 02, frame 0: P0171 was stored while cruising. */
+const FREEZE_FRAME: Record<string, string> = {
+  '020000': '5E380001',
+  '020200': '0171',
+  '020400': '5C',
+  '020500': '83',
+  '020600': '8F',
+  '020700': '9B',
+  '020B00': '4E',
+  '020C00': '2648',
+  '020D00': '5A',
+  '022000': '00000000',
+};
+
+/** Mode 06: what an adapter without headers prints for replies of several frames. */
+const MONITOR_TESTS: Record<string, string> = {
+  '0600': '460080000001',
+  '0620': '462080000001',
+  '0640': '464000000001',
+  '0660': '466000000001',
+  '0680': '468000000001',
+  '06A0': '46A078000000',
+  '0601': '013\r0:4601010B02D0\r1:01F40384018190\r2:00788000012C00',
+  '0621': '00A\r0:462185200064\r1:0000009A000000',
+  '06A2': '013\r0:46A20B240140\r1:000000FAA20C24\r2:0000000000FA00',
+  '06A3': '00A\r0:46A30B240000\r1:000000FA000000',
+  '06A4': '00A\r0:46A40B240000\r1:000000FA000000',
+  '06A5': '00A\r0:46A50B240000\r1:000000FA000000',
+};
+const RESET_TESTS: Record<string, string> = { '0600': '460000000000' };
+
 /**
  * Pretends to be an ELM327 on a warm VW 2.0 TSI: idle, pull through the gears, cruise, repeat.
  * `now` is injectable so tests are deterministic.
@@ -14,9 +45,16 @@ export class SimulatorTransport implements ObdTransport {
   private readonly start: number;
   /** Fault memory of the simulated engine; cleared by mode 04. */
   private faults = { stored: ['0171', '0301'], pending: ['0420'] };
+  /** Clearing also resets the self tests. */
+  private cleared = false;
 
   constructor(private readonly now: () => number = () => performance.now()) {
     this.start = now();
+  }
+
+  private freezeFrame(cmd: string): string {
+    const data = this.cleared ? undefined : FREEZE_FRAME[cmd];
+    return data ? `42${cmd.slice(2)}${data}` : 'NO DATA';
   }
 
   private state() {
@@ -48,6 +86,7 @@ export class SimulatorTransport implements ObdTransport {
     const cmd = command.trim().toUpperCase();
     await new Promise((resolve) => setTimeout(resolve, 15));
     if (cmd === 'ATZ') return '\r\rELM327 v1.5 (Simulator)\r\r>';
+    if (cmd === 'ATDPN') return 'A6\r\r>';
     if (cmd.startsWith('AT')) return 'OK\r\r>';
     if (cmd === '03' || cmd === '07') {
       const codes = cmd === '03' ? this.faults.stored : this.faults.pending;
@@ -55,15 +94,18 @@ export class SimulatorTransport implements ObdTransport {
     }
     if (cmd === '04') {
       this.faults = { stored: [], pending: [] };
+      this.cleared = true;
       return '44\r\r>';
     }
+    if (cmd.startsWith('02')) return `${this.freezeFrame(cmd)}\r\r>`;
+    if (cmd.startsWith('06')) return `${this.cleared ? RESET_TESTS[cmd] ?? 'NO DATA' : MONITOR_TESTS[cmd] ?? 'NO DATA'}\r\r>`;
     const s = this.state();
     const reply = (pid: string, data: string) => `41${pid}${data}\r\r>`;
     switch (cmd) {
       case '0100':
         return reply('00', 'BE3FB813');
       case '0101':
-        return reply('01', `${hex((this.faults.stored.length > 0 ? 0x80 : 0) | this.faults.stored.length)}076500`);
+        return reply('01', `${hex((this.faults.stored.length > 0 ? 0x80 : 0) | this.faults.stored.length)}0765${this.cleared ? '65' : '04'}`);
       case '0120':
         return reply('20', 'A005B011');
       case '0140':
