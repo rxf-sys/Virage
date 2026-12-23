@@ -30,6 +30,7 @@ import type {
   LogPerformance,
   LogSummary,
   LogUpdate,
+  MileageReading,
   Part,
   PartCreate,
   PartUpdate,
@@ -78,10 +79,30 @@ export const LOGIN_REQUIRED_EVENT = 'virage:login-required';
 /** Fired on `window` after every request that may have changed data on the server. */
 export const DATA_CHANGED_EVENT = 'virage:data-changed';
 
+/** The server gave no answer. Whether it got the request is not known. */
+export class ConnectionError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Keine Verbindung zum Server.', options);
+    this.name = 'ConnectionError';
+  }
+}
+
+/** Fired on `window` when a request got no answer. */
+export const CONNECTION_FAILED_EVENT = 'virage:connection-failed';
+
+/** A proxy in front of the server answers with these when the server itself does not. */
+const NO_ANSWER = [502, 504];
+
+function connectionFailed(options?: ErrorOptions) {
+  window.dispatchEvent(new Event(CONNECTION_FAILED_EVENT));
+  return new ConnectionError(options);
+}
+
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(url, init).catch((error: unknown) => {
-    throw new Error('Keine Verbindung zum Server.', { cause: error });
+    throw connectionFailed({ cause: error });
   });
+  if (NO_ANSWER.includes(res.status)) throw connectionFailed();
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
     let message = `${res.status} ${res.statusText}`;
@@ -103,6 +124,9 @@ const json = (method: string, body: unknown): RequestInit => ({
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+/** For entries that can wait on the device, so nobody has to watch a request that goes nowhere. */
+const soon = (init: RequestInit): RequestInit => ({ ...init, signal: AbortSignal.timeout(8000) });
 
 export const api = {
   authStatus: () => request<AuthStatus>('/api/auth'),
@@ -175,7 +199,7 @@ export const api = {
   listService: (limit = 20) => request<ServiceEntry[]>(`/api/service?limit=${limit}`),
   listVehicleService: (vehicleId: string) => request<ServiceEntry[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`),
   createService: (vehicleId: string, input: ServiceCreate) =>
-    request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, json('POST', input)),
+    request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, soon(json('POST', input))),
   vehiclePerformance: (vehicleId: string) => request<LogPerformance[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/performance`),
   listFaultScans: (vehicleId: string) => request<FaultScan[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`),
   saveFaultScan: (vehicleId: string, input: FaultScanCreate) =>
@@ -196,8 +220,10 @@ export const api = {
   setPurchase: (vehicleId: string, purchasePriceCents: number | null, purchaseDate: string | null) =>
     request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { purchasePriceCents, purchaseDate })),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
+  raiseMileage: (vehicleId: string, input: MileageReading) =>
+    request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}/mileage`, soon(json('POST', input))),
   createFuel: (vehicleId: string, input: FuelCreate) =>
-    request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),
+    request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, soon(json('POST', input))),
   deleteFuel: (id: string) => request<void>(`/api/fuel/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   deleteService: (id: string) => request<void>(`/api/service/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listReminders: () => request<Reminder[]>('/api/reminders'),

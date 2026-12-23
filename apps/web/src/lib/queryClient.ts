@@ -1,4 +1,5 @@
 import { focusManager, QueryClient } from '@tanstack/react-query';
+import { ConnectionError } from './api';
 
 // Data is often changed on another device while a page stays open here, so everything on screen
 // reloads when the user comes back: after switching apps or tabs, or when the browser restores
@@ -21,6 +22,10 @@ export const createQueryClient = () =>
     defaultOptions: {
       // The server is on the home network: failures show at once with a retry button,
       // and the browser's idea of being offline (no internet) does not matter.
-      queries: { retry: false, networkMode: 'always' },
+      // Everything seen stays in memory, because it may be all there is once the connection is lost.
+      queries: { retry: false, networkMode: 'always', gcTime: Infinity },
     },
   });
+
+/** The error to show for a query. A lost connection is no news while there is older data; the notice above the page tells about it. */
+export const queryError = ({ data, error }: { data?: unknown; error: Error | null }) => (error instanceof ConnectionError && data !== undefined ? null : error);

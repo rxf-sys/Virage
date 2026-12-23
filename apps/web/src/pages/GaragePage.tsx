@@ -3,16 +3,17 @@ import { Link } from 'react-router';
 import { useShell } from '../app/shell';
 import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
-import { ErrorNotice } from '../components/ErrorNotice';
 import { GarageOverview } from '../components/GarageOverview';
 import { PageHeader } from '../components/PageHeader';
+import { QueryError } from '../components/QueryError';
 import { VehicleCard } from '../components/VehicleCard';
 import { BACKUP_URL } from '../lib/api';
 import { queries } from '../lib/queries';
 import { useCompactLayout } from '../lib/useMediaQuery';
 
 export function GaragePage() {
-  const { data: vehicles, error, isPending, refetch } = useQuery(queries.vehicles());
+  const query = useQuery(queries.vehicles());
+  const { data: vehicles, isPending } = query;
   const compact = useCompactLayout();
   const { openSearch } = useShell();
 
@@ -41,7 +42,7 @@ export function GaragePage() {
             : undefined
         }
       />
-      {error && <ErrorNotice error={error} onRetry={refetch} />}
+      <QueryError query={query} />
       {isPending && <p className="muted">Lade Fahrzeuge …</p>}
       {vehicles && vehicles.length === 0 && (
         <EmptyState

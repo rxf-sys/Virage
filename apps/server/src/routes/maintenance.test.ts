@@ -143,4 +143,11 @@ describe('maintenance API', () => {
     expect(list).toHaveLength(1);
     expect(list[0].vehicleLabel).toBe('Volkswagen Golf VII');
   });
+
+  it('stores an entry once when the app sends it again', async () => {
+    const id = '7b0a1a7e-6f0e-4a55-9b57-0f4f6f2f1a12';
+    const url = `/api/vehicles/${vehicleId}/service`;
+    for (let i = 0; i < 2; i++) expect((await inject('POST', url, { ...oilChange, id })).json().id).toBe(id);
+    expect((await inject('GET', url)).json()).toHaveLength(1);
+  });
 });

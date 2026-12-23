@@ -57,4 +57,16 @@ describe('fuel API', () => {
     expect((await inject('POST', '/api/vehicles/missing/fuel', first)).statusCode).toBe(404);
     expect((await inject('PATCH', '/api/fuel/missing', { fullTank: true })).statusCode).toBe(404);
   });
+
+  it('stores an entry once when the app sends it again', async () => {
+    const id = '7b0a1a7e-6f0e-4a55-9b57-0f4f6f2f1a11';
+    const url = `/api/vehicles/${vehicleId}/fuel`;
+    const answers = [await inject('POST', url, { ...second, id }), await inject('POST', url, { ...second, id })];
+    expect(answers.map((res) => res.json().id)).toEqual([id, id]);
+    expect((await inject('GET', url)).json().entries).toHaveLength(1);
+
+    const other = (await inject('POST', '/api/vehicles', { make: 'Audi', model: 'S3' })).json();
+    expect((await inject('POST', `/api/vehicles/${other.id}/fuel`, { ...second, id })).statusCode).toBe(409);
+    expect((await inject('POST', url, { ...second, id: '../x' })).statusCode).toBe(400);
+  });
 });

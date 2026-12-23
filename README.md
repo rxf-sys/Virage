@@ -43,6 +43,7 @@ The Vite dev server proxies `/api` to the API server.
 | `DELETE` | `/api/auth/passkeys/:id` | Remove a passkey and end its sessions |
 | `GET`, `POST` | `/api/vehicles` | List or create vehicles |
 | `GET`, `PATCH`, `DELETE` | `/api/vehicles/:id` | Read, update or delete a vehicle (deleting removes its files) |
+| `POST` | `/api/vehicles/:id/mileage` | Enter an odometer reading; lower ones than the known one change nothing |
 | `PUT` | `/api/vehicles/:id/cover` | Set or clear the cover photo |
 | `GET`, `POST` | `/api/vehicles/:id/files` | List files or upload one (multipart, `?category=` for PDFs, `?kind=sideview` for a 2D side view image) |
 | `GET`, `PATCH`, `DELETE` | `/api/files/:id` | Download, update (documents: category, expiry date) or delete a file |
@@ -144,6 +145,12 @@ With fuel, displacement, CO₂ value and first registration the app calculates t
 ### Fuel log
 
 Consumption uses the full-tank method: the fuel added after one full fill up to and including the next full fill was burned over the distance between them, so partial fills count towards the next full fill. Fills are ordered by odometer. Cost per kilometre leaves out the first fill, because that fuel was driven before the log started. Volumes are stored in millilitres.
+
+### Without a connection
+
+Fills, service entries and odometer readings can be entered while the server is out of reach. They wait on the device (`apps/web/src/lib/outbox.ts`), show up above every page and are sent when the app is open and the server answers again. iPhones do not send anything while the app is closed. Every entry has its id from the start, so an entry whose answer got lost is not stored twice. An entry the server refuses stays with the reason until it is discarded.
+
+The app also keeps a copy of the data last seen (`apps/web/src/lib/snapshot.ts`), without log recordings, photos and logins, and shows it with its date. Logging out removes the copy, an update of the app starts a new one. Everything else can only be changed with a connection.
 
 ### Value tracking
 
@@ -252,7 +259,7 @@ Forms open in a `Sheet`, further actions sit in an `ActionMenu` (a menu on large
 
 Charts are drawn with [uPlot](https://github.com/leeoniya/uPlot) (`apps/web/src/components/logs`). All plots of a page share one time axis: the crosshair shows the values of the same moment in each of them, and dragging, pinching or `+`/`-` zooms them together. A channel keeps its colour while others are switched on and off; the six colours stay apart for every kind of colour vision, and a recording to compare with is gray. The usual English value names of VCDS are shown in German (`apps/web/src/lib/channelNames.ts`), names that are not known stay as they are.
 
-`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. The app can be installed (*Add to Home Screen* on iPhones, *Install* in Chrome and Edge). A service worker (`apps/web/src/sw.ts`, only over https or on localhost) keeps the app itself, so it opens without a connection and says that the server is missing; data always comes from the server. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
+`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. The app can be installed (*Add to Home Screen* on iPhones, *Install* in Chrome and Edge). A service worker (`apps/web/src/sw.ts`, only over https or on localhost) keeps the app itself, so it opens without a connection. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
 
 ## Roadmap
 

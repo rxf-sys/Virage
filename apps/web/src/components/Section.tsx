@@ -1,12 +1,13 @@
 import { type ReactNode, useId } from 'react';
 import { ErrorNotice } from './ErrorNotice';
+import { QueryError } from './QueryError';
 
 interface SectionProps {
   title: string;
   /** Buttons at the end of the heading: one to add something, then the "…" menu. */
   actions?: ReactNode;
   /** The query the section shows; a failed one can be repeated from here. */
-  query?: { error: Error | null; refetch: () => unknown };
+  query?: { data?: unknown; error: Error | null; refetch: () => unknown };
   /** A request started from this section that failed. */
   error?: Error;
   children: ReactNode;
@@ -22,7 +23,7 @@ export function Section({ title, actions, query, error, children }: SectionProps
         {actions && <div className="section__actions">{actions}</div>}
       </div>
       {error && <ErrorNotice error={error} />}
-      {query?.error && <ErrorNotice error={query.error} onRetry={() => void query.refetch()} />}
+      {query && <QueryError query={query} />}
       {children}
     </section>
   );

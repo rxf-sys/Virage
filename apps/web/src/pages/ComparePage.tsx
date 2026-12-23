@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { EmptyNote } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { QueryError } from '../components/QueryError';
 import { List, ListRow, ListText, ListValue } from '../components/List';
 import { type Metric, Metrics } from '../components/Metrics';
 import { PageHeader } from '../components/PageHeader';
@@ -43,7 +44,7 @@ export function ComparePage() {
         title="Versionen vergleichen"
         description="Was sich zwischen zwei Ständen an Stammdaten und verbauten Teilen geändert hat."
       />
-      {versions.error && <ErrorNotice error={versions.error} onRetry={versions.refetch} />}
+      <QueryError query={versions} />
       {versions.data && list.length === 0 && (
         <p className="muted">
           Es gibt noch keine Version. Speichere zuerst einen Stand auf der <Link to={`/vehicles/${id}?tab=build`}>Fahrzeugseite</Link>.

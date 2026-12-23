@@ -1,9 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { QueryError } from '../components/QueryError';
 import { VehicleFaults } from '../components/faults/VehicleFaults';
 import { PageHeader } from '../components/PageHeader';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { Sheet } from '../components/Sheet';
+import { MileageForm } from '../components/vehicle/MileageForm';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
 import { VehicleCodings } from '../components/vehicle/VehicleCodings';
 import { VehicleCosts } from '../components/vehicle/VehicleCosts';
@@ -18,8 +22,9 @@ import { VehicleProjects } from '../components/vehicle/VehicleProjects';
 import { VehicleValue } from '../components/vehicle/VehicleValue';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { VehicleWishlist } from '../components/vehicle/VehicleWishlist';
-import { api } from '../lib/api';
+import { api, ConnectionError } from '../lib/api';
 import { vehicleTitle } from '../lib/format';
+import { submitEntry } from '../lib/outbox';
 import { queries } from '../lib/queries';
 import { useAction } from '../lib/useAction';
 import { resolveTab, type VehicleTab, VEHICLE_TABS } from '../lib/vehicleTabs';
@@ -31,15 +36,14 @@ export function VehiclePage() {
   const selectTab = (next: VehicleTab) => setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const vehicle = useQuery({
-    ...queries.vehicle(id),
-    // Coming from the garage, the page is there at once and its picture can move into place.
-    placeholderData: () => queryClient.getQueryData(queries.vehicles().queryKey)?.find((v) => v.id === id),
-  });
+  const vehicle = useQuery(queries.vehicle(id));
+  // Coming from the garage, the page is there at once and its picture can move into place. It is also there without a connection.
+  const v = vehicle.data ?? queryClient.getQueryData(queries.vehicles().queryKey)?.find((entry) => entry.id === id);
   const files = useQuery(queries.vehicleFiles(id));
   const { busy, error, run } = useAction();
+  const [enteringMileage, setEnteringMileage] = useState(false);
 
-  if (vehicle.error && !vehicle.data) {
+  if (vehicle.error && !(v && vehicle.error instanceof ConnectionError)) {
     return (
       <div className="page">
         <ErrorNotice error={vehicle.error} onRetry={vehicle.refetch} />
@@ -47,14 +51,13 @@ export function VehiclePage() {
       </div>
     );
   }
-  if (!vehicle.data) return <p className="muted">Lade Fahrzeug …</p>;
+  if (!v) return <p className="muted">Lade Fahrzeug …</p>;
 
-  const v = vehicle.data;
   const allFiles = files.data ?? [];
   const documents = allFiles.filter((f) => f.kind === 'document');
 
   async function deleteVehicle() {
-    if (await run(() => api.deleteVehicle(v.id))) navigate('/');
+    if (await run(() => api.deleteVehicle(id))) navigate('/');
   }
 
   return (
@@ -68,6 +71,7 @@ export function VehiclePage() {
           disabled: busy,
           items: [
             { label: 'Fahrzeugakte', href: `/vehicles/${v.id}/dossier`, prominent: true },
+            { label: 'Kilometerstand eintragen', onAction: () => setEnteringMileage(true) },
             { label: 'Bearbeiten', href: `/vehicles/${v.id}/edit`, prominent: true },
             {
               label: v.sideViewFileId ? '2D-Ansicht ersetzen' : '2D-Ansicht hochladen',
@@ -95,8 +99,12 @@ export function VehiclePage() {
         }}
       />
 
+      <Sheet title="Kilometerstand eintragen" isOpen={enteringMileage} onOpenChange={setEnteringMileage}>
+        <MileageForm current={v.mileageKm} onSubmit={(mileageKm) => submitEntry(id, { kind: 'mileage', input: { mileageKm } })} />
+      </Sheet>
+
       {error && <ErrorNotice error={error} />}
-      {files.error && <ErrorNotice error={files.error} onRetry={files.refetch} />}
+      <QueryError query={files} />
 
       <SegmentedControl kind="tabs" label="Bereiche" options={VEHICLE_TABS} value={tab} onChange={selectTab} panelId="vehicle-panel" />
 

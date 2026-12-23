@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
-import { ErrorNotice } from '../components/ErrorNotice';
+import { QueryError } from '../components/QueryError';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectCard } from '../components/ProjectCard';
 import { queries } from '../lib/queries';
@@ -33,7 +33,7 @@ export function ProjectsPage() {
           ) : undefined
         }
       />
-      {projects.error && <ErrorNotice error={projects.error} onRetry={projects.refetch} />}
+      <QueryError query={projects} />
       {projects.isPending && <p className="muted">Lade Projekte …</p>}
       {projects.data && list.length === 0 && vehicles.data && (
         <EmptyState

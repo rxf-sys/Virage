@@ -4,6 +4,7 @@ import { Outlet, useNavigate } from 'react-router';
 import { LOGIN_REQUIRED_EVENT } from '../lib/api';
 import { loadChunk } from '../lib/chunks';
 import { queries } from '../lib/queries';
+import { clearSnapshot } from '../lib/snapshot';
 import { AuthContext } from './auth';
 
 const LoginPage = lazy(() => loadChunk(async () => ({ default: (await import('../pages/LoginPage')).LoginPage })));
@@ -21,6 +22,7 @@ export function AuthGate() {
 
   const requireLogin = useCallback(() => {
     setLocked(true);
+    clearSnapshot();
     // Passkeys may have been added since the page was opened.
     void refetch();
   }, [refetch]);

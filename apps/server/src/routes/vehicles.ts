@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { coverUpdate, idParams, type Vehicle, vehicleCreate, vehicleUpdate } from '@virage/shared';
+import { coverUpdate, idParams, mileageReading, type Vehicle, vehicleCreate, vehicleUpdate } from '@virage/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Db, Orm } from '../db/client.js';
 import { files, vehicles, type VehicleRow } from '../db/schema.js';
@@ -9,6 +9,8 @@ import { diffFields, recordChange, SPEC_FIELDS } from '../history.js';
 import { newId } from '../ids.js';
 import type { Thumbnails } from '../thumbnails.js';
 import type { App } from '../validation.js';
+
+const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
 const LOGGED_FIELDS = [...SPEC_FIELDS, 'fuelType', 'displacementCcm', 'co2GPerKm', 'notes'];
 
@@ -19,6 +21,21 @@ export function requireVehicle(db: Db, id: string): VehicleRow {
   const row = db.select().from(vehicles).where(eq(vehicles.id, id)).get();
   if (!row) throw notFound('vehicle');
   return row;
+}
+
+/** Raises a vehicle's mileage to an odometer reading. Lower readings are older ones that were entered late. */
+export function raiseMileage(tx: Db, vehicleId: string, mileageKm: number | null) {
+  const vehicle = tx.select().from(vehicles).where(eq(vehicles.id, vehicleId)).get();
+  if (!vehicle || mileageKm === null || (vehicle.mileageKm !== null && mileageKm <= vehicle.mileageKm)) return;
+  tx.update(vehicles).set({ mileageKm, updatedAt: now }).where(eq(vehicles.id, vehicle.id)).run();
+  recordChange(tx, {
+    vehicleId: vehicle.id,
+    entity: 'vehicle',
+    entityId: vehicle.id,
+    action: 'update',
+    label: vehicleLabel(vehicle),
+    diff: { mileageKm: [vehicle.mileageKm, mileageKm] },
+  });
 }
 
 interface VehicleRouteOptions {
@@ -64,7 +81,7 @@ export async function vehicleRoutes(app: App, { orm, uploadsDir, thumbnails }: V
       const before = requireVehicle(tx, request.params.id);
       const after = tx
         .update(vehicles)
-        .set({ ...input, updatedAt: sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))` })
+        .set({ ...input, updatedAt: now })
         .where(eq(vehicles.id, before.id))
         .returning()
         .get();
@@ -79,6 +96,12 @@ export async function vehicleRoutes(app: App, { orm, uploadsDir, thumbnails }: V
       return after;
     });
     return row;
+  });
+
+  app.post('/api/vehicles/:id/mileage', { schema: { params: idParams, body: mileageReading } }, async (request): Promise<Vehicle> => {
+    const { id } = requireVehicle(orm, request.params.id);
+    orm.transaction((tx) => raiseMileage(tx, id, request.body.mileageKm));
+    return requireVehicle(orm, id);
   });
 
   app.put('/api/vehicles/:id/cover', { schema: { params: idParams, body: coverUpdate } }, async (request): Promise<Vehicle> => {

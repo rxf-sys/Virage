@@ -31,6 +31,8 @@ async function choose(menu: string | RegExp, entry: string) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  // Entries and data kept for the time without a connection.
+  localStorage.clear();
 });
 
 describe('App shell', () => {
@@ -107,6 +109,51 @@ describe('App shell', () => {
   });
 });
 
+describe('Without a connection', () => {
+  const comeBack = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+
+  it('keeps entries on the device and sends them once the server is back', async () => {
+    const { calls, vehicles, network } = installMockApi([makeVehicle({ mileageKm: 98_000 })]);
+    renderAt('/vehicles/v1');
+    await screen.findByRole('button', { name: 'Aktionen für das Fahrzeug' });
+    network.down = true;
+    await choose('Aktionen für das Fahrzeug', 'Kilometerstand eintragen');
+    const field = await screen.findByLabelText('Kilometerstand', { selector: 'input' });
+    fireEvent.change(field, { target: { value: '97.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    expect(await screen.findByText(/Bekannt sind schon 98.000 km/)).toBeTruthy();
+    fireEvent.change(field, { target: { value: '98.400' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    });
+
+    const waiting = await screen.findByRole('list', { name: 'Noch nicht übertragen' });
+    expect(waiting.textContent).toContain('98.400 km');
+    expect(await screen.findByText(/^Keine Verbindung zum Server\./)).toBeTruthy();
+    expect(vehicles[0]!.mileageKm).toBe(98_000);
+
+    network.down = false;
+    await comeBack();
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Noch nicht übertragen' })).toBeNull());
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([{ method: 'POST', url: '/api/vehicles/v1/mileage', body: { mileageKm: 98_400 } }]);
+    expect(await screen.findByText('98.400 km')).toBeTruthy();
+    expect(screen.queryByText(/^Keine Verbindung zum Server\./)).toBeNull();
+  });
+
+  it('shows the data last seen when the app starts', async () => {
+    const { network } = installMockApi([makeVehicle()]);
+    const { unmount } = renderAt('/');
+    await screen.findByRole('heading', { name: /Golf VII/ });
+    await waitFor(() => expect(localStorage.getItem('virage.snapshot')).not.toBeNull(), { timeout: 3000 });
+    unmount();
+    network.down = true;
+    renderAt('/');
+    expect(await screen.findByText(/^Keine Verbindung zum Server\. Du siehst den Stand vom \d\d\.\d\d\.\d{4}, \d\d:\d\d\.$/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /Golf VII/ })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('Data', () => {
   const comeBack = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
 
@@ -120,14 +167,12 @@ describe('Data', () => {
   });
 
   it('keeps showing the page when reloading its data fails', async () => {
-    installMockApi([makeVehicle()]);
+    const { network } = installMockApi([makeVehicle()]);
     renderAt('/vehicles/v1');
     await screen.findByRole('heading', { level: 1, name: /Golf VII/ });
-    const failing = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
-    vi.stubGlobal('fetch', failing);
+    network.down = true;
     await comeBack();
-    expect((await screen.findAllByRole('alert'))[0]!.textContent).toContain('Keine Verbindung zum Server.');
-    expect(failing).toHaveBeenCalled();
+    expect((await screen.findAllByText(/^Keine Verbindung zum Server\./)).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { level: 1, name: /Golf VII/ })).toBeTruthy();
   });
 
@@ -381,6 +426,7 @@ describe('Maintenance', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url).toBe('/api/vehicles/v1/service');
     expect(post?.body).toEqual({
+      id: expect.any(String),
       type: 'oil',
       title: 'Ölwechsel',
       date: '2026-12-01',
@@ -738,6 +784,7 @@ describe('Fuel log', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url).toBe('/api/vehicles/v1/fuel');
     expect(post?.body).toEqual({
+      id: expect.any(String),
       date: '2026-12-10',
       mileageKm: 11_400,
       volumeMl: 41_500,

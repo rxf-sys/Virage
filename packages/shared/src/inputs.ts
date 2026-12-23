@@ -125,7 +125,9 @@ export const serviceFields = z.object({
   notes: optionalText(MAX_NOTES),
   fileId: reference.nullable(),
 });
-export const serviceCreate = serviceFields.partial().required({ type: true, title: true, date: true });
+/** Entries made offline bring their id along, so that a repeated request does not store them twice. */
+const clientId = { id: z.uuid().optional() };
+export const serviceCreate = serviceFields.partial().required({ type: true, title: true, date: true }).extend(clientId);
 export const serviceUpdate = changesOf(serviceFields);
 export type ServiceCreate = z.input<typeof serviceCreate>;
 
@@ -153,9 +155,12 @@ export const fuelFields = z.object({
   station: optionalText(120),
   notes: optionalText(MAX_NOTES),
 });
-export const fuelCreate = fuelFields.partial().required({ date: true, mileageKm: true, volumeMl: true, totalCents: true });
+export const fuelCreate = fuelFields.partial().required({ date: true, mileageKm: true, volumeMl: true, totalCents: true }).extend(clientId);
 export const fuelUpdate = changesOf(fuelFields);
 export type FuelCreate = z.input<typeof fuelCreate>;
+
+export const mileageReading = z.object({ mileageKm: integer(0, MAX_KM) });
+export type MileageReading = z.input<typeof mileageReading>;
 
 export const fixedCostFields = z.object({
   kind: z.enum(FIXED_COST_KINDS),

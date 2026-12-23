@@ -245,10 +245,13 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
+  const network = { down: false };
+
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = typeof input === 'string' ? input : input.toString();
     const method = init.method ?? 'GET';
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+    if (network.down) throw new TypeError('Failed to fetch');
     calls.push({ method, url, body });
 
     if (url === '/api/auth') return json(data.auth ?? { required: false });
@@ -351,6 +354,12 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       fixedCosts.push(created);
       return json(created, 201);
     }
+    const mileage = /^\/api\/vehicles\/([^/]+)\/mileage$/.exec(url);
+    if (mileage) {
+      const vehicle = vehicles.find((v) => v.id === mileage[1])!;
+      vehicle.mileageKm = Math.max(vehicle.mileageKm ?? 0, body.mileageKm);
+      return json(vehicle);
+    }
     if (sub && method === 'POST' && sub[2] === 'fuel') {
       const created = { ...body, id: `f${fuel.entries.length + 1}`, vehicleId: sub[1] };
       fuel.entries.unshift(created);
@@ -418,5 +427,5 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   });
 
   vi.stubGlobal('fetch', fetchMock);
-  return { calls, vehicles };
+  return { calls, vehicles, network };
 }

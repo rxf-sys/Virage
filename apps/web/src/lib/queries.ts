@@ -36,7 +36,7 @@ export const queries = {
   service: (limit: number) => queryOptions({ queryKey: ['service', limit], queryFn: () => api.listService(limit) }),
   costs: () => queryOptions({ queryKey: ['costs'], queryFn: api.costs }),
   // Recordings hold thousands of values and do not change by themselves, so coming back to the page is no reason to reload one.
-  log: (id: string) => queryOptions({ queryKey: ['logs', id], queryFn: () => api.getLog(id), refetchOnWindowFocus: false }),
+  log: (id: string) => queryOptions({ queryKey: ['logs', id], queryFn: () => api.getLog(id), refetchOnWindowFocus: false, gcTime: 5 * 60_000 }),
 
   vehicle: (id: string) => queryOptions({ queryKey: ['vehicles', id], queryFn: () => api.getVehicle(id) }),
   vehicleFiles: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'files'], queryFn: () => api.listFiles(id) }),
