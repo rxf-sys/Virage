@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { PARTS_ITEM } from '../app/navigation';
 import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
 import { QueryError } from '../components/QueryError';
@@ -32,6 +33,7 @@ export function ProjectsPage() {
             </Link>
           ) : undefined
         }
+        menu={{ label: 'Weitere Aktionen', items: [{ label: PARTS_ITEM.label, href: PARTS_ITEM.to, prominent: true }] }}
       />
       <QueryError query={projects} />
       {projects.isPending && <p className="muted">Lade Projekte …</p>}

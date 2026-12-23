@@ -1,4 +1,4 @@
-import type { DocumentCategory, FixedCostKind, FuelType, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, WishPriority } from './constants.js';
+import type { DocumentCategory, FixedCostKind, FuelType, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, StockUnit, WishPriority } from './constants.js';
 
 /** JSON shapes of the API's answers. */
 
@@ -90,6 +90,34 @@ export interface Part {
   needsApproval: boolean;
   installedAt: string | null;
   installedMileageKm: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A part still to be bought or fitted, from any project. */
+export interface ShoppingItem extends Part {
+  projectTitle: string;
+  vehicleLabel: string;
+}
+
+/** A consumable in the garage, such as oil or filters. */
+export interface StockItem {
+  id: string;
+  /** The vehicle it fits, if it is not for all of them. */
+  vehicleId: string | null;
+  name: string;
+  brand: string | null;
+  partNumber: string | null;
+  unit: StockUnit;
+  /** In thousandths of the unit, to keep sums exact. */
+  amountMilli: number;
+  /** Below this amount it is on the shopping list. */
+  minAmountMilli: number | null;
+  /** Price of one unit in euro cents. */
+  priceCents: number | null;
+  /** Where it is kept. */
+  place: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;

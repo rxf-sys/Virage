@@ -17,6 +17,8 @@ import type {
   PushStatus,
   Reminder,
   ServiceEntry,
+  ShoppingItem,
+  StockItem,
   StoredFile,
   Vehicle,
   VehicleCosts,
@@ -211,6 +213,8 @@ export interface MockData {
   expiring?: ExpiringDocument[];
   faultScans?: FaultScan[];
   wishlist?: Wishlist;
+  shoppingList?: ShoppingItem[];
+  stock?: StockItem[];
   value?: VehicleValue;
 }
 
@@ -245,6 +249,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
+  const stock = [...(data.stock ?? [])];
   const network = { down: false };
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -259,6 +264,14 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (url === '/api/calendar') {
       if (method !== 'GET') calendar = { path: method === 'POST' ? '/api/calendar/secret/virage.ics' : null };
       return method === 'DELETE' ? new Response(null, { status: 204 }) : json(calendar);
+    }
+    if (url === '/api/shopping-list') return json(data.shoppingList ?? []);
+    if (url === '/api/stock' && method === 'GET') return json(stock);
+    const stockMove = /^\/api\/stock\/([^/]+)\/move$/.exec(url);
+    if (stockMove) {
+      const item = stock.find((s) => s.id === stockMove[1])!;
+      item.amountMilli += body.changeMilli;
+      return json(item);
     }
     if (url === '/api/push') return json(data.push ?? { publicKey: 'AAAA', devices: [] });
     if (url === '/api/health') return json({ status: 'ok' });

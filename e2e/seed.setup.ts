@@ -88,6 +88,10 @@ setup('seed', async ({ request, page }) => {
     { date: '2023-06-01', valueCents: 2550000, source: 'mobile.de' },
     { date: '2025-05-01', valueCents: 2390000, source: 'DAT-Gutachten' },
   ]) await post(`${golfUrl}/value-estimates`, estimate);
+  for (const item of [
+    { name: 'Motoröl 5W-30 LL-04', brand: 'Castrol', partNumber: 'EDGE-5W30-5L', unit: 'litre', amountMilli: 1500, minAmountMilli: 5000, priceCents: 1190, place: 'Regal 2' },
+    { name: 'Ölfilter', brand: 'MANN', partNumber: 'HU 6013 z', unit: 'piece', amountMilli: 2000, minAmountMilli: 1000, priceCents: 1290, vehicleId: golf.id },
+  ]) await post('/api/stock', item);
   await post(`${golfUrl}/hotspots`, { label: 'KW V3 vorne', partId: created[0]!.id, x: 1.3, y: 0.4, z: 0.75 });
 
   const ids: SeedIds = { golf: golf.id, s3: s3.id, project: project.id, log: log.id, coding: coding.id };

@@ -52,6 +52,10 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/projects` | List or create projects of a vehicle |
 | `GET`, `PATCH`, `DELETE` | `/api/projects/:id` | Read (with parts), update or delete a project |
 | `POST` | `/api/projects/:id/parts` | Add a part |
+| `GET` | `/api/shopping-list` | Planned parts of open projects and ordered parts, across all vehicles |
+| `GET`, `POST` | `/api/stock` | Consumables in the garage |
+| `PATCH`, `DELETE` | `/api/stock/:id` | Update or delete a consumable |
+| `POST` | `/api/stock/:id/move` | Put something in or take it out (`changeMilli`, negative to take out) |
 | `PATCH`, `DELETE` | `/api/parts/:id` | Update or delete a part |
 | `GET` | `/api/vehicles/:id/parts` | All parts of a vehicle across its projects |
 | `GET`, `POST` | `/api/vehicles/:id/hotspots` | List or create markers on the 3D model |
@@ -141,6 +145,10 @@ The calendar is a subscription for calendar apps with an all-day event for every
 Insurance, tax, parking and other regular payments are entered with an amount, a payment interval and the day of the first payment. They count in the year in which they were due. The costs per kilometre add up service and fixed costs between the first and the last odometer reading and the fuel of the fuel log, without parts and loss of value.
 
 With fuel, displacement, CO₂ value and first registration the app calculates the German vehicle tax for cars first registered from 1 July 2009 on (§ 9 KraftStG: 2.00 € for petrol or 9.50 € for diesel per 100 cm³ or part of it, plus CO₂ above 120, 110 or 95 g/km, in bands from 2021 on) and knows the ten-year exemption of electric cars (§ 3d). Older cars are taxed by emission class: enter the amount of the tax notice. The result is a suggestion, the tax notice decides.
+
+### Shopping list and stock
+
+*Einkauf & Lager*, reached from the projects, lists the planned parts of all open projects with their price, the parts on order and the consumables below their minimum. Consumables such as oil and filters belong to one vehicle or to all of them. Amounts are stored in thousandths of a litre, kilogram, metre or piece.
 
 ### Fuel log
 

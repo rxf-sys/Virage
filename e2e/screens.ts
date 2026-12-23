@@ -40,6 +40,7 @@ export const SCREENS: Screen[] = [
   { name: 'projects', url: () => '/projects' },
   { name: 'project', url: (ids) => `/projects/${ids.project}` },
   { name: 'project new', url: () => '/projects/new' },
+  { name: 'parts', url: () => '/parts' },
   { name: 'log', url: (ids) => `/logs/${ids.log}` },
   { name: 'coding', url: (ids) => `/vehicles/${ids.golf}/codings/${ids.coding}` },
   { name: 'live', url: () => '/live' },
@@ -77,6 +78,11 @@ export const SCREENS: Screen[] = [
     name: 'part form',
     url: (ids) => `/projects/${ids.project}`,
     open: (page) => page.getByRole('button', { name: 'Teil hinzufügen' }).click(),
+  },
+  {
+    name: 'stock form',
+    url: () => '/parts',
+    open: (page) => page.getByRole('button', { name: 'Artikel hinzufügen' }).click(),
   },
   {
     name: 'service form',

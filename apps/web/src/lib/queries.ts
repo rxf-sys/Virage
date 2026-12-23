@@ -30,6 +30,8 @@ export const queries = {
 
   vehicles: () => queryOptions({ queryKey: ['vehicles'], queryFn: api.listVehicles }),
   projects: () => queryOptions({ queryKey: ['projects'], queryFn: api.listProjects }),
+  shoppingList: () => queryOptions({ queryKey: ['shopping-list'], queryFn: api.shoppingList }),
+  stock: () => queryOptions({ queryKey: ['stock'], queryFn: api.listStock }),
   project: (id: string) => queryOptions({ queryKey: ['projects', id], queryFn: () => api.getProject(id) }),
   reminders: () => queryOptions({ queryKey: ['reminders'], queryFn: api.listReminders }),
   expiringDocuments: () => queryOptions({ queryKey: ['expiring-documents'], queryFn: api.listExpiringDocuments }),

@@ -24,6 +24,10 @@ export const PART_CATEGORIES = [
 ] as const;
 export type PartCategory = (typeof PART_CATEGORIES)[number];
 
+/** What the amount of a consumable in stock is counted in. */
+export const STOCK_UNITS = ['piece', 'litre', 'kilogram', 'metre'] as const;
+export type StockUnit = (typeof STOCK_UNITS)[number];
+
 export const SERVICE_TYPES = [
   'oil',
   'inspection',

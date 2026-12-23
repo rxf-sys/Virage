@@ -733,6 +733,35 @@ describe('Export and backup', () => {
   });
 });
 
+describe('Shopping list and stock', () => {
+  const oil = {
+    id: 'st1', vehicleId: null, name: 'Motoröl 5W-30', brand: 'Castrol', partNumber: null, unit: 'litre' as const, amountMilli: 6500, minAmountMilli: 5000,
+    priceCents: 1190, place: 'Regal 2', notes: null, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z',
+  };
+
+  it('marks parts as ordered and puts what runs low on the shopping list', async () => {
+    const part = { ...makePart({ id: 'p1', name: 'Downpipe', status: 'planned', priceCents: 69_900 }), projectTitle: 'Stage 1', vehicleLabel: 'Golf VII' };
+    const { calls } = installMockApi([makeVehicle()], { shoppingList: [part, { ...part, id: 'p2', name: 'Dichtung', priceCents: null }], stock: [oil] });
+    renderAt('/parts');
+    expect(await screen.findByText('2 Teile · 699,00 € · 1 ohne Preis')).toBeTruthy();
+    expect(screen.queryByText('Knapp')).toBeNull();
+    await choose('Aktionen für Downpipe', 'Als „Bestellt“ markieren');
+    expect(calls.find((c) => c.method === 'PATCH')).toEqual({ method: 'PATCH', url: '/api/parts/p1', body: { status: 'ordered' } });
+
+    await choose('Aktionen für Motoröl 5W-30', 'Entnehmen');
+    const field = await screen.findByLabelText('Menge (l)');
+    fireEvent.change(field, { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entnehmen' }));
+    expect(screen.getByText('Im Lager sind nur 6,5 l.')).toBeTruthy();
+    fireEvent.change(field, { target: { value: '4,5' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Entnehmen' }));
+    });
+    expect(await screen.findByText('Knapp')).toBeTruthy();
+    expect(screen.getByText('noch 2 l, mindestens 5 l')).toBeTruthy();
+  });
+});
+
 describe('Fuel log', () => {
   it('shows consumption stats and records a fill', async () => {
     const { calls } = installMockApi([makeVehicle()], {

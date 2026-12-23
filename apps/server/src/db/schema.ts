@@ -11,6 +11,7 @@ import {
   PROJECT_STATUSES,
   type Readiness,
   SERVICE_TYPES,
+  STOCK_UNITS,
   type SnapshotPart,
   WISH_PRIORITIES,
 } from '@virage/shared';
@@ -386,6 +387,24 @@ export const fixedCosts = sqliteTable(
 );
 
 export type FixedCostRow = typeof fixedCosts.$inferSelect;
+
+/** Consumables in the garage, for one vehicle or for all of them. */
+export const stockItems = sqliteTable('stock_items', {
+  id: text('id').primaryKey(),
+  vehicleId: text('vehicle_id').references(() => vehicles.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  brand: text('brand'),
+  partNumber: text('part_number'),
+  unit: text('unit', { enum: STOCK_UNITS }).notNull(),
+  /** In thousandths of the unit, to keep sums exact. */
+  amountMilli: integer('amount_milli').notNull(),
+  minAmountMilli: integer('min_amount_milli'),
+  /** Price of one unit in euro cents. */
+  priceCents: integer('price_cents'),
+  place: text('place'),
+  notes: text('notes'),
+  ...timestamps,
+});
 
 /** Values of the whole installation. */
 export const settings = sqliteTable('settings', {

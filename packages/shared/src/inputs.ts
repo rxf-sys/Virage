@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { DOCUMENT_CATEGORIES, FIXED_COST_KINDS, FUEL_TYPES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PAYMENT_INTERVALS, PROJECT_STATUSES, SERVICE_TYPES, WISH_PRIORITIES } from './constants.js';
+import { DOCUMENT_CATEGORIES, FIXED_COST_KINDS, FUEL_TYPES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PAYMENT_INTERVALS, PROJECT_STATUSES, SERVICE_TYPES, STOCK_UNITS, WISH_PRIORITIES } from './constants.js';
 
 /**
  * Request bodies and queries of the API. The server validates with these schemas, the web app uses their types.
@@ -106,6 +106,27 @@ export const partCreate = partFields.partial().required({ name: true });
 export const partUpdate = changesOf(partFields);
 export type PartCreate = z.input<typeof partCreate>;
 export type PartUpdate = z.input<typeof partUpdate>;
+
+const MAX_AMOUNT = 1_000_000_000;
+export const stockFields = z.object({
+  vehicleId: reference.nullable(),
+  name: text(120),
+  brand: optionalText(60),
+  partNumber: optionalText(60),
+  unit: z.enum(STOCK_UNITS),
+  amountMilli: integer(0, MAX_AMOUNT),
+  minAmountMilli: integer(1, MAX_AMOUNT).nullable(),
+  priceCents: integer(0, MAX_CENTS).nullable(),
+  place: optionalText(120),
+  notes: optionalText(MAX_NOTES),
+});
+export const stockCreate = stockFields.partial().required({ name: true, unit: true, amountMilli: true });
+export const stockUpdate = changesOf(stockFields);
+/** Taken out if negative. */
+export const stockMove = z.object({ changeMilli: integer(-MAX_AMOUNT, MAX_AMOUNT).refine((change) => change !== 0, 'must not be 0') });
+export type StockCreate = z.input<typeof stockCreate>;
+export type StockUpdate = z.input<typeof stockUpdate>;
+export type StockMove = z.input<typeof stockMove>;
 
 export const versionCreate = z.object({ label: text(120), note: optionalText(MAX_NOTES).optional() });
 export type VersionCreate = z.input<typeof versionCreate>;
