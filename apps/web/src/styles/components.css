@@ -136,6 +136,12 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: var(--space-20);
 }
+/* Two in a row next to the sidebar, where three would be small. */
+@media (min-width: 1200px) {
+  .vehicle-grid {
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+  }
+}
 
 .vehicle-card {
   overflow: hidden;
