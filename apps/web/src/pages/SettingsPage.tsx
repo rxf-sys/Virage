@@ -28,13 +28,16 @@ export function SettingsPage() {
       <section className="card section">
         <h2>Server</h2>
         <ServerState status={serverStatus} />
-        {loginEnabled && (
-          <List>
+        <List>
+          {loginEnabled && (
             <ListRow title="Zugang" to="/access">
               <ListText>Passkeys und Abmelden</ListText>
             </ListRow>
-          </List>
-        )}
+          )}
+          <ListRow title="Anbindungen" to="/integrations">
+            <ListText>Home Assistant und Webhooks</ListText>
+          </ListRow>
+        </List>
       </section>
     </div>
   );

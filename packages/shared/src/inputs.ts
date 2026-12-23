@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { DOCUMENT_CATEGORIES, FIXED_COST_KINDS, FUEL_TYPES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PAYMENT_INTERVALS, PROJECT_STATUSES, SERVICE_TYPES, STOCK_UNITS, WISH_PRIORITIES } from './constants.js';
+import { DOCUMENT_CATEGORIES, FIXED_COST_KINDS, FUEL_TYPES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PAYMENT_INTERVALS, PROJECT_STATUSES, SERVICE_TYPES, STOCK_UNITS, WEBHOOK_EVENTS, WISH_PRIORITIES } from './constants.js';
 
 /**
  * Request bodies and queries of the API. The server validates with these schemas, the web app uses their types.
@@ -127,6 +127,16 @@ export const stockMove = z.object({ changeMilli: integer(-MAX_AMOUNT, MAX_AMOUNT
 export type StockCreate = z.input<typeof stockCreate>;
 export type StockUpdate = z.input<typeof stockUpdate>;
 export type StockMove = z.input<typeof stockMove>;
+
+export const accessKeyCreate = z.object({ name: text(60) });
+export type AccessKeyCreate = z.input<typeof accessKeyCreate>;
+
+export const webhookFields = z.object({
+  name: text(60),
+  url: z.url({ protocol: /^https?$/ }).max(2000),
+  events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).transform((events) => [...new Set(events)]),
+});
+export type WebhookCreate = z.input<typeof webhookFields>;
 
 export const versionCreate = z.object({ label: text(120), note: optionalText(MAX_NOTES).optional() });
 export type VersionCreate = z.input<typeof versionCreate>;

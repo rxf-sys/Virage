@@ -9,7 +9,7 @@ const SAVE_DELAY_MS = 1000;
 const MAX_AGE_MS = 30 * 86_400_000;
 
 /** Logins and notifications, which are only right from the server, and what is too large or put together from other data. */
-const NOT_KEPT = new Set(['auth', 'calendar', 'push', 'own-push', 'passkeys', 'logs']);
+const NOT_KEPT = new Set(['auth', 'calendar', 'push', 'own-push', 'passkeys', 'access-keys', 'webhooks', 'logs']);
 const isKept = (key: QueryKey) => !NOT_KEPT.has(String(key[0])) && !key.includes('compare') && !key.includes('dossier');
 
 interface Snapshot {

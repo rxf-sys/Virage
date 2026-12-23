@@ -23,6 +23,7 @@ const PAGES: { path?: string; index?: true; load: () => Promise<ComponentType> }
   { path: 'service', load: async () => (await import('../pages/ServicePage')).ServicePage },
   { path: 'settings', load: async () => (await import('../pages/SettingsPage')).SettingsPage },
   { path: 'notifications', load: async () => (await import('../pages/NotificationsPage')).NotificationsPage },
+  { path: 'integrations', load: async () => (await import('../pages/IntegrationsPage')).IntegrationsPage },
   { path: 'access', load: async () => (await import('../pages/AccessPage')).AccessPage },
   { path: '*', load: async () => (await import('../pages/NotFoundPage')).NotFoundPage },
 ];

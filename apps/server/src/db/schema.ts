@@ -13,6 +13,7 @@ import {
   SERVICE_TYPES,
   STOCK_UNITS,
   type SnapshotPart,
+  type WebhookEvent,
   WISH_PRIORITIES,
 } from '@virage/shared';
 import { sql } from 'drizzle-orm';
@@ -429,6 +430,28 @@ export const dueNotices = sqliteTable('due_notices', {
   stage: text('stage').notNull(),
 });
 
+/** Keys other systems read the state of the garage with. Only a hash is kept. */
+export const accessKeys = sqliteTable('access_keys', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  secretHash: text('secret_hash').notNull().unique(),
+  createdAt: timestamps.createdAt,
+  lastUsedAt: text('last_used_at'),
+});
+
+/** Addresses that are told about events. */
+export const webhooks = sqliteTable('webhooks', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  url: text('url').notNull(),
+  events: text('events', { mode: 'json' }).$type<WebhookEvent[]>().notNull(),
+  createdAt: timestamps.createdAt,
+  /** Last message, whether it arrived or not. */
+  lastSentAt: text('last_sent_at'),
+  lastError: text('last_error'),
+});
+
+export type WebhookRow = typeof webhooks.$inferSelect;
 export type PushDeviceRow = typeof pushDevices.$inferSelect;
 export type PasskeyRow = typeof passkeys.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;

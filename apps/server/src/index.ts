@@ -6,6 +6,7 @@ import { loadConfig } from './config.js';
 import { openDatabase } from './db/client.js';
 import { startDueNotices } from './notices.js';
 import { sendWebPush } from './push.js';
+import { postWebhook } from './webhooks.js';
 
 const config = loadConfig();
 const uploadsDir = path.join(config.dataDir, 'uploads');
@@ -22,7 +23,7 @@ const app = await buildApp({
 });
 
 const stopAutoBackup = await startAutoBackup({ sqlite: db.sqlite, uploadsDir, backupsDir: config.backupsDir }, config.backupKeep, app.log);
-const stopDueNotices = startDueNotices(db.orm, sendWebPush, app.log);
+const stopDueNotices = startDueNotices(db.orm, { sendPush: sendWebPush, sendWebhook: postWebhook }, app.log);
 
 async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'shutting down');

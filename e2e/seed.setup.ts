@@ -92,6 +92,9 @@ setup('seed', async ({ request, page }) => {
     { name: 'Motoröl 5W-30 LL-04', brand: 'Castrol', partNumber: 'EDGE-5W30-5L', unit: 'litre', amountMilli: 1500, minAmountMilli: 5000, priceCents: 1190, place: 'Regal 2' },
     { name: 'Ölfilter', brand: 'MANN', partNumber: 'HU 6013 z', unit: 'piece', amountMilli: 2000, minAmountMilli: 1000, priceCents: 1290, vehicleId: golf.id },
   ]) await post('/api/stock', item);
+  await post('/api/access-keys', { name: 'Home Assistant' });
+  // Nothing listens on this port, so the messages fail at once.
+  await post('/api/webhooks', { name: 'Home Assistant', url: 'http://127.0.0.1:9/api/webhook/virage', events: ['due'] });
   await post(`${golfUrl}/hotspots`, { label: 'KW V3 vorne', partId: created[0]!.id, x: 1.3, y: 0.4, z: 0.75 });
 
   const ids: SeedIds = { golf: golf.id, s3: s3.id, project: project.id, log: log.id, coding: coding.id };

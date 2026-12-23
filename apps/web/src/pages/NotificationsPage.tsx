@@ -1,6 +1,8 @@
 import { CalendarSection } from '../components/notifications/CalendarSection';
 import { PushSection } from '../components/notifications/PushSection';
+import { List, ListRow, ListText } from '../components/List';
 import { PageHeader } from '../components/PageHeader';
+import { Section } from '../components/Section';
 import { useCompactLayout } from '../lib/useMediaQuery';
 
 export function NotificationsPage() {
@@ -14,6 +16,13 @@ export function NotificationsPage() {
       />
       <PushSection />
       <CalendarSection />
+      <Section title="Andere Systeme">
+        <List>
+          <ListRow title="Anbindungen" to="/integrations">
+            <ListText>Home Assistant und Webhooks</ListText>
+          </ListRow>
+        </List>
+      </Section>
     </div>
   );
 }

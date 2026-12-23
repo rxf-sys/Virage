@@ -1,4 +1,16 @@
-import type { DocumentCategory, FixedCostKind, FuelType, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, StockUnit, WishPriority } from './constants.js';
+import type {
+  DocumentCategory,
+  FixedCostKind,
+  FuelType,
+  PartCategory,
+  PartStatus,
+  PerformanceSegment,
+  ProjectStatus,
+  ServiceType,
+  StockUnit,
+  WebhookEvent,
+  WishPriority,
+} from './constants.js';
 
 /** JSON shapes of the API's answers. */
 
@@ -93,6 +105,61 @@ export interface Part {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Lets another system read the state of the garage. */
+export interface AccessKey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** The secret is only known at this moment. */
+export interface CreatedAccessKey extends AccessKey {
+  secret: string;
+}
+
+/** An address that is told about events. */
+export interface Webhook {
+  id: string;
+  name: string;
+  url: string;
+  events: WebhookEvent[];
+  createdAt: string;
+  /** Last message, whether it arrived or not. */
+  lastSentAt: string | null;
+  lastError: string | null;
+}
+
+export interface GarageStateDue {
+  title: string;
+  status: DueInfo['status'];
+  date: string | null;
+  daysLeft: number | null;
+  kmLeft: number | null;
+}
+
+/** For sensors in Home Assistant and the like. Amounts are in euros. */
+export interface GarageState {
+  version: string;
+  vehicles: {
+    id: string;
+    name: string;
+    mileageKm: number | null;
+    litresPer100Km: number | null;
+    /** Service, parts, fixed costs and fuel of the current year. */
+    costsThisYear: number;
+    overdue: number;
+    dueSoon: number;
+    next: GarageStateDue | null;
+    due: GarageStateDue[];
+  }[];
+  overdue: number;
+  dueSoon: number;
+  partsToBuy: number;
+  partsOrdered: number;
+  lowStock: number;
 }
 
 /** A part still to be bought or fitted, from any project. */

@@ -8,6 +8,7 @@ const item = (patch: Partial<DueItem> = {}): DueItem => ({
   id: 'r1',
   kind: 'reminder',
   title: 'HU / AU',
+  vehicleId: 'v1',
   vehicleLabel: 'Audi S3',
   due: computeDue({ ...TIMING, dueDate: '2026-12-31' }, null, '2026-12-01'),
   path: '/vehicles/v1?tab=service',

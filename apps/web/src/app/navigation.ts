@@ -24,9 +24,11 @@ export const PARTS_ITEM: NavItem = { to: '/parts', label: 'Einkauf & Lager', ico
 export const ACCESS_ITEM: NavItem = { to: '/access', label: 'Zugang', icon: 'key' };
 
 /** Holds what the foot of the sidebar shows on larger screens. */
-export const SETTINGS_ITEM: NavItem = { to: '/settings', label: 'Einstellungen', icon: 'settings', owns: ['/notifications', '/access'] };
+export const SETTINGS_ITEM: NavItem = { to: '/settings', label: 'Einstellungen', icon: 'settings', owns: ['/notifications', '/integrations', '/access'] };
 
 export const NOTIFICATIONS_ITEM: NavItem = { to: '/notifications', label: 'Benachrichtigungen', icon: 'reminder' };
+
+export const INTEGRATIONS_ITEM: NavItem = { to: '/integrations', label: 'Anbindungen', icon: 'link' };
 
 const isWithin = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 

@@ -48,6 +48,18 @@ export function projectTotals(rows: Pick<PartRow, 'status' | 'priceCents' | 'qua
   return { partCount, totalCents, spentCents };
 }
 
+/** What is still missing: planned parts of open projects and everything that is on its way. */
+export const listShopping = (orm: Orm): ShoppingItem[] =>
+  orm
+    .select({ part: parts, project: projects, vehicle: vehicles })
+    .from(parts)
+    .innerJoin(projects, eq(parts.projectId, projects.id))
+    .innerJoin(vehicles, eq(parts.vehicleId, vehicles.id))
+    .where(or(eq(parts.status, 'ordered'), and(eq(parts.status, 'planned'), ne(projects.status, 'done'))))
+    .orderBy(asc(vehicles.createdAt), asc(projects.createdAt), asc(parts.createdAt), asc(parts.id))
+    .all()
+    .map(({ part, project, vehicle }) => ({ ...part, projectTitle: project.title, vehicleLabel: vehicleLabel(vehicle) }));
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
@@ -66,18 +78,7 @@ export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
     return rows.map((p) => summary(orm, p));
   });
 
-  /** What is still missing: planned parts of open projects and everything that is on its way. */
-  app.get('/api/shopping-list', async (): Promise<ShoppingItem[]> =>
-    orm
-      .select({ part: parts, project: projects, vehicle: vehicles })
-      .from(parts)
-      .innerJoin(projects, eq(parts.projectId, projects.id))
-      .innerJoin(vehicles, eq(parts.vehicleId, vehicles.id))
-      .where(or(eq(parts.status, 'ordered'), and(eq(parts.status, 'planned'), ne(projects.status, 'done'))))
-      .orderBy(asc(vehicles.createdAt), asc(projects.createdAt), asc(parts.createdAt), asc(parts.id))
-      .all()
-      .map(({ part, project, vehicle }) => ({ ...part, projectTitle: project.title, vehicleLabel: vehicleLabel(vehicle) })),
-  );
+  app.get('/api/shopping-list', async (): Promise<ShoppingItem[]> => listShopping(orm));
 
   app.get('/api/vehicles/:id/projects', { schema: { params: idParams } }, async (request): Promise<ProjectSummary[]> => {
     const vehicle = requireVehicle(orm, request.params.id);

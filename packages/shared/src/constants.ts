@@ -28,6 +28,10 @@ export type PartCategory = (typeof PART_CATEGORIES)[number];
 export const STOCK_UNITS = ['piece', 'litre', 'kilogram', 'metre'] as const;
 export type StockUnit = (typeof STOCK_UNITS)[number];
 
+/** What a webhook can be told about. */
+export const WEBHOOK_EVENTS = ['change', 'due'] as const;
+export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
 export const SERVICE_TYPES = [
   'oil',
   'inspection',

@@ -733,6 +733,30 @@ describe('Export and backup', () => {
   });
 });
 
+describe('Integrations', () => {
+  it('shows a new key once and why a webhook failed', async () => {
+    installMockApi([], {
+      webhooks: [
+        {
+          id: 'w1', name: 'Node-RED', url: 'http://nodered.lan:1880/virage', events: ['change', 'due'],
+          createdAt: '2026-12-01T10:00:00.000Z', lastSentAt: '2026-12-02T10:00:00.000Z', lastError: 'answered with status 404',
+        },
+      ],
+    });
+    renderAt('/integrations');
+    expect(await screen.findByText('Änderungen und Fälligkeiten · nodered.lan:1880 · zuletzt am 02.12.2026')).toBeTruthy();
+    expect(screen.getByText('Fehlgeschlagen')).toBeTruthy();
+    expect(screen.getByText('answered with status 404')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Schlüssel anlegen' }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Anlegen' }));
+    });
+    expect(((await screen.findByLabelText('Schlüssel')) as HTMLInputElement).value).toBe('virage_secret');
+    expect(await screen.findByText('Angelegt am 01.12.2026 · noch nicht benutzt')).toBeTruthy();
+  });
+});
+
 describe('Shopping list and stock', () => {
   const oil = {
     id: 'st1', vehicleId: null, name: 'Motoröl 5W-30', brand: 'Castrol', partNumber: null, unit: 'litre' as const, amountMilli: 6500, minAmountMilli: 5000,

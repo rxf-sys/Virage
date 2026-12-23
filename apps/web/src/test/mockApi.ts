@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 import type {
+  AccessKey,
+  Webhook,
   AuthStatus,
   CalendarFeed,
   Change,
@@ -215,6 +217,7 @@ export interface MockData {
   wishlist?: Wishlist;
   shoppingList?: ShoppingItem[];
   stock?: StockItem[];
+  webhooks?: Webhook[];
   value?: VehicleValue;
 }
 
@@ -250,6 +253,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
   const stock = [...(data.stock ?? [])];
+  const accessKeys: AccessKey[] = [];
   const network = { down: false };
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -264,6 +268,13 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (url === '/api/calendar') {
       if (method !== 'GET') calendar = { path: method === 'POST' ? '/api/calendar/secret/virage.ics' : null };
       return method === 'DELETE' ? new Response(null, { status: 204 }) : json(calendar);
+    }
+    if (url === '/api/webhooks') return json(data.webhooks ?? []);
+    if (url === '/api/access-keys') {
+      if (method === 'GET') return json(accessKeys);
+      const key = { id: 'k1', name: body.name, createdAt: '2026-12-01T10:00:00.000Z', lastUsedAt: null };
+      accessKeys.push(key);
+      return json({ ...key, secret: 'virage_secret' }, 201);
     }
     if (url === '/api/shopping-list') return json(data.shoppingList ?? []);
     if (url === '/api/stock' && method === 'GET') return json(stock);

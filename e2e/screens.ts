@@ -47,6 +47,7 @@ export const SCREENS: Screen[] = [
   { name: 'service', url: () => '/service' },
   { name: 'settings', url: () => '/settings' },
   { name: 'notifications', url: () => '/notifications' },
+  { name: 'integrations', url: () => '/integrations' },
   { name: 'not found', url: () => '/gibt-es-nicht' },
   {
     name: 'search',
@@ -78,6 +79,11 @@ export const SCREENS: Screen[] = [
     name: 'part form',
     url: (ids) => `/projects/${ids.project}`,
     open: (page) => page.getByRole('button', { name: 'Teil hinzufügen' }).click(),
+  },
+  {
+    name: 'webhook form',
+    url: () => '/integrations',
+    open: (page) => page.getByRole('button', { name: 'Webhook anlegen' }).click(),
   },
   {
     name: 'stock form',

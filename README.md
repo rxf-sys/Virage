@@ -52,6 +52,9 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/projects` | List or create projects of a vehicle |
 | `GET`, `PATCH`, `DELETE` | `/api/projects/:id` | Read (with parts), update or delete a project |
 | `POST` | `/api/projects/:id/parts` | Add a part |
+| `GET` | `/api/integrations/state` | State of the garage for other systems, with an access key as `Authorization: Bearer …` |
+| `GET`, `POST`, `DELETE` | `/api/access-keys`, `/api/access-keys/:id` | Access keys for that |
+| `GET`, `POST`, `DELETE` | `/api/webhooks`, `/api/webhooks/:id` | Addresses that are told about events (test with `POST /api/webhooks/:id/test`) |
 | `GET` | `/api/shopping-list` | Planned parts of open projects and ordered parts, across all vehicles |
 | `GET`, `POST` | `/api/stock` | Consumables in the garage |
 | `PATCH`, `DELETE` | `/api/stock/:id` | Update or delete a consumable |
@@ -163,6 +166,40 @@ The app also keeps a copy of the data last seen (`apps/web/src/lib/snapshot.ts`)
 ### Value tracking
 
 The invested sum is the purchase price plus ordered and installed parts (price × quantity) plus service costs. Fuel is left out as a running cost. Each value estimate the owner enters (for example from mobile.de or an appraisal) is compared with what had been invested by its date: parts count from their install date, else from when they were added.
+
+## Home Assistant and webhooks
+
+*Anbindungen* (in the settings and below the notifications) creates access keys. A key reads `/api/integrations/state` and nothing else: mileage, consumption, costs of the year, due dates, the size of the shopping list. Plates and VINs are left out. Sensors in the `configuration.yaml` of Home Assistant:
+
+```yaml
+rest:
+  - resource: https://virage.example.ts.net/api/integrations/state
+    scan_interval: 900
+    headers:
+      Authorization: !secret virage_authorization # "Bearer virage_…"
+    sensor:
+      - name: Golf mileage
+        unique_id: virage_golf_mileage
+        value_template: "{{ value_json.vehicles[0].mileageKm }}"
+        unit_of_measurement: km
+        device_class: distance
+        state_class: total_increasing
+      - name: Golf next service
+        unique_id: virage_golf_next_service
+        value_template: "{{ value_json.vehicles[0].next.title if value_json.vehicles[0].next else 'none' }}"
+      - name: Garage overdue
+        unique_id: virage_overdue
+        value_template: "{{ value_json.overdue }}"
+```
+
+Vehicles are in the order in which they were added; `selectattr('id', 'eq', '…')` picks one by its id.
+
+A webhook gets events as JSON by `POST`, for example at a webhook trigger of Home Assistant (`http://homeassistant.local:8123/api/webhook/<id>`):
+
+- `change`: every entry of the change log, with `vehicle`, `entity`, `action`, `label` and `diff` (`{ "mileageKm": [98000, 98400] }`).
+- `due`: what became due soon or overdue, with `items` and a ready-made `message`, between 9 and 21 o'clock.
+
+The app shows whether the last message arrived. Failed ones are not repeated, except for `due` when nobody at all could be reached. Redirects are not followed.
 
 ## Web app internals
 
