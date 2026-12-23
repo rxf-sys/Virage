@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
+      # Close to the font of an iPhone. The one of the runner is much wider than on any device of a user.
+      - run: sudo apt-get install -y fonts-inter
       - run: npm run e2e
 
   image:
