@@ -4,6 +4,7 @@ import { queries } from '../../lib/queries';
 import { channelLabel, versionLabel } from '../../lib/logs';
 import { formatDate } from '../../lib/format';
 import { formatSeconds } from '../../lib/chart';
+import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText } from '../List';
 import { LogForm } from '../logs/LogForm';
 import { Section } from '../Section';
@@ -28,9 +29,9 @@ export function VehicleLogs({ vehicleId }: { vehicleId: string }) {
       }
     >
       {logs.data?.length === 0 && (
-        <p className="muted">
+        <EmptyNote icon="live">
           Noch keine Messfahrten. Zeichne in VCDS unter „Erweiterte Messwerte“ mit „Aufzeichnen“ auf und lade die CSV-Datei hier hoch.
-        </p>
+        </EmptyNote>
       )}
       {logs.data && logs.data.length > 0 && (
         <List limit={8}>

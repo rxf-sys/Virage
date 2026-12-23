@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { queries } from '../../lib/queries';
 import { formatDate } from '../../lib/format';
+import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText } from '../List';
 import { Section } from '../Section';
 import { FaultCodeList } from './FaultCodeList';
@@ -10,7 +11,7 @@ export function VehicleFaults({ vehicleId }: { vehicleId: string }) {
   const scans = useQuery(queries.vehicleFaultScans(vehicleId));
   return (
     <Section title="Fehlerspeicher" query={scans}>
-      {scans.data?.length === 0 && <p className="muted">Noch nicht ausgelesen. Das geht unter Live-Daten mit verbundenem Adapter.</p>}
+      {scans.data?.length === 0 && <EmptyNote icon="faults">Noch nicht ausgelesen. Das geht unter Live-Daten mit verbundenem Adapter.</EmptyNote>}
       {scans.data && scans.data.length > 0 && (
         <List ordered limit={3}>
           {scans.data.map((scan) => (

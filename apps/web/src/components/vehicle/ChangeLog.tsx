@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { changeDetails, describeChange, groupByDay } from '../../lib/describe';
 import { queries } from '../../lib/queries';
+import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText, ShowAllButton } from '../List';
 import { Section } from '../Section';
 
@@ -15,7 +16,7 @@ export function ChangeLog({ vehicleId }: { vehicleId: string }) {
   const list = changes.data ?? [];
   return (
     <Section title="Verlauf" query={changes}>
-      {changes.data && list.length === 0 && <p className="muted">Noch keine Änderungen.</p>}
+      {changes.data && list.length === 0 && <EmptyNote icon="history">Noch keine Änderungen.</EmptyNote>}
       {groupByDay(expanded ? list : list.slice(0, LIMIT)).map(({ day, entries }) => (
         <Fragment key={day}>
           <h3 className="section__subtitle">{day}</h3>

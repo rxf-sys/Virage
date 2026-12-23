@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { EmptyState } from '../components/EmptyState';
+import { EmptyNote, EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { CostOverview } from '../components/maintenance/CostOverview';
 import { ExpiringDocumentList } from '../components/documents/ExpiringDocumentList';
@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader';
 import { Section } from '../components/Section';
 import { SheetButton } from '../components/Sheet';
 import { api } from '../lib/api';
+import { needsAttention } from '../lib/maintenance';
 import { queries } from '../lib/queries';
 
 export function ServicePage() {
@@ -20,10 +21,10 @@ export function ServicePage() {
   const service = useQuery(queries.service(20));
   const costs = useQuery(queries.costs());
 
-  const urgent = reminders.data?.filter((r) => r.due.status === 'overdue' || r.due.status === 'soon') ?? [];
-  const upcoming = reminders.data?.filter((r) => r.due.status !== 'overdue' && r.due.status !== 'soon') ?? [];
-  const urgentDocs = documents.data?.filter((d) => d.due.status === 'overdue' || d.due.status === 'soon') ?? [];
-  const laterDocs = documents.data?.filter((d) => d.due.status !== 'overdue' && d.due.status !== 'soon') ?? [];
+  const urgent = reminders.data?.filter(needsAttention) ?? [];
+  const upcoming = reminders.data?.filter((r) => !needsAttention(r)) ?? [];
+  const urgentDocs = documents.data?.filter(needsAttention) ?? [];
+  const laterDocs = documents.data?.filter((d) => !needsAttention(d)) ?? [];
   const attention = urgent.length + urgentDocs.length;
   const hasVehicles = (vehicles.data?.length ?? 0) > 0;
 
@@ -46,6 +47,7 @@ export function ServicePage() {
       />
       {vehicles.data && !hasVehicles && (
         <EmptyState
+          icon="car"
           title="Noch keine Fahrzeuge"
           action={
             <Link to="/vehicles/new" className="btn btn--primary">
@@ -62,11 +64,11 @@ export function ServicePage() {
           <Section title="Fällig" query={reminders}>
             {documents.error && <ErrorNotice error={documents.error} onRetry={documents.refetch} />}
             {reminders.data && attention === 0 && (
-              <p className="muted">
+              <EmptyNote icon="reminder">
                 {reminders.data.length === 0 && (documents.data?.length ?? 0) === 0
                   ? 'Noch keine Erinnerungen. Lege sie auf der Seite eines Fahrzeugs an.'
                   : 'Alles im Plan. Nichts ist in den nächsten 30 Tagen oder 1.000 km fällig.'}
-              </p>
+              </EmptyNote>
             )}
             {urgent.length > 0 && <ReminderList reminders={urgent} showVehicle />}
             {urgentDocs.length > 0 && <ExpiringDocumentList documents={urgentDocs} />}
@@ -86,7 +88,7 @@ export function ServicePage() {
 
           <div className="service-layout">
             <Section title="Letzte Wartungen" query={service}>
-              {service.data?.length === 0 && <p className="muted">Noch keine Einträge.</p>}
+              {service.data?.length === 0 && <EmptyNote icon="service">Noch keine Einträge.</EmptyNote>}
               {service.data && service.data.length > 0 && <ServiceList entries={service.data} showVehicle />}
             </Section>
             <Section title="Kosten" query={costs}>

@@ -4,6 +4,7 @@ import { formatEuro } from '../../lib/money';
 import { queries } from '../../lib/queries';
 import { PROJECT_STATUS_LABELS } from '../../lib/types';
 import { AddLabel } from '../AddLabel';
+import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText } from '../List';
 import { Section } from '../Section';
 import { StatusPill } from '../StatusPill';
@@ -20,7 +21,7 @@ export function VehicleProjects({ vehicleId }: { vehicleId: string }) {
         </Link>
       }
     >
-      {projects.data?.length === 0 && <p className="muted">Noch keine Projekte für dieses Fahrzeug.</p>}
+      {projects.data?.length === 0 && <EmptyNote icon="projects">Noch keine Projekte für dieses Fahrzeug.</EmptyNote>}
       {projects.data && projects.data.length > 0 && (
         <List limit={6}>
           {projects.data.map((project) => (

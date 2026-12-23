@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { needsAttention } from '../../lib/maintenance';
 import { queries } from '../../lib/queries';
 import type { ExpiringDocument, StoredFile } from '../../lib/types';
 import { ExpiringDocumentList } from '../documents/ExpiringDocumentList';
 import { ReminderList } from '../maintenance/ReminderList';
+import { EmptyNote } from '../EmptyState';
 import { Section } from '../Section';
-
-const needsAttention = ({ due }: { due: { status: string } | null }) => due?.status === 'overdue' || due?.status === 'soon';
 
 interface VehicleDueProps {
   vehicleId: string;
@@ -26,7 +26,7 @@ export function VehicleDue({ vehicleId, vehicleLabel, documents }: VehicleDuePro
       {urgent.length > 0 && <ReminderList reminders={urgent} />}
       {expiring.length > 0 && <ExpiringDocumentList documents={expiring} showVehicle={false} />}
       {reminders.data && urgent.length + expiring.length === 0 && (
-        <p className="muted">
+        <EmptyNote icon="reminder">
           {reminders.data.length > 0 ? (
             'Alles im Plan.'
           ) : (
@@ -34,7 +34,7 @@ export function VehicleDue({ vehicleId, vehicleLabel, documents }: VehicleDuePro
               Noch keine Erinnerungen. Lege sie unter <Link to={`/vehicles/${vehicleId}?tab=service`}>Wartung</Link> an.
             </>
           )}
-        </p>
+        </EmptyNote>
       )}
     </Section>
   );

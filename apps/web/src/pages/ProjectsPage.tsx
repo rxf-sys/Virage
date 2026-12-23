@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
 import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
@@ -9,12 +8,10 @@ import { ProjectCard } from '../components/ProjectCard';
 import { queries } from '../lib/queries';
 import { formatEuro } from '../lib/money';
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '../lib/types';
-import { DURATION, EASE_OUT, STAGGER } from '../lib/motion';
 
 export function ProjectsPage() {
   const projects = useQuery(queries.projects());
   const vehicles = useQuery(queries.vehicles());
-  const reduceMotion = useReducedMotion();
   const hasVehicles = (vehicles.data?.length ?? 0) > 0;
   const list = projects.data ?? [];
   const spent = list.reduce((sum, p) => sum + p.spentCents, 0);
@@ -40,6 +37,7 @@ export function ProjectsPage() {
       {projects.isPending && <p className="muted">Lade Projekte …</p>}
       {projects.data && list.length === 0 && vehicles.data && (
         <EmptyState
+          icon="projects"
           title="Noch keine Projekte"
           action={
             hasVehicles ? (
@@ -67,15 +65,8 @@ export function ProjectsPage() {
               {PROJECT_STATUS_LABELS[status]} <span className="muted">{group.length}</span>
             </h2>
             <div className="project-grid">
-              {group.map((project, index) => (
-                <motion.div
-                  key={project.id}
-                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: DURATION.slow, delay: index * STAGGER, ease: EASE_OUT }}
-                >
-                  <ProjectCard project={project} />
-                </motion.div>
+              {group.map((project) => (
+                <ProjectCard key={project.id} project={project} />
               ))}
             </div>
           </section>

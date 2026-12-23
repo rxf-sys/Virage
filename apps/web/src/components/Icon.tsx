@@ -11,6 +11,19 @@ const PATHS = {
   add: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6L6 18',
   more: 'M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z',
+  search: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+  versions: 'M12 4l9 5-9 5-9-5zM3 14l9 5 9-5',
+  document: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  photo: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01',
+  wish: 'M12 20s-8-4.8-8-10.5A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.5C20 15.2 12 20 12 20z',
+  value: 'M4 18l5-6 4 3 7-9M15 6h5v5',
+  fuel: 'M5 21V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v16M3 21h13M5 11h9M14 9l3 1v7a1.5 1.5 0 0 0 3 0V9l-3-3',
+  reminder: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  history: 'M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4M12 8v4l3 2',
+  timer: 'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 10v4M9 2h6',
+  faults: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+  unknown: 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

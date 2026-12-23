@@ -3,6 +3,7 @@ import type { DocumentCategory, StoredFile } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { DocumentForm } from '../documents/DocumentForm';
 import { DocumentList } from '../documents/DocumentList';
+import { EmptyNote } from '../EmptyState';
 import { Section } from '../Section';
 import { SheetButton } from '../Sheet';
 
@@ -25,10 +26,10 @@ export function VehicleDocuments({ vehicleId, documents }: { vehicleId: string; 
       }
     >
       {documents.length === 0 ? (
-        <p className="muted">
+        <EmptyNote icon="document">
           Noch keine Dokumente. Lege hier Fahrzeugschein, Gutachten, Versicherung, Rechnungen und Prüfberichte als PDF ab. Mit Ablaufdatum
           erscheinen sie rechtzeitig unter „Fällig“.
-        </p>
+        </EmptyNote>
       ) : (
         <DocumentList
           documents={documents}

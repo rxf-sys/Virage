@@ -4,6 +4,7 @@ import { formatEuro } from '../../lib/money';
 import { type Part, PART_CATEGORY_LABELS, PART_STATUS_LABELS, PART_STATUSES } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { type ActionItem, ActionMenu } from '../ActionMenu';
+import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText, ListValue } from '../List';
 import { Section } from '../Section';
 import { SheetButton } from '../Sheet';
@@ -36,7 +37,7 @@ export function ProjectParts({ projectId, parts }: { projectId: string; parts: P
         </SheetButton>
       }
     >
-      {parts.length === 0 && <p className="muted">Noch keine Teile. Füge das erste Teil hinzu.</p>}
+      {parts.length === 0 && <EmptyNote icon="projects">Noch keine Teile. Füge das erste Teil hinzu.</EmptyNote>}
       {parts.length > 0 && (
         <List>
           {parts.map((part) => (

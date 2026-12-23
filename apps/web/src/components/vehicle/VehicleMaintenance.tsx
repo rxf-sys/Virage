@@ -7,6 +7,7 @@ import { ReminderForm } from '../maintenance/ReminderForm';
 import { ReminderList } from '../maintenance/ReminderList';
 import { ServiceEntryForm } from '../maintenance/ServiceEntryForm';
 import { ServiceList } from '../maintenance/ServiceList';
+import { EmptyNote } from '../EmptyState';
 import { Section } from '../Section';
 import { SheetButton } from '../Sheet';
 
@@ -25,7 +26,7 @@ export function VehicleReminders({ vehicleId }: { vehicleId: string }) {
         </SheetButton>
       }
     >
-      {reminders.data?.length === 0 && <p className="muted">Noch keine Erinnerungen, z. B. für HU, Ölwechsel oder DSG-Öl.</p>}
+      {reminders.data?.length === 0 && <EmptyNote icon="reminder">Noch keine Erinnerungen, z. B. für HU, Ölwechsel oder DSG-Öl.</EmptyNote>}
       {reminders.data && reminders.data.length > 0 && (
         <ReminderList reminders={reminders.data} busy={busy} onDelete={(r) => void run(() => api.deleteReminder(r.id))} />
       )}
@@ -48,7 +49,7 @@ export function VehicleServiceBook({ vehicleId, documents }: { vehicleId: string
         </SheetButton>
       }
     >
-      {service.data?.length === 0 && <p className="muted">Noch keine Einträge im Wartungsheft.</p>}
+      {service.data?.length === 0 && <EmptyNote icon="service">Noch keine Einträge im Wartungsheft.</EmptyNote>}
       {service.data && service.data.length > 0 && (
         <ServiceList entries={service.data} busy={busy} onDelete={(e) => void run(() => api.deleteService(e.id))} />
       )}

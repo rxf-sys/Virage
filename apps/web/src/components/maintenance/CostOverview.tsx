@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { formatEuro } from '../../lib/money';
 import { type CostSummary, SERVICE_TYPE_LABELS } from '../../lib/types';
 import { DURATION, EASE_OUT, STAGGER } from '../../lib/motion';
+import { EmptyNote } from '../EmptyState';
 import { Metrics } from '../Metrics';
 
 /** Totals, a bar per year (service vs. parts) and the most expensive service types. */
@@ -9,7 +10,7 @@ export function CostOverview({ costs }: { costs: CostSummary }) {
   const reduceMotion = useReducedMotion();
   const total = costs.totalServiceCents + costs.totalPartsCents;
   const max = Math.max(1, ...costs.byYear.map((y) => y.serviceCents + y.partsCents));
-  if (total === 0) return <p className="muted">Noch keine Kosten erfasst.</p>;
+  if (total === 0) return <EmptyNote icon="value">Noch keine Kosten erfasst.</EmptyNote>;
   return (
     <div className="costs">
       <Metrics

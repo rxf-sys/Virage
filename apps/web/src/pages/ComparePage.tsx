@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { EmptyNote } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { List, ListRow, ListText, ListValue } from '../components/List';
 import { type Metric, Metrics } from '../components/Metrics';
@@ -94,7 +95,7 @@ function ComparisonView({ comparison }: { comparison: Comparison }) {
   return (
     <div className="compare">
       <Section title={`${refLabel(comparison.from)} → ${refLabel(comparison.to)}`}>
-        {empty ? <p className="muted">Keine Unterschiede zwischen diesen Ständen.</p> : <Metrics items={metrics} />}
+        {empty ? <EmptyNote icon="versions">Keine Unterschiede zwischen diesen Ständen.</EmptyNote> : <Metrics items={metrics} />}
       </Section>
 
       {fields.length > 0 && (

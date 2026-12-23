@@ -7,8 +7,9 @@ import { queries } from '../../lib/queries';
 import type { StoredFile, Vehicle } from '../../lib/types';
 import { Vehicle3D } from '../garage3d/Vehicle3D';
 import { type Metric, Metrics } from '../Metrics';
+import { PaintDot } from '../PaintDot';
 import { Section } from '../Section';
-import { VehicleImage } from '../VehicleImage';
+import { VEHICLE_IMAGE_TRANSITION, VehicleImage } from '../VehicleImage';
 import { VehicleDue } from './VehicleDue';
 import { VehiclePhotos } from './VehiclePhotos';
 
@@ -29,7 +30,7 @@ export function VehicleOverview({ vehicle: v, files }: { vehicle: Vehicle; files
   return (
     <>
       <div className="vehicle-layout">
-        <section className={`card vehicle-hero${v.sideViewFileId ? ' vehicle-hero--sideview' : ''}`} aria-label="Fahrzeugbild">
+        <section className={`card vehicle-hero${v.sideViewFileId ? ' vehicle-hero--sideview' : ''}`} aria-label="Fahrzeugbild" style={{ viewTransitionName: VEHICLE_IMAGE_TRANSITION }}>
           <VehicleImage vehicle={v} alt={v.sideViewFileId ? `2D-Ansicht ${vehicleTitle(v)}` : `Titelbild ${vehicleTitle(v)}`} />
         </section>
         <div className="vehicle-layout__side">
@@ -44,7 +45,10 @@ export function VehicleOverview({ vehicle: v, files }: { vehicle: Vehicle; files
           {masterData(v).map(([label, text]) => (
             <div key={label} className="facts__row">
               <dt>{label}</dt>
-              <dd>{text}</dd>
+              <dd>
+                {label === 'Farbe' && <PaintDot colorName={v.colorName} />}
+                {text}
+              </dd>
             </div>
           ))}
         </dl>

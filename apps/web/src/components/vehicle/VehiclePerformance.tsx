@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { queries } from '../../lib/queries';
 import { bestByVersion, formatRunTime, PRECISE_GAP_S, SEGMENTS, segmentLabel } from '../../lib/performance';
+import { EmptyNote } from '../EmptyState';
 import { Section } from '../Section';
 import { Table } from '../Table';
 
@@ -19,7 +20,7 @@ export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
   return (
     <Section title="Leistungsmessung" query={performance}>
       {performance.data && groups.length === 0 && (
-        <p className="muted">Noch keine Beschleunigung gefunden. Messfahrten mit Geschwindigkeitskanal werden automatisch ausgewertet.</p>
+        <EmptyNote icon="timer">Noch keine Beschleunigung gefunden. Messfahrten mit Geschwindigkeitskanal werden automatisch ausgewertet.</EmptyNote>
       )}
       {groups.length > 0 && (
         <Table label="Bestzeiten je Version">

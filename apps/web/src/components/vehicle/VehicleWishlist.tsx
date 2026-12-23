@@ -6,6 +6,7 @@ import { queries } from '../../lib/queries';
 import { PART_CATEGORY_LABELS, WISH_PRIORITY_LABELS, type WishItem, type Wishlist, type WishPriority } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { type ActionItem, ActionMenu } from '../ActionMenu';
+import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText, ListValue } from '../List';
 import { type Metric, Metrics } from '../Metrics';
 import { Section } from '../Section';
@@ -68,7 +69,7 @@ export function VehicleWishlist({ vehicleId }: { vehicleId: string }) {
       <Sheet title="Budget festlegen" isOpen={budgetOpen} onOpenChange={setBudgetOpen}>
         <WishBudgetForm budgetCents={data?.budgetCents ?? null} onSubmit={(cents) => api.setWishlistBudget(vehicleId, cents)} />
       </Sheet>
-      {data?.items.length === 0 && <p className="muted">Noch nichts auf der Wunschliste.</p>}
+      {data?.items.length === 0 && <EmptyNote icon="wish">Noch nichts auf der Wunschliste.</EmptyNote>}
       {data && (data.items.length > 0 || data.budgetCents !== null) && <Metrics items={wishlistMetrics(data)} />}
       {data && data.items.length > 0 && (
         <List limit={6}>

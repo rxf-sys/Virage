@@ -8,6 +8,7 @@ import type { FuelStats } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { FuelEntryForm } from '../fuel/FuelEntryForm';
 import { FuelList } from '../fuel/FuelList';
+import { EmptyNote } from '../EmptyState';
 import { type Metric, Metrics } from '../Metrics';
 import { Section } from '../Section';
 import { SheetButton } from '../Sheet';
@@ -36,7 +37,7 @@ export function VehicleFuel({ vehicleId }: { vehicleId: string }) {
       }
     >
       {log.data && entries.length === 0 && (
-        <p className="muted">Noch keine Tankfüllungen. Der Verbrauch wird zwischen zwei vollen Tankfüllungen berechnet.</p>
+        <EmptyNote icon="fuel">Noch keine Tankfüllungen. Der Verbrauch wird zwischen zwei vollen Tankfüllungen berechnet.</EmptyNote>
       )}
       {log.data && entries.length > 0 && (
         <>

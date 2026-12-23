@@ -2,6 +2,7 @@ import { api } from '../../lib/api';
 import type { StoredFile } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { ActionMenu } from '../ActionMenu';
+import { EmptyNote } from '../EmptyState';
 import { FilePicker } from '../FilePicker';
 import { Section } from '../Section';
 
@@ -26,7 +27,7 @@ export function VehiclePhotos({ vehicleId, photos, coverFileId }: VehiclePhotosP
       actions={<FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp,image/heic" multiple disabled={busy} onFiles={upload} />}
     >
       {photos.length === 0 ? (
-        <p className="muted">Noch keine Fotos. Das erste Foto wird automatisch zum Titelbild.</p>
+        <EmptyNote icon="photo">Noch keine Fotos. Das erste Foto wird automatisch zum Titelbild.</EmptyNote>
       ) : (
         <ul className="photo-grid">
           {photos.map((photo) => (

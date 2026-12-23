@@ -4,6 +4,7 @@ import { formatDate } from '../../lib/format';
 import { formatEuro } from '../../lib/money';
 import { queries } from '../../lib/queries';
 import { ActionMenu } from '../ActionMenu';
+import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText } from '../List';
 import { Section } from '../Section';
 import { SheetButton } from '../Sheet';
@@ -28,10 +29,10 @@ export function VehicleVersions({ vehicleId }: { vehicleId: string }) {
       }
     >
       {versions.data && list.length === 0 && (
-        <p className="muted">
+        <EmptyNote icon="versions">
           Noch keine Versionen. Speichere den aktuellen Stand, z. B. als „Serie“, bevor du umbaust. Abgeschlossene Projekte erzeugen
           automatisch eine Version.
-        </p>
+        </EmptyNote>
       )}
       {list.length > 0 && (
         <List ordered limit={5}>

@@ -45,6 +45,9 @@ export function describeDue(due: Reminder['due']): string {
   return parts.join(' · ');
 }
 
+/** Whether it is overdue or due in the next 30 days or 1,000 km. */
+export const needsAttention = ({ due }: { due: { status: string } | null }) => due?.status === 'overdue' || due?.status === 'soon';
+
 export const DUE_LABELS: Record<Reminder['due']['status'], string> = {
   overdue: 'Überfällig',
   soon: 'Bald fällig',
