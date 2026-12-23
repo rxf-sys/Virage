@@ -1,10 +1,19 @@
 const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+const wholeEuro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
 /** Euro cents to "1.299,90 €". */
 export const formatEuro = (cents: number) => euro.format(cents / 100);
 
+const sign = (amount: number) => (amount > 0 ? '+' : amount < 0 ? '−' : '±');
+
 /** Signed amount for deltas: "+1.299,90 €" / "−50,00 €". */
-export const formatEuroDelta = (cents: number) => (cents > 0 ? '+' : cents < 0 ? '−' : '±') + formatEuro(Math.abs(cents));
+export const formatEuroDelta = (cents: number) => sign(cents) + formatEuro(Math.abs(cents));
+
+/** Difference to an estimate, where cents would only look precise: "−5.787 €". */
+export const formatEstimateDelta = (cents: number) => {
+  const euros = Math.round(cents / 100);
+  return sign(euros) + wholeEuro.format(Math.abs(euros));
+};
 
 /**
  * Parses a German euro amount ("1.299,90", "1299.9", "45 €") into cents.
