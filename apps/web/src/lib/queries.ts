@@ -16,6 +16,8 @@ async function loadDossier(id: string) {
   return { vehicle, parts, versions, service, fuel, files, value, faultScans };
 }
 
+export type Dossier = Awaited<ReturnType<typeof loadDossier>>;
+
 /**
  * Everything the app reads, for `useQuery`. Components that need the same data share one request.
  * There is no need to reload after a change: `App` marks all data as outdated then.
@@ -30,13 +32,20 @@ export const queries = {
 
   vehicles: () => queryOptions({ queryKey: ['vehicles'], queryFn: api.listVehicles }),
   projects: () => queryOptions({ queryKey: ['projects'], queryFn: api.listProjects }),
+  accessKeys: () => queryOptions({ queryKey: ['access-keys'], queryFn: api.listAccessKeys }),
+  webhooks: () => queryOptions({ queryKey: ['webhooks'], queryFn: api.listWebhooks }),
+  receipts: () => queryOptions({ queryKey: ['receipts'], queryFn: api.receiptStatus }),
+  dashboards: () => queryOptions({ queryKey: ['dashboards'], queryFn: api.listDashboards }),
+  customPids: () => queryOptions({ queryKey: ['custom-pids'], queryFn: api.listCustomPids }),
+  shoppingList: () => queryOptions({ queryKey: ['shopping-list'], queryFn: api.shoppingList }),
+  stock: () => queryOptions({ queryKey: ['stock'], queryFn: api.listStock }),
   project: (id: string) => queryOptions({ queryKey: ['projects', id], queryFn: () => api.getProject(id) }),
   reminders: () => queryOptions({ queryKey: ['reminders'], queryFn: api.listReminders }),
   expiringDocuments: () => queryOptions({ queryKey: ['expiring-documents'], queryFn: api.listExpiringDocuments }),
   service: (limit: number) => queryOptions({ queryKey: ['service', limit], queryFn: () => api.listService(limit) }),
   costs: () => queryOptions({ queryKey: ['costs'], queryFn: api.costs }),
   // Recordings hold thousands of values and do not change by themselves, so coming back to the page is no reason to reload one.
-  log: (id: string) => queryOptions({ queryKey: ['logs', id], queryFn: () => api.getLog(id), refetchOnWindowFocus: false }),
+  log: (id: string) => queryOptions({ queryKey: ['logs', id], queryFn: () => api.getLog(id), refetchOnWindowFocus: false, gcTime: 5 * 60_000 }),
 
   vehicle: (id: string) => queryOptions({ queryKey: ['vehicles', id], queryFn: () => api.getVehicle(id) }),
   vehicleFiles: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'files'], queryFn: () => api.listFiles(id) }),

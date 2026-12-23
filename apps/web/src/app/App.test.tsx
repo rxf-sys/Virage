@@ -31,6 +31,8 @@ async function choose(menu: string | RegExp, entry: string) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  // Entries and data kept for the time without a connection.
+  localStorage.clear();
 });
 
 describe('App shell', () => {
@@ -107,6 +109,51 @@ describe('App shell', () => {
   });
 });
 
+describe('Without a connection', () => {
+  const comeBack = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+
+  it('keeps entries on the device and sends them once the server is back', async () => {
+    const { calls, vehicles, network } = installMockApi([makeVehicle({ mileageKm: 98_000 })]);
+    renderAt('/vehicles/v1');
+    await screen.findByRole('button', { name: 'Aktionen für das Fahrzeug' });
+    network.down = true;
+    await choose('Aktionen für das Fahrzeug', 'Kilometerstand eintragen');
+    const field = await screen.findByLabelText('Kilometerstand', { selector: 'input' });
+    fireEvent.change(field, { target: { value: '97.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    expect(await screen.findByText(/Bekannt sind schon 98.000 km/)).toBeTruthy();
+    fireEvent.change(field, { target: { value: '98.400' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eintragen' }));
+    });
+
+    const waiting = await screen.findByRole('list', { name: 'Noch nicht übertragen' });
+    expect(waiting.textContent).toContain('98.400 km');
+    expect(await screen.findByText(/^Keine Verbindung zum Server\./)).toBeTruthy();
+    expect(vehicles[0]!.mileageKm).toBe(98_000);
+
+    network.down = false;
+    await comeBack();
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Noch nicht übertragen' })).toBeNull());
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([{ method: 'POST', url: '/api/vehicles/v1/mileage', body: { mileageKm: 98_400 } }]);
+    expect(await screen.findByText('98.400 km')).toBeTruthy();
+    expect(screen.queryByText(/^Keine Verbindung zum Server\./)).toBeNull();
+  });
+
+  it('shows the data last seen when the app starts', async () => {
+    const { network } = installMockApi([makeVehicle()]);
+    const { unmount } = renderAt('/');
+    await screen.findByRole('heading', { name: /Golf VII/ });
+    await waitFor(() => expect(localStorage.getItem('virage.snapshot')).not.toBeNull(), { timeout: 3000 });
+    unmount();
+    network.down = true;
+    renderAt('/');
+    expect(await screen.findByText(/^Keine Verbindung zum Server\. Du siehst den Stand vom \d\d\.\d\d\.\d{4}, \d\d:\d\d\.$/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /Golf VII/ })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('Data', () => {
   const comeBack = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
 
@@ -120,14 +167,12 @@ describe('Data', () => {
   });
 
   it('keeps showing the page when reloading its data fails', async () => {
-    installMockApi([makeVehicle()]);
+    const { network } = installMockApi([makeVehicle()]);
     renderAt('/vehicles/v1');
     await screen.findByRole('heading', { level: 1, name: /Golf VII/ });
-    const failing = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
-    vi.stubGlobal('fetch', failing);
+    network.down = true;
     await comeBack();
-    expect((await screen.findAllByRole('alert'))[0]!.textContent).toContain('Keine Verbindung zum Server.');
-    expect(failing).toHaveBeenCalled();
+    expect((await screen.findAllByText(/^Keine Verbindung zum Server\./)).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { level: 1, name: /Golf VII/ })).toBeTruthy();
   });
 
@@ -381,6 +426,7 @@ describe('Maintenance', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url).toBe('/api/vehicles/v1/service');
     expect(post?.body).toEqual({
+      id: expect.any(String),
       type: 'oil',
       title: 'Ölwechsel',
       date: '2026-12-01',
@@ -687,6 +733,59 @@ describe('Export and backup', () => {
   });
 });
 
+describe('Integrations', () => {
+  it('shows a new key once and why a webhook failed', async () => {
+    installMockApi([], {
+      webhooks: [
+        {
+          id: 'w1', name: 'Node-RED', url: 'http://nodered.lan:1880/virage', events: ['change', 'due'],
+          createdAt: '2026-12-01T10:00:00.000Z', lastSentAt: '2026-12-02T10:00:00.000Z', lastError: 'answered with status 404',
+        },
+      ],
+    });
+    renderAt('/integrations');
+    expect(await screen.findByText('Änderungen und Fälligkeiten · nodered.lan:1880 · zuletzt am 02.12.2026')).toBeTruthy();
+    expect(screen.getByText('Fehlgeschlagen')).toBeTruthy();
+    expect(screen.getByText('answered with status 404')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Schlüssel anlegen' }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Anlegen' }));
+    });
+    expect(((await screen.findByLabelText('Schlüssel')) as HTMLInputElement).value).toBe('virage_secret');
+    expect(await screen.findByText('Angelegt am 01.12.2026 · noch nicht benutzt')).toBeTruthy();
+  });
+});
+
+describe('Shopping list and stock', () => {
+  const oil = {
+    id: 'st1', vehicleId: null, name: 'Motoröl 5W-30', brand: 'Castrol', partNumber: null, unit: 'litre' as const, amountMilli: 6500, minAmountMilli: 5000,
+    priceCents: 1190, place: 'Regal 2', notes: null, createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z',
+  };
+
+  it('marks parts as ordered and puts what runs low on the shopping list', async () => {
+    const part = { ...makePart({ id: 'p1', name: 'Downpipe', status: 'planned', priceCents: 69_900 }), projectTitle: 'Stage 1', vehicleLabel: 'Golf VII' };
+    const { calls } = installMockApi([makeVehicle()], { shoppingList: [part, { ...part, id: 'p2', name: 'Dichtung', priceCents: null }], stock: [oil] });
+    renderAt('/parts');
+    expect(await screen.findByText('2 Teile · 699,00 € · 1 ohne Preis')).toBeTruthy();
+    expect(screen.queryByText('Knapp')).toBeNull();
+    await choose('Aktionen für Downpipe', 'Als „Bestellt“ markieren');
+    expect(calls.find((c) => c.method === 'PATCH')).toEqual({ method: 'PATCH', url: '/api/parts/p1', body: { status: 'ordered' } });
+
+    await choose('Aktionen für Motoröl 5W-30', 'Entnehmen');
+    const field = await screen.findByLabelText('Menge (l)');
+    fireEvent.change(field, { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entnehmen' }));
+    expect(screen.getByText('Im Lager sind nur 6,5 l.')).toBeTruthy();
+    fireEvent.change(field, { target: { value: '4,5' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Entnehmen' }));
+    });
+    expect(await screen.findByText('Knapp')).toBeTruthy();
+    expect(screen.getByText('noch 2 l, mindestens 5 l')).toBeTruthy();
+  });
+});
+
 describe('Fuel log', () => {
   it('shows consumption stats and records a fill', async () => {
     const { calls } = installMockApi([makeVehicle()], {
@@ -738,6 +837,7 @@ describe('Fuel log', () => {
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url).toBe('/api/vehicles/v1/fuel');
     expect(post?.body).toEqual({
+      id: expect.any(String),
       date: '2026-12-10',
       mileageKm: 11_400,
       volumeMl: 41_500,
@@ -821,6 +921,58 @@ describe('Live data', () => {
     expect(await screen.findByText('Keine Fehler gespeichert.', {}, { timeout: 3000 })).toBeTruthy();
     const posts = calls.filter((c) => c.url === '/api/vehicles/v1/fault-scans');
     expect(posts.at(-1)?.body).toMatchObject({ action: 'clear', stored: [], pending: [] });
+  });
+
+  it('shows a dashboard with an own value and a warning, also over the full screen', async () => {
+    const stamps = { createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z' };
+    installMockApi([makeVehicle()], {
+      customPids: [{ id: 'own-value', name: 'Öl (UDS)', unit: '°C', request: '22F45C', header: '7E0', formula: 'A-40', min: 0, max: 150, ...stamps }],
+      dashboards: [
+        {
+          id: 'd1', name: 'Rennstrecke', ...stamps,
+          gauges: [{ pid: 'own-value', style: 'dial', warnFrom: 90 }, { pid: '05', style: 'number', warnFrom: 110 }, { pid: '2F', style: 'bar', warnFrom: null }],
+        },
+      ],
+    });
+    renderAt('/live');
+    expect(await screen.findByText('Öl (UDS) · Kühlmitteltemperatur')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Simulator starten' }));
+    fireEvent.change(await screen.findByLabelText('Dashboard', {}, { timeout: 3000 }), { target: { value: 'd1' } });
+    const oil = await screen.findByRole('group', { name: 'Öl (UDS)' });
+    await vi.waitFor(() => expect(oil.textContent).toBe('Öl (UDS)98 °CWarnung: ab 90 °C'), { timeout: 3000 });
+    await vi.waitFor(() => expect(screen.getByRole('group', { name: 'Kühlmitteltemperatur' }).textContent).toBe('Kühlmitteltemperatur90 °CWarnung ab 110 °C'), { timeout: 3000 });
+    expect(screen.getByText('Einige Werte dieses Dashboards kennt das Steuergerät nicht.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Vollbild' }));
+    const hud = within(await screen.findByRole('dialog', { name: 'Vollbildanzeige' }));
+    expect(hud.getAllByRole('group')).toHaveLength(2);
+    fireEvent.click(hud.getByRole('button', { name: 'Spiegeln' }));
+    expect(hud.getByRole('button', { name: 'Spiegeln' }).getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {
+      fireEvent.click(hud.getByRole('button', { name: 'Schließen' }));
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('checks a dashboard before it is saved', async () => {
+    const { calls } = installMockApi([makeVehicle()]);
+    renderAt('/live');
+    fireEvent.click(await screen.findByRole('button', { name: 'Dashboard anlegen' }));
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Alltag' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anzeige hinzufügen' }));
+    const values = screen.getAllByLabelText('Messwert') as HTMLSelectElement[];
+    fireEvent.change(values[2]!, { target: { value: '0C' } });
+    fireEvent.change(screen.getAllByLabelText('Warnung ab')[0]!, { target: { value: '6.500' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
+    expect(screen.getByText('Dieser Messwert ist schon dabei.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Anzeige 3 entfernen' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
+    });
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/dashboards')?.body).toEqual({
+      name: 'Alltag',
+      gauges: [{ pid: '0C', style: 'dial', warnFrom: 6500 }, { pid: '05', style: 'number', warnFrom: null }],
+    });
   });
 
   it('runs the simulator, shows live values and saves a recording to the vehicle', async () => {

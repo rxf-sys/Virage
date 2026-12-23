@@ -76,8 +76,14 @@ Reproduziert sind vier Wege, auf denen das Modell am Handy fehlt, während es am
 - Zu beachten: Der ICS-Kalender braucht eine Token-URL, weil Kalender-Apps keinen Passkey-Login können. Web Bluetooth und Web Serial gibt es in Safari auf dem iPhone nicht, Live-OBD bleibt dort außen vor.
 
 ### Phase 5 – Große Features (je L, nach Rücksprache)
-- KI-Belegerfassung und Assistent (Freigabe der Cloud-KI noch offen), Live-Dashboards, Offline-Erfassung, Teile-Planer, Teilen-Link, Home Assistant.
-- Der Teilen-Link ist über Tailscale für Dritte nicht erreichbar und braucht eine eigene Lösung.
+Je Teil ein eigener Branch, in dieser Reihenfolge:
+
+- 5a Offline-Erfassung: Tanken, Wartung und Kilometerstand ohne Verbindung, spätere Übertragung.
+- 5b Teile-Planer und Lager: Einkaufsliste über alle Projekte, Bestand an Verbrauchsmaterial.
+- 5c Home Assistant und Webhooks.
+- 5d Live-Dashboards mit HUD und eigenen PIDs.
+- 5e KI-Belegerfassung: Nur das aufgenommene Bild geht an die Claude API, die Werte werden vor dem Speichern geprüft. Ohne API-Schlüssel ist die Funktion ausgeblendet. Kein Assistent.
+- 5f Teilen: Export der Fahrzeugakte als einzelne HTML-Datei statt eines Links, Kennzeichen und FIN ausblendbar.
 
 ## 4. Risiken
 
@@ -92,7 +98,7 @@ Reproduziert sind vier Wege, auf denen das Modell am Handy fehlt, während es am
 
 - Zugang: Passkeys in der App, Tailscale für HTTPS und Fernzugriff.
 - Deployment: Image aus der CI, Aktualisierung von Hand.
-- Cloud-KI: wird erst vor Phase 5 entschieden.
+- Cloud-KI: nur für die Belegerfassung (Phase 5e), kein Assistent.
 
 **Stack bleibt:** React 19, Vite 8, Fastify 5, SQLite mit drizzle 0.45, plain CSS mit Tokens, motion, three/r3f.
 **Verworfen:** SSR-Frameworks, Svelte/Solid, Postgres, Tailwind, Bun/Deno/Hono, ECharts, i18n, Multi-User.

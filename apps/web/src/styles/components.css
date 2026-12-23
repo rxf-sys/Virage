@@ -470,6 +470,9 @@ textarea.field__input {
   position: absolute;
   width: 1px;
   height: 1px;
+  /* The name of the chosen file is still there: in Safari it made the page wider than the screen. */
+  overflow: hidden;
+  contain: paint;
   opacity: 0;
 }
 

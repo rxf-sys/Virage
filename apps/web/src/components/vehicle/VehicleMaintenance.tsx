@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import { submitEntry } from '../../lib/outbox';
 import { queries } from '../../lib/queries';
 import type { StoredFile } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
@@ -45,7 +46,7 @@ export function VehicleServiceBook({ vehicleId, documents }: { vehicleId: string
       error={error}
       actions={
         <SheetButton label="Wartung eintragen">
-          <ServiceEntryForm documents={documents} onSubmit={(_, input) => api.createService(vehicleId, input)} />
+          <ServiceEntryForm documents={documents} onSubmit={(_, input) => submitEntry(vehicleId, { kind: 'service', input })} />
         </SheetButton>
       }
     >

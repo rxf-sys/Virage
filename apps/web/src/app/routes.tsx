@@ -18,10 +18,12 @@ const PAGES: { path?: string; index?: true; load: () => Promise<ComponentType> }
   { path: 'projects', load: async () => (await import('../pages/ProjectsPage')).ProjectsPage },
   { path: 'projects/new', load: async () => (await import('../pages/ProjectFormPage')).ProjectFormPage },
   { path: 'projects/:id', load: async () => (await import('../pages/ProjectPage')).ProjectPage },
+  { path: 'parts', load: async () => (await import('../pages/PartsPage')).PartsPage },
   { path: 'live', load: async () => (await import('../pages/LivePage')).LivePage },
   { path: 'service', load: async () => (await import('../pages/ServicePage')).ServicePage },
   { path: 'settings', load: async () => (await import('../pages/SettingsPage')).SettingsPage },
   { path: 'notifications', load: async () => (await import('../pages/NotificationsPage')).NotificationsPage },
+  { path: 'integrations', load: async () => (await import('../pages/IntegrationsPage')).IntegrationsPage },
   { path: 'access', load: async () => (await import('../pages/AccessPage')).AccessPage },
   { path: '*', load: async () => (await import('../pages/NotFoundPage')).NotFoundPage },
 ];

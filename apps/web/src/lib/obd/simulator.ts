@@ -84,6 +84,9 @@ export class SimulatorTransport implements ObdTransport {
 
   async send(command: string): Promise<string> {
     const cmd = command.trim().toUpperCase();
+    // ISO 14229 mirrors the PIDs of service 01 as identifiers F400 to F4FF.
+    const mirrored = /^22F4([0-9A-F]{2})$/.exec(cmd)?.[1];
+    if (mirrored) return (await this.send(`01${mirrored}`)).replace(`41${mirrored}`, `62F4${mirrored}`);
     await new Promise((resolve) => setTimeout(resolve, 15));
     if (cmd === 'ATZ') return '\r\rELM327 v1.5 (Simulator)\r\r>';
     if (cmd === 'ATDPN') return 'A6\r\r>';

@@ -1,5 +1,6 @@
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useOutlet } from 'react-router';
+import { ConnectionState } from '../components/offline/ConnectionState';
 import { loadChunk } from '../lib/chunks';
 import { isSearchShortcut } from '../lib/shortcuts';
 import { useTheme } from '../lib/theme';
@@ -38,6 +39,7 @@ export function AppLayout() {
     <div className={compact ? 'shell shell--compact' : 'shell'}>
       {!compact && <Sidebar {...shell} />}
       <main className="content">
+        <ConnectionState status={serverStatus} />
         <PageColumn key={location.pathname} onEnter={applyScroll}>
           {outlet}
         </PageColumn>

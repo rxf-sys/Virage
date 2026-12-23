@@ -15,6 +15,9 @@ export class HttpError extends Error {
 
 export const notFound = (what: string) => new HttpError(404, `${what} not found`);
 export const badRequest = (message: string) => new HttpError(400, message);
+/** Another system failed. Not 502: from this server, the app takes that as a server that cannot be reached. */
+export const failedElsewhere = (message: string) => new HttpError(424, message);
+export const conflict = (message: string) => new HttpError(409, message);
 
 /** Gives every failed request the same JSON shape. Details of unexpected errors only go to the log. */
 export function registerErrorHandler(app: FastifyInstance): void {

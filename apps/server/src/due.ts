@@ -10,6 +10,7 @@ export interface DueItem {
   id: string;
   kind: 'reminder' | 'document';
   title: string;
+  vehicleId: string;
   vehicleLabel: string;
   due: DueInfo;
   /** Page of the app that shows it. */
@@ -29,6 +30,7 @@ export function listDueItems(orm: Orm, today: string): DueItem[] {
         id: reminder.id,
         kind: 'reminder',
         title: reminder.title,
+        vehicleId: vehicle.id,
         vehicleLabel: vehicleLabel(vehicle),
         due: computeDue(reminder, vehicle.mileageKm, today),
         path: `/vehicles/${vehicle.id}?tab=service`,
@@ -46,6 +48,7 @@ export function listDueItems(orm: Orm, today: string): DueItem[] {
         id: file.id,
         kind: 'document',
         title: file.originalName,
+        vehicleId: vehicle.id,
         vehicleLabel: vehicleLabel(vehicle),
         due: expiryDue(file.expiresOn!, today),
         path: `/vehicles/${vehicle.id}?tab=data`,

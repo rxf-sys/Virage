@@ -323,3 +323,15 @@
   position: absolute;
   inset: calc(-1 * var(--space-20)) calc(-1 * var(--space-8));
 }
+
+/* Above the page while the server is missing. */
+.connection {
+  display: grid;
+  padding-bottom: var(--space-12);
+  gap: var(--space-12);
+}
+
+.notice--offline {
+  background: var(--bg-content);
+  border: 0.5px solid var(--hairline);
+}

@@ -8,6 +8,7 @@ import { createTestContext, type TestContext } from '../test/context.js';
 const ENDPOINT = 'https://web.push.apple.com/abc';
 const NOON = new Date(2027, 0, 5, 12);
 const log = { info: vi.fn(), error: vi.fn() };
+const sendWebhook = vi.fn();
 
 let ctx: TestContext;
 let sent: { device: string; message: PushMessage }[];
@@ -89,7 +90,7 @@ describe('push devices', () => {
     expect((await call('POST', `/api/push/devices/${id}/test`)).statusCode).toBe(204);
     expect(sent).toHaveLength(1);
     failure = new Error('no route');
-    expect((await call('POST', `/api/push/devices/${id}/test`)).statusCode).toBe(502);
+    expect((await call('POST', `/api/push/devices/${id}/test`)).statusCode).toBe(424);
     failure = Object.assign(new Error('gone'), { statusCode: 410 });
     expect((await call('POST', `/api/push/devices/${id}/test`)).statusCode).toBe(410);
     expect((await call('GET', '/api/push')).json<PushStatus>().devices).toEqual([]);
@@ -97,7 +98,7 @@ describe('push devices', () => {
 });
 
 describe('due notices', () => {
-  const check = (now = NOON) => sendDueNotices(ctx.db.orm, sendPush, now, log);
+  const check = (now = NOON) => sendDueNotices(ctx.db.orm, { sendPush, sendWebhook }, now, log);
 
   it('tells every device once per stage', async () => {
     const { id, vehicleId } = await addReminder('HU / AU', isoIn(20));

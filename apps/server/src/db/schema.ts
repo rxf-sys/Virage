@@ -1,5 +1,6 @@
 import {
   type ControlUnit,
+  type DashboardGauge,
   DOCUMENT_CATEGORIES,
   FIXED_COST_KINDS,
   type FreezeFrame,
@@ -11,7 +12,9 @@ import {
   PROJECT_STATUSES,
   type Readiness,
   SERVICE_TYPES,
+  STOCK_UNITS,
   type SnapshotPart,
+  type WebhookEvent,
   WISH_PRIORITIES,
 } from '@virage/shared';
 import { sql } from 'drizzle-orm';
@@ -387,6 +390,24 @@ export const fixedCosts = sqliteTable(
 
 export type FixedCostRow = typeof fixedCosts.$inferSelect;
 
+/** Consumables in the garage, for one vehicle or for all of them. */
+export const stockItems = sqliteTable('stock_items', {
+  id: text('id').primaryKey(),
+  vehicleId: text('vehicle_id').references(() => vehicles.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  brand: text('brand'),
+  partNumber: text('part_number'),
+  unit: text('unit', { enum: STOCK_UNITS }).notNull(),
+  /** In thousandths of the unit, to keep sums exact. */
+  amountMilli: integer('amount_milli').notNull(),
+  minAmountMilli: integer('min_amount_milli'),
+  /** Price of one unit in euro cents. */
+  priceCents: integer('price_cents'),
+  place: text('place'),
+  notes: text('notes'),
+  ...timestamps,
+});
+
 /** Values of the whole installation. */
 export const settings = sqliteTable('settings', {
   key: text('key', { enum: ['calendarToken', 'pushKeys'] }).primaryKey(),
@@ -410,6 +431,49 @@ export const dueNotices = sqliteTable('due_notices', {
   stage: text('stage').notNull(),
 });
 
+/** Values of control units that OBD-II does not define. */
+export const customPids = sqliteTable('custom_pids', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  unit: text('unit').notNull(),
+  request: text('request').notNull(),
+  header: text('header'),
+  formula: text('formula').notNull(),
+  min: real('min').notNull(),
+  max: real('max').notNull(),
+  ...timestamps,
+});
+
+/** Own arrangements of gauges for live data. */
+export const dashboards = sqliteTable('dashboards', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  gauges: text('gauges', { mode: 'json' }).$type<DashboardGauge[]>().notNull(),
+  ...timestamps,
+});
+
+/** Keys other systems read the state of the garage with. Only a hash is kept. */
+export const accessKeys = sqliteTable('access_keys', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  secretHash: text('secret_hash').notNull().unique(),
+  createdAt: timestamps.createdAt,
+  lastUsedAt: text('last_used_at'),
+});
+
+/** Addresses that are told about events. */
+export const webhooks = sqliteTable('webhooks', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  url: text('url').notNull(),
+  events: text('events', { mode: 'json' }).$type<WebhookEvent[]>().notNull(),
+  createdAt: timestamps.createdAt,
+  /** Last message, whether it arrived or not. */
+  lastSentAt: text('last_sent_at'),
+  lastError: text('last_error'),
+});
+
+export type WebhookRow = typeof webhooks.$inferSelect;
 export type PushDeviceRow = typeof pushDevices.$inferSelect;
 export type PasskeyRow = typeof passkeys.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;

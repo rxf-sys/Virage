@@ -3,6 +3,7 @@ import { api } from '../../lib/api';
 import { formatNumber } from '../../lib/format';
 import { formatCentsPerKm, formatConsumption, formatLitres, formatPricePerLitre } from '../../lib/fuel';
 import { formatEuro } from '../../lib/money';
+import { submitEntry } from '../../lib/outbox';
 import { queries } from '../../lib/queries';
 import type { FuelStats } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
@@ -32,7 +33,7 @@ export function VehicleFuel({ vehicleId }: { vehicleId: string }) {
       error={error}
       actions={
         <SheetButton label="Tankfüllung eintragen">
-          <FuelEntryForm onSubmit={(input) => api.createFuel(vehicleId, input)} />
+          <FuelEntryForm onSubmit={(input) => submitEntry(vehicleId, { kind: 'fuel', input })} />
         </SheetButton>
       }
     >

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { QueryError } from '../components/QueryError';
 import { Field } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
@@ -50,7 +51,7 @@ export function ProjectFormPage() {
   return (
     <div className="page page--narrow">
       <PageHeader back={{ to: '/projects', label: 'Projekte' }} title="Neues Projekt" description="Ein Umbau an einem Fahrzeug, z. B. „Stage 1“ oder „Fahrwerk“." />
-      {vehicles.error && <ErrorNotice error={vehicles.error} onRetry={vehicles.refetch} />}
+      <QueryError query={vehicles} />
       {saveError && <ErrorNotice error={saveError} />}
       {vehicles.data && vehicles.data.length === 0 ? (
         <p className="muted">

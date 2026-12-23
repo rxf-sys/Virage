@@ -88,6 +88,25 @@ setup('seed', async ({ request, page }) => {
     { date: '2023-06-01', valueCents: 2550000, source: 'mobile.de' },
     { date: '2025-05-01', valueCents: 2390000, source: 'DAT-Gutachten' },
   ]) await post(`${golfUrl}/value-estimates`, estimate);
+  for (const item of [
+    { name: 'Motoröl 5W-30 LL-04', brand: 'Castrol', partNumber: 'EDGE-5W30-5L', unit: 'litre', amountMilli: 1500, minAmountMilli: 5000, priceCents: 1190, place: 'Regal 2' },
+    { name: 'Ölfilter', brand: 'MANN', partNumber: 'HU 6013 z', unit: 'piece', amountMilli: 2000, minAmountMilli: 1000, priceCents: 1290, vehicleId: golf.id },
+  ]) await post('/api/stock', item);
+  const { id: ownValue } = await post('/api/custom-pids', {
+    name: 'Drehzahl (UDS)', unit: '1/min', request: '22F40C', header: '7E0', formula: '(A*256+B)/4', min: 0, max: 7000,
+  });
+  await post('/api/dashboards', {
+    name: 'Rennstrecke',
+    gauges: [
+      { pid: ownValue, style: 'dial', warnFrom: 6500 },
+      { pid: '5C', style: 'dial', warnFrom: 90 },
+      { pid: '0B', style: 'bar' },
+      { pid: '0D', style: 'number' },
+    ],
+  });
+  await post('/api/access-keys', { name: 'Home Assistant' });
+  // Nothing listens on this port, so the messages fail at once.
+  await post('/api/webhooks', { name: 'Home Assistant', url: 'http://127.0.0.1:9/api/webhook/virage', events: ['due'] });
   await post(`${golfUrl}/hotspots`, { label: 'KW V3 vorne', partId: created[0]!.id, x: 1.3, y: 0.4, z: 0.75 });
 
   const ids: SeedIds = { golf: golf.id, s3: s3.id, project: project.id, log: log.id, coding: coding.id };

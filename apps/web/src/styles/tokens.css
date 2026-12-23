@@ -107,11 +107,15 @@
   --duration-entrance: 1100ms;
   --duration-pulse: 2400ms;
 
+  /* Gauges on the full screen: black does not shine at night and is not reflected. */
+  --hud: #000000;
+
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'Segoe UI', system-ui, sans-serif;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-:root[data-theme='dark'] {
+/* On <html>, or on a part of the page that is always dark. */
+[data-theme='dark'] {
   color-scheme: dark;
 
   --bg-window: #0b1622;

@@ -43,6 +43,7 @@ The Vite dev server proxies `/api` to the API server.
 | `DELETE` | `/api/auth/passkeys/:id` | Remove a passkey and end its sessions |
 | `GET`, `POST` | `/api/vehicles` | List or create vehicles |
 | `GET`, `PATCH`, `DELETE` | `/api/vehicles/:id` | Read, update or delete a vehicle (deleting removes its files) |
+| `POST` | `/api/vehicles/:id/mileage` | Enter an odometer reading; lower ones than the known one change nothing |
 | `PUT` | `/api/vehicles/:id/cover` | Set or clear the cover photo |
 | `GET`, `POST` | `/api/vehicles/:id/files` | List files or upload one (multipart, `?category=` for PDFs, `?kind=sideview` for a 2D side view image) |
 | `GET`, `PATCH`, `DELETE` | `/api/files/:id` | Download, update (documents: category, expiry date) or delete a file |
@@ -51,6 +52,17 @@ The Vite dev server proxies `/api` to the API server.
 | `GET`, `POST` | `/api/vehicles/:id/projects` | List or create projects of a vehicle |
 | `GET`, `PATCH`, `DELETE` | `/api/projects/:id` | Read (with parts), update or delete a project |
 | `POST` | `/api/projects/:id/parts` | Add a part |
+| `GET` | `/api/receipts` | Whether receipts can be read |
+| `POST` | `/api/receipts/:kind` | Read a photo of a receipt (`fuel`, `service`) without storing anything |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/dashboards`, `/api/dashboards/:id` | Arrangements of gauges for live data |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/custom-pids`, `/api/custom-pids/:id` | Own values for live data |
+| `GET` | `/api/integrations/state` | State of the garage for other systems, with an access key as `Authorization: Bearer …` |
+| `GET`, `POST`, `DELETE` | `/api/access-keys`, `/api/access-keys/:id` | Access keys for that |
+| `GET`, `POST`, `DELETE` | `/api/webhooks`, `/api/webhooks/:id` | Addresses that are told about events (test with `POST /api/webhooks/:id/test`) |
+| `GET` | `/api/shopping-list` | Planned parts of open projects and ordered parts, across all vehicles |
+| `GET`, `POST` | `/api/stock` | Consumables in the garage |
+| `PATCH`, `DELETE` | `/api/stock/:id` | Update or delete a consumable |
+| `POST` | `/api/stock/:id/move` | Put something in or take it out (`changeMilli`, negative to take out) |
 | `PATCH`, `DELETE` | `/api/parts/:id` | Update or delete a part |
 | `GET` | `/api/vehicles/:id/parts` | All parts of a vehicle across its projects |
 | `GET`, `POST` | `/api/vehicles/:id/hotspots` | List or create markers on the 3D model |
@@ -141,13 +153,80 @@ Insurance, tax, parking and other regular payments are entered with an amount, a
 
 With fuel, displacement, CO₂ value and first registration the app calculates the German vehicle tax for cars first registered from 1 July 2009 on (§ 9 KraftStG: 2.00 € for petrol or 9.50 € for diesel per 100 cm³ or part of it, plus CO₂ above 120, 110 or 95 g/km, in bands from 2021 on) and knows the ten-year exemption of electric cars (§ 3d). Older cars are taxed by emission class: enter the amount of the tax notice. The result is a suggestion, the tax notice decides.
 
+### Shopping list and stock
+
+*Einkauf & Lager*, reached from the projects, lists the planned parts of all open projects with their price, the parts on order and the consumables below their minimum. Consumables such as oil and filters belong to one vehicle or to all of them. Amounts are stored in thousandths of a litre, kilogram, metre or piece.
+
 ### Fuel log
 
 Consumption uses the full-tank method: the fuel added after one full fill up to and including the next full fill was burned over the distance between them, so partial fills count towards the next full fill. Fills are ordered by odometer. Cost per kilometre leaves out the first fill, because that fuel was driven before the log started. Volumes are stored in millilitres.
 
+### Reading receipts
+
+With a key for the [Claude API](https://platform.claude.com/docs) the forms for fuel stops and service entries offer *Beleg fotografieren*. It fills in what the receipt says; saving stays up to you, and the form names what could not be read. Without a key the button is not there.
+
+Only the photo itself leaves the server: made smaller, without metadata and without anything about the garage. Virage keeps neither the photo nor the answer. Anthropic charges every photo to the account of the key; a spending limit can be set there.
+
+Put both into `.env` next to `docker-compose.yml` and run `docker compose up -d`:
+
+```bash
+ANTHROPIC_API_KEY=…
+ANTHROPIC_MODEL=…
+```
+
+The [model overview](https://platform.claude.com/docs/en/about-claude/models/overview) lists ids and prices. The model has to support images and structured outputs.
+
+### Without a connection
+
+Fills, service entries and odometer readings can be entered while the server is out of reach. They wait on the device (`apps/web/src/lib/outbox.ts`), show up above every page and are sent when the app is open and the server answers again. iPhones do not send anything while the app is closed. Every entry has its id from the start, so an entry whose answer got lost is not stored twice. An entry the server refuses stays with the reason until it is discarded.
+
+The app also keeps a copy of the data last seen (`apps/web/src/lib/snapshot.ts`), without log recordings, photos and logins, and shows it with its date. Logging out removes the copy, an update of the app starts a new one. Everything else can only be changed with a connection.
+
 ### Value tracking
 
 The invested sum is the purchase price plus ordered and installed parts (price × quantity) plus service costs. Fuel is left out as a running cost. Each value estimate the owner enters (for example from mobile.de or an appraisal) is compared with what had been invested by its date: parts count from their install date, else from when they were added.
+
+## Live dashboards
+
+The page *Live-Daten* reads values over a Bluetooth OBD adapter (ELM327 compatible) or from the built-in simulator. The browser talks to the adapter, so it needs Web Bluetooth: Chrome or Edge on Android and computers, not Safari on an iPhone.
+
+- *Dashboards* arrange up to six values as dials, bars or numbers, each with an optional warning limit.
+- *Vollbild* shows only the gauges on black and keeps the screen on. *Spiegeln* mirrors them, so that a phone on the dashboard is readable as a reflection in the windscreen.
+- *Eigene Messwerte* ask a control unit for values that OBD-II does not define: a request of the services 01, 21 or 22 (`22F40C`), the control unit (`7E0` to `7E7`), and a formula with the answer bytes `A` to `D`, for example `(A*256+B)/10` or `signed(A)*256+B`. Other services are refused, so nothing is written to the car. The answer has to fit into one CAN frame.
+
+## Home Assistant and webhooks
+
+*Anbindungen* (in the settings and below the notifications) creates access keys. A key reads `/api/integrations/state` and nothing else: mileage, consumption, costs of the year, due dates, the size of the shopping list. Plates and VINs are left out. Sensors in the `configuration.yaml` of Home Assistant:
+
+```yaml
+rest:
+  - resource: https://virage.example.ts.net/api/integrations/state
+    scan_interval: 900
+    headers:
+      Authorization: !secret virage_authorization # "Bearer virage_…"
+    sensor:
+      - name: Golf mileage
+        unique_id: virage_golf_mileage
+        value_template: "{{ value_json.vehicles[0].mileageKm }}"
+        unit_of_measurement: km
+        device_class: distance
+        state_class: total_increasing
+      - name: Golf next service
+        unique_id: virage_golf_next_service
+        value_template: "{{ value_json.vehicles[0].next.title if value_json.vehicles[0].next else 'none' }}"
+      - name: Garage overdue
+        unique_id: virage_overdue
+        value_template: "{{ value_json.overdue }}"
+```
+
+Vehicles are in the order in which they were added; `selectattr('id', 'eq', '…')` picks one by its id.
+
+A webhook gets events as JSON by `POST`, for example at a webhook trigger of Home Assistant (`http://homeassistant.local:8123/api/webhook/<id>`):
+
+- `change`: every entry of the change log, with `vehicle`, `entity`, `action`, `label` and `diff` (`{ "mileageKm": [98000, 98400] }`).
+- `due`: what became due soon or overdue, with `items` and a ready-made `message`, between 9 and 21 o'clock.
+
+The app shows whether the last message arrived. Failed ones are not repeated, except for `due` when nobody at all could be reached. Redirects are not followed.
 
 ## Web app internals
 
@@ -218,12 +297,15 @@ It checks the whole archive before it changes anything and moves the replaced da
 
 *Fahrzeugakte* on a vehicle opens a print layout with master data, purchase and value, installed parts, versions, service history, consumption, documents and the last fault memory read-out. *Drucken oder als PDF sichern* opens the browser's print dialog, where it can be saved as PDF.
 
+*Datei erstellen* writes the same record with the chosen photos into a single HTML file, to send to a buyer for example. It opens in every browser, contains no scripts and loads nothing from the server or the internet. Plate and VIN can be hidden; they then disappear from notes and file names as well, but not from photos. Photos are made smaller and lose their metadata, such as where they were taken. The purchase price and the estimate are part of the record.
+
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `3000` | Port the server listens on |
 | `HOST` | `0.0.0.0` | Interface the server binds to |
 | `DATA_DIR` | `./data` (`/data` in Docker) | Database and uploads |
 | `APP_ORIGIN` | – | Address the app is opened with, e.g. `https://virage.example.ts.net`; turns on the passkey login |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | – | Turn on reading receipts, see [Reading receipts](#reading-receipts) |
 | `ALLOWED_HOSTS` | – | Comma-separated host names to accept while the login is off |
 | `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone of the daily backup |
 | `BACKUP_DIR` | `DATA_DIR/backups` | Daily backups and database copies made before migrations |
@@ -252,7 +334,7 @@ Forms open in a `Sheet`, further actions sit in an `ActionMenu` (a menu on large
 
 Charts are drawn with [uPlot](https://github.com/leeoniya/uPlot) (`apps/web/src/components/logs`). All plots of a page share one time axis: the crosshair shows the values of the same moment in each of them, and dragging, pinching or `+`/`-` zooms them together. A channel keeps its colour while others are switched on and off; the six colours stay apart for every kind of colour vision, and a recording to compare with is gray. The usual English value names of VCDS are shown in German (`apps/web/src/lib/channelNames.ts`), names that are not known stay as they are.
 
-`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. The app can be installed (*Add to Home Screen* on iPhones, *Install* in Chrome and Edge). A service worker (`apps/web/src/sw.ts`, only over https or on localhost) keeps the app itself, so it opens without a connection and says that the server is missing; data always comes from the server. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
+`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. The app can be installed (*Add to Home Screen* on iPhones, *Install* in Chrome and Edge). A service worker (`apps/web/src/sw.ts`, only over https or on localhost) keeps the app itself, so it opens without a connection. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
 
 ## Roadmap
 

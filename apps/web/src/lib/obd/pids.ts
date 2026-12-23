@@ -1,6 +1,9 @@
+import { compileFormula, type CustomPid } from '../types';
+
 /** OBD-II mode 01 PIDs (SAE J1979) that are useful live and widely supported by VW group engines. */
 
 export interface PidDefinition {
+  /** Two digits of the PID, or the id of an own value. */
   pid: string;
   name: string;
   unit: string;
@@ -10,6 +13,10 @@ export interface PidDefinition {
   /** Range for gauges. */
   min: number;
   max: number;
+  /** What an own value is asked with, instead of service 01 and the PID. */
+  request?: string;
+  /** CAN address of the control unit to ask; all of them without one. */
+  header?: string;
 }
 
 const a = (b: number[]) => b[0]!;
@@ -30,6 +37,12 @@ export const PIDS: PidDefinition[] = [
 ];
 
 export const PID_BY_CODE = new Map(PIDS.map((p) => [p.pid, p]));
+
+/** An own value as the adapter code reads it; undefined with a formula nobody can read. */
+export function customDefinition({ id, name, unit, request, header, formula, min, max }: CustomPid): PidDefinition | undefined {
+  const compiled = compileFormula(formula);
+  return compiled ? { pid: id, name, unit, min, max, request, header: header ?? undefined, bytes: compiled.bytes, decode: compiled.evaluate } : undefined;
+}
 
 /** PIDs shown before the supported list is known. */
 export const DEFAULT_PIDS = ['0C', '0D', '05', '0B'];

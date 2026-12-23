@@ -1,4 +1,17 @@
-import type { DocumentCategory, FixedCostKind, FuelType, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, WishPriority } from './constants.js';
+import type {
+  DocumentCategory,
+  FixedCostKind,
+  FuelType,
+  GaugeStyle,
+  PartCategory,
+  PartStatus,
+  PerformanceSegment,
+  ProjectStatus,
+  ServiceType,
+  StockUnit,
+  WebhookEvent,
+  WishPriority,
+} from './constants.js';
 
 /** JSON shapes of the API's answers. */
 
@@ -90,6 +103,150 @@ export interface Part {
   needsApproval: boolean;
   installedAt: string | null;
   installedMileageKm: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A value of a control unit that OBD-II does not define, read with an own request. */
+export interface CustomPid {
+  id: string;
+  name: string;
+  unit: string;
+  /** Service and identifier, e.g. "22F40C". */
+  request: string;
+  /** CAN address of the control unit, e.g. "7E1"; null asks all of them. */
+  header: string | null;
+  formula: string;
+  /** Range of the gauge. */
+  min: number;
+  max: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DashboardGauge {
+  /** Two digits of an OBD-II PID or the id of a `CustomPid`. */
+  pid: string;
+  style: GaugeStyle;
+  /** Marked as a warning from this value on. */
+  warnFrom: number | null;
+}
+
+export interface Dashboard {
+  id: string;
+  name: string;
+  gauges: DashboardGauge[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReceiptStatus {
+  /** Whether the server has a key for the Claude API. */
+  enabled: boolean;
+}
+
+/** What could be read on a photo; null for the rest. */
+export interface FuelReceipt {
+  date: string | null;
+  volumeMl: number | null;
+  totalCents: number | null;
+  station: string | null;
+  mileageKm: number | null;
+}
+
+export interface ServiceReceipt {
+  type: ServiceType | null;
+  title: string | null;
+  date: string | null;
+  mileageKm: number | null;
+  costCents: number | null;
+  workshop: string | null;
+}
+
+export interface Receipts {
+  fuel: FuelReceipt;
+  service: ServiceReceipt;
+}
+
+/** Lets another system read the state of the garage. */
+export interface AccessKey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** The secret is only known at this moment. */
+export interface CreatedAccessKey extends AccessKey {
+  secret: string;
+}
+
+/** An address that is told about events. */
+export interface Webhook {
+  id: string;
+  name: string;
+  url: string;
+  events: WebhookEvent[];
+  createdAt: string;
+  /** Last message, whether it arrived or not. */
+  lastSentAt: string | null;
+  lastError: string | null;
+}
+
+export interface GarageStateDue {
+  title: string;
+  status: DueInfo['status'];
+  date: string | null;
+  daysLeft: number | null;
+  kmLeft: number | null;
+}
+
+/** For sensors in Home Assistant and the like. Amounts are in euros. */
+export interface GarageState {
+  version: string;
+  vehicles: {
+    id: string;
+    name: string;
+    mileageKm: number | null;
+    litresPer100Km: number | null;
+    /** Service, parts, fixed costs and fuel of the current year. */
+    costsThisYear: number;
+    overdue: number;
+    dueSoon: number;
+    next: GarageStateDue | null;
+    due: GarageStateDue[];
+  }[];
+  overdue: number;
+  dueSoon: number;
+  partsToBuy: number;
+  partsOrdered: number;
+  lowStock: number;
+}
+
+/** A part still to be bought or fitted, from any project. */
+export interface ShoppingItem extends Part {
+  projectTitle: string;
+  vehicleLabel: string;
+}
+
+/** A consumable in the garage, such as oil or filters. */
+export interface StockItem {
+  id: string;
+  /** The vehicle it fits, if it is not for all of them. */
+  vehicleId: string | null;
+  name: string;
+  brand: string | null;
+  partNumber: string | null;
+  unit: StockUnit;
+  /** In thousandths of the unit, to keep sums exact. */
+  amountMilli: number;
+  /** Below this amount it is on the shopping list. */
+  minAmountMilli: number | null;
+  /** Price of one unit in euro cents. */
+  priceCents: number | null;
+  /** Where it is kept. */
+  place: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;

@@ -40,12 +40,14 @@ export const SCREENS: Screen[] = [
   { name: 'projects', url: () => '/projects' },
   { name: 'project', url: (ids) => `/projects/${ids.project}` },
   { name: 'project new', url: () => '/projects/new' },
+  { name: 'parts', url: () => '/parts' },
   { name: 'log', url: (ids) => `/logs/${ids.log}` },
   { name: 'coding', url: (ids) => `/vehicles/${ids.golf}/codings/${ids.coding}` },
   { name: 'live', url: () => '/live' },
   { name: 'service', url: () => '/service' },
   { name: 'settings', url: () => '/settings' },
   { name: 'notifications', url: () => '/notifications' },
+  { name: 'integrations', url: () => '/integrations' },
   { name: 'not found', url: () => '/gibt-es-nicht' },
   {
     name: 'search',
@@ -77,6 +79,43 @@ export const SCREENS: Screen[] = [
     name: 'part form',
     url: (ids) => `/projects/${ids.project}`,
     open: (page) => page.getByRole('button', { name: 'Teil hinzufügen' }).click(),
+  },
+  {
+    name: 'live dashboard',
+    url: () => '/live',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Simulator starten' }).click();
+      await page.getByRole('combobox', { name: 'Dashboard' }).selectOption('Rennstrecke');
+    },
+  },
+  {
+    name: 'full screen gauges',
+    url: () => '/live',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Simulator starten' }).click();
+      await page.getByRole('combobox', { name: 'Dashboard' }).selectOption('Rennstrecke');
+      await page.getByRole('button', { name: 'Vollbild' }).click();
+    },
+  },
+  {
+    name: 'dashboard form',
+    url: () => '/live',
+    open: (page) => page.getByRole('button', { name: 'Dashboard anlegen' }).click(),
+  },
+  {
+    name: 'own value form',
+    url: () => '/live',
+    open: (page) => page.getByRole('button', { name: 'Messwert anlegen' }).click(),
+  },
+  {
+    name: 'webhook form',
+    url: () => '/integrations',
+    open: (page) => page.getByRole('button', { name: 'Webhook anlegen' }).click(),
+  },
+  {
+    name: 'stock form',
+    url: () => '/parts',
+    open: (page) => page.getByRole('button', { name: 'Artikel hinzufügen' }).click(),
   },
   {
     name: 'service form',

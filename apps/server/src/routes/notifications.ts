@@ -5,7 +5,7 @@ import { buildCalendar } from '../calendar.js';
 import type { Orm } from '../db/client.js';
 import { type PushDeviceRow, pushDevices } from '../db/schema.js';
 import { listDueItems } from '../due.js';
-import { badRequest, HttpError, notFound } from '../errors.js';
+import { badRequest, failedElsewhere, HttpError, notFound } from '../errors.js';
 import { newId } from '../ids.js';
 import { todayIso } from '../maintenance.js';
 import { isPushService, pushKeys, type PushSender, pushTo } from '../push.js';
@@ -75,7 +75,7 @@ export async function notificationRoutes(app: App, { orm, sendPush, appOrigin }:
     } catch (error) {
       if (error instanceof HttpError) throw error;
       request.log.error({ err: error }, 'test notification failed');
-      throw new HttpError(502, 'the push service could not be reached or refused the message');
+      throw failedElsewhere('the push service could not be reached or refused the message');
     }
     return reply.code(204).send();
   });

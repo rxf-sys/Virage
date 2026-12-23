@@ -9,11 +9,12 @@ import {
   projectFields,
   type ProjectSummary,
   projectUpdate,
+  type ShoppingItem,
   type UpdatedProject,
 } from '@virage/shared';
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, or, sql } from 'drizzle-orm';
 import type { Db, Orm } from '../db/client.js';
-import { parts, type PartRow, projects, type ProjectRow } from '../db/schema.js';
+import { parts, type PartRow, projects, type ProjectRow, vehicles } from '../db/schema.js';
 import { notFound } from '../errors.js';
 import { createVersion, diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
@@ -47,6 +48,18 @@ export function projectTotals(rows: Pick<PartRow, 'status' | 'priceCents' | 'qua
   return { partCount, totalCents, spentCents };
 }
 
+/** What is still missing: planned parts of open projects and everything that is on its way. */
+export const listShopping = (orm: Orm): ShoppingItem[] =>
+  orm
+    .select({ part: parts, project: projects, vehicle: vehicles })
+    .from(parts)
+    .innerJoin(projects, eq(parts.projectId, projects.id))
+    .innerJoin(vehicles, eq(parts.vehicleId, vehicles.id))
+    .where(or(eq(parts.status, 'ordered'), and(eq(parts.status, 'planned'), ne(projects.status, 'done'))))
+    .orderBy(asc(vehicles.createdAt), asc(projects.createdAt), asc(parts.createdAt), asc(parts.id))
+    .all()
+    .map(({ part, project, vehicle }) => ({ ...part, projectTitle: project.title, vehicleLabel: vehicleLabel(vehicle) }));
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
@@ -64,6 +77,8 @@ export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
     const rows = orm.select().from(projects).orderBy(desc(projects.updatedAt)).all();
     return rows.map((p) => summary(orm, p));
   });
+
+  app.get('/api/shopping-list', async (): Promise<ShoppingItem[]> => listShopping(orm));
 
   app.get('/api/vehicles/:id/projects', { schema: { params: idParams } }, async (request): Promise<ProjectSummary[]> => {
     const vehicle = requireVehicle(orm, request.params.id);

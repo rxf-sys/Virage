@@ -1,5 +1,22 @@
 import * as z from 'zod';
-import { DOCUMENT_CATEGORIES, FIXED_COST_KINDS, FUEL_TYPES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PAYMENT_INTERVALS, PROJECT_STATUSES, SERVICE_TYPES, WISH_PRIORITIES } from './constants.js';
+import {
+  DOCUMENT_CATEGORIES,
+  FIXED_COST_KINDS,
+  FUEL_TYPES,
+  GAUGE_STYLES,
+  IMAGE_WIDTHS,
+  MAX_GAUGES,
+  PART_CATEGORIES,
+  PART_STATUSES,
+  PAYMENT_INTERVALS,
+  PROJECT_STATUSES,
+  RECEIPT_KINDS,
+  SERVICE_TYPES,
+  STOCK_UNITS,
+  WEBHOOK_EVENTS,
+  WISH_PRIORITIES,
+} from './constants.js';
+import { compileFormula } from './formula.js';
 
 /**
  * Request bodies and queries of the API. The server validates with these schemas, the web app uses their types.
@@ -107,6 +124,76 @@ export const partUpdate = changesOf(partFields);
 export type PartCreate = z.input<typeof partCreate>;
 export type PartUpdate = z.input<typeof partUpdate>;
 
+const MAX_AMOUNT = 1_000_000_000;
+export const stockFields = z.object({
+  vehicleId: reference.nullable(),
+  name: text(120),
+  brand: optionalText(60),
+  partNumber: optionalText(60),
+  unit: z.enum(STOCK_UNITS),
+  amountMilli: integer(0, MAX_AMOUNT),
+  minAmountMilli: integer(1, MAX_AMOUNT).nullable(),
+  priceCents: integer(0, MAX_CENTS).nullable(),
+  place: optionalText(120),
+  notes: optionalText(MAX_NOTES),
+});
+export const stockCreate = stockFields.partial().required({ name: true, unit: true, amountMilli: true });
+export const stockUpdate = changesOf(stockFields);
+/** Taken out if negative. */
+export const stockMove = z.object({ changeMilli: integer(-MAX_AMOUNT, MAX_AMOUNT).refine((change) => change !== 0, 'must not be 0') });
+export type StockCreate = z.input<typeof stockCreate>;
+export type StockUpdate = z.input<typeof stockUpdate>;
+export type StockMove = z.input<typeof stockMove>;
+
+export const receiptParams = z.object({ kind: z.enum(RECEIPT_KINDS) });
+
+export const accessKeyCreate = z.object({ name: text(60) });
+export type AccessKeyCreate = z.input<typeof accessKeyCreate>;
+
+export const webhookFields = z.object({
+  name: text(60),
+  url: z.url({ protocol: /^https?$/ }).max(2000),
+  events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).transform((events) => [...new Set(events)]),
+});
+export type WebhookCreate = z.input<typeof webhookFields>;
+
+const gaugeLimit = z.number().min(-1_000_000).max(1_000_000);
+
+const customPidFields = z.object({
+  name: text(60),
+  unit: z.string().trim().max(12),
+  // Only services that read. Nothing here may write to a control unit or start a routine in it.
+  request: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^(01[0-9A-F]{2}|21[0-9A-F]{2}|22[0-9A-F]{4})$/, 'must be a request that reads, like 22F40C'),
+  header: z
+    .string()
+    .regex(/^7E[0-7]$/)
+    .nullable()
+    .default(null),
+  formula: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((formula) => compileFormula(formula) !== null, 'must be a formula like (A*256+B)/10'),
+  min: gaugeLimit,
+  max: gaugeLimit,
+});
+export const customPidInput = customPidFields.refine(({ min, max }) => min < max, { path: ['max'], message: 'must be greater than min' });
+export type CustomPidInput = z.input<typeof customPidInput>;
+
+export const dashboardInput = z.object({
+  name: text(60),
+  gauges: z
+    .array(z.object({ pid: z.string().regex(/^([0-9A-F]{2}|[\w-]{8,40})$/), style: z.enum(GAUGE_STYLES), warnFrom: gaugeLimit.nullable().default(null) }))
+    .min(1)
+    .max(MAX_GAUGES)
+    .refine((gauges) => new Set(gauges.map(({ pid }) => pid)).size === gauges.length, 'must not show a value twice'),
+});
+export type DashboardInput = z.input<typeof dashboardInput>;
+
 export const versionCreate = z.object({ label: text(120), note: optionalText(MAX_NOTES).optional() });
 export type VersionCreate = z.input<typeof versionCreate>;
 export const compareQuery = z.object({ from: reference, to: reference.optional() });
@@ -125,7 +212,9 @@ export const serviceFields = z.object({
   notes: optionalText(MAX_NOTES),
   fileId: reference.nullable(),
 });
-export const serviceCreate = serviceFields.partial().required({ type: true, title: true, date: true });
+/** Entries made offline bring their id along, so that a repeated request does not store them twice. */
+const clientId = { id: z.uuid().optional() };
+export const serviceCreate = serviceFields.partial().required({ type: true, title: true, date: true }).extend(clientId);
 export const serviceUpdate = changesOf(serviceFields);
 export type ServiceCreate = z.input<typeof serviceCreate>;
 
@@ -153,9 +242,12 @@ export const fuelFields = z.object({
   station: optionalText(120),
   notes: optionalText(MAX_NOTES),
 });
-export const fuelCreate = fuelFields.partial().required({ date: true, mileageKm: true, volumeMl: true, totalCents: true });
+export const fuelCreate = fuelFields.partial().required({ date: true, mileageKm: true, volumeMl: true, totalCents: true }).extend(clientId);
 export const fuelUpdate = changesOf(fuelFields);
 export type FuelCreate = z.input<typeof fuelCreate>;
+
+export const mileageReading = z.object({ mileageKm: integer(0, MAX_KM) });
+export type MileageReading = z.input<typeof mileageReading>;
 
 export const fixedCostFields = z.object({
   kind: z.enum(FIXED_COST_KINDS),

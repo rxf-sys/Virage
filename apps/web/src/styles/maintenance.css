@@ -82,3 +82,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Photo of a receipt at the top of a form. */
+.receipt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+.receipt .notice {
+  align-self: stretch;
+}

@@ -62,7 +62,7 @@ for (const screen of SCREENS) {
 
 test('list entries leave room for their text on phones', async ({ page }) => {
   test.skip(page.viewportSize()!.width > 720, 'phones only');
-  for (const name of ['vehicle service', 'vehicle build', 'vehicle data', 'project']) {
+  for (const name of ['vehicle service', 'vehicle build', 'vehicle data', 'project', 'parts']) {
     await openScreen(page, SCREENS.find((s) => s.name === name)!);
     const widths = await page.locator('.list__main').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
     expect(widths.length).toBeGreaterThan(0);

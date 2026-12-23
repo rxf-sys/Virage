@@ -28,13 +28,13 @@ import {
   type VehicleRow,
   vehicles,
 } from '../db/schema.js';
-import { badRequest, notFound } from '../errors.js';
+import { badRequest, conflict, notFound } from '../errors.js';
 import { computeRunningCosts, paymentDates } from '../fixedCosts.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue, todayIso } from '../maintenance.js';
 import type { App } from '../validation.js';
-import { requireVehicle, vehicleLabel } from './vehicles.js';
+import { raiseMileage, requireVehicle, vehicleLabel } from './vehicles.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -145,18 +145,7 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
         });
       }
     }
-    const vehicle = findVehicle(tx, entry.vehicleId);
-    if (vehicle && entry.mileageKm !== null && (vehicle.mileageKm === null || entry.mileageKm > vehicle.mileageKm)) {
-      tx.update(vehicles).set({ mileageKm: entry.mileageKm, updatedAt: now }).where(eq(vehicles.id, vehicle.id)).run();
-      recordChange(tx, {
-        vehicleId: vehicle.id,
-        entity: 'vehicle',
-        entityId: vehicle.id,
-        action: 'update',
-        label: vehicleLabel(vehicle),
-        diff: { mileageKm: [vehicle.mileageKm, entry.mileageKm] },
-      });
-    }
+    raiseMileage(tx, entry.vehicleId, entry.mileageKm);
   }
 
   // Service book
@@ -190,11 +179,16 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
       const input = request.body;
       const vehicleId = request.params.id;
       requireVehicle(orm, vehicleId);
+      const known = input.id && orm.select().from(serviceEntries).where(eq(serviceEntries.id, input.id)).get();
+      if (known) {
+        if (known.vehicleId !== vehicleId) throw conflict('id is taken');
+        return known;
+      }
       if (!fileBelongs(vehicleId, input.fileId)) throw badRequest('fileId is not a file of this vehicle');
       const entry = orm.transaction((tx) => {
         const row = tx
           .insert(serviceEntries)
-          .values({ ...input, type: input.type!, title: input.title!, date: input.date!, id: newId(), vehicleId })
+          .values({ ...input, type: input.type!, title: input.title!, date: input.date!, id: input.id ?? newId(), vehicleId })
           .returning()
           .get();
         recordChange(tx, {

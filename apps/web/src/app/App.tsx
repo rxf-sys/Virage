@@ -4,9 +4,16 @@ import { I18nProvider } from 'react-aria-components';
 import { RouterProvider } from 'react-router';
 import { DATA_CHANGED_EVENT } from '../lib/api';
 import { createQueryClient } from '../lib/queryClient';
+import { keepSnapshot, restoreSnapshot } from '../lib/snapshot';
 
 export function App({ router }: Pick<ComponentProps<typeof RouterProvider>, 'router'>) {
-  const [queryClient] = useState(createQueryClient);
+  const [queryClient] = useState(() => {
+    const client = createQueryClient();
+    restoreSnapshot(client);
+    return client;
+  });
+
+  useEffect(() => keepSnapshot(queryClient), [queryClient]);
 
   // One change often shows in several places: a service entry completes reminders, raises the mileage
   // and the costs and appears in the history. So everything on screen reloads after each change.

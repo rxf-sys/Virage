@@ -20,10 +20,16 @@ import { vehicleRoutes } from './routes/vehicles.js';
 import { backupRoutes } from './routes/backup.js';
 import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
+import type { ReceiptReader } from './receipts.js';
+import { receiptRoutes } from './routes/receipts.js';
+import { dashboardRoutes } from './routes/dashboards.js';
+import { announceChanges, integrationRoutes } from './routes/integrations.js';
+import { stockRoutes } from './routes/stock.js';
 import { wishlistRoutes } from './routes/wishlist.js';
 import { type PushSender, sendWebPush } from './push.js';
 import { registerSecurity } from './security.js';
 import { createThumbnails } from './thumbnails.js';
+import { postWebhook, type WebhookSender } from './webhooks.js';
 import { type App, type ZodTypeProvider, zodValidator } from './validation.js';
 
 export interface AppOptions {
@@ -42,6 +48,10 @@ export interface AppOptions {
   allowedHosts?: string[];
   /** Replaces the push services in tests. */
   sendPush?: PushSender;
+  /** Replaces the calls to other systems in tests. */
+  sendWebhook?: WebhookSender;
+  /** Reads photos of receipts. Left out, the app does not offer it. */
+  readReceipt?: ReceiptReader;
   logger?: boolean;
 }
 
@@ -49,7 +59,7 @@ const packageFile = new URL('../package.json', import.meta.url);
 export const APP_VERSION = (JSON.parse(fs.readFileSync(packageFile, 'utf8')) as { version: string }).version;
 
 export async function buildApp(options: AppOptions): Promise<App> {
-  const { db, uploadsDir, cacheDir, backupsDir, webDist, appOrigin, allowedHosts = [], sendPush = sendWebPush, logger = false } = options;
+  const { db, uploadsDir, cacheDir, backupsDir, webDist, appOrigin, allowedHosts = [], sendPush = sendWebPush, sendWebhook = postWebhook, readReceipt, logger = false } = options;
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(zodValidator);
   registerErrorHandler(app);
@@ -75,6 +85,9 @@ export async function buildApp(options: AppOptions): Promise<App> {
     });
   });
 
+  // Before the routes: hooks only apply to what is registered after them.
+  announceChanges(app, db.orm, sendWebhook);
+
   const thumbnails = createThumbnails(cacheDir);
   await app.register(vehicleRoutes, { orm: db.orm, uploadsDir, thumbnails });
   await app.register(fileRoutes, { orm: db.orm, uploadsDir, thumbnails });
@@ -87,9 +100,13 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await app.register(fixedCostRoutes, { orm: db.orm });
   await app.register(codingRoutes, { orm: db.orm });
   await app.register(faultRoutes, { orm: db.orm });
+  await app.register(stockRoutes, { orm: db.orm });
   await app.register(wishlistRoutes, { orm: db.orm });
   await app.register(valueRoutes, { orm: db.orm });
   await app.register(notificationRoutes, { orm: db.orm, sendPush, appOrigin });
+  await app.register(receiptRoutes, { readReceipt });
+  await app.register(dashboardRoutes, { orm: db.orm });
+  await app.register(integrationRoutes, { orm: db.orm, sendWebhook, version: APP_VERSION });
   await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir });
 
   if (serveWeb) {

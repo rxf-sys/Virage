@@ -94,4 +94,14 @@ describe('vehicles API', () => {
       expect(res.statusCode).toBe(404);
     }
   });
+
+  it('raises the mileage, but does not lower it', async () => {
+    const { id } = (await create()).json();
+    const read = async (mileageKm: number) => {
+      const res = await ctx.app.inject({ method: 'POST', url: `/api/vehicles/${id}/mileage`, payload: { mileageKm } });
+      return res.json().mileageKm;
+    };
+    expect(await read(200_000)).toBe(200_000);
+    expect(await read(199_000)).toBe(200_000);
+  });
 });

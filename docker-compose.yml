@@ -12,5 +12,8 @@ services:
       APP_ORIGIN: ${APP_ORIGIN:-}
       # Decides when the daily backup is due.
       TZ: ${TZ:-Europe/Berlin}
+      # Optional: reading receipts with the Claude API, at the prices of the chosen model.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     volumes:
       - ./data:/data

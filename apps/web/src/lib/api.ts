@@ -5,12 +5,19 @@ import type {
   RegistrationResponseJSON,
 } from '@simplewebauthn/browser';
 import type {
+  AccessKey,
+  AccessKeyCreate,
   AuthStatus,
   CalendarFeed,
   Change,
   CodingScan,
   Comparison,
   CostSummary,
+  CreatedAccessKey,
+  CustomPid,
+  CustomPidInput,
+  Dashboard,
+  DashboardInput,
   DocumentCategory,
   DocumentUpdate,
   EstimateCreate,
@@ -21,6 +28,10 @@ import type {
   FixedCostCreate,
   FixedCostUpdate,
   FuelCreate,
+  ImageWidth,
+  ReceiptKind,
+  Receipts,
+  ReceiptStatus,
   FuelEntry,
   FuelLog,
   Hotspot,
@@ -30,6 +41,7 @@ import type {
   LogPerformance,
   LogSummary,
   LogUpdate,
+  MileageReading,
   Part,
   PartCreate,
   PartUpdate,
@@ -46,6 +58,11 @@ import type {
   ReminderCreate,
   ServiceCreate,
   ServiceEntry,
+  ShoppingItem,
+  StockCreate,
+  StockItem,
+  StockMove,
+  StockUpdate,
   StoredFile,
   UpdatedProject,
   ValueEstimate,
@@ -56,6 +73,8 @@ import type {
   VehicleValue,
   VersionCreate,
   VersionSummary,
+  Webhook,
+  WebhookCreate,
   WishCreate,
   WishItem,
   Wishlist,
@@ -78,10 +97,31 @@ export const LOGIN_REQUIRED_EVENT = 'virage:login-required';
 /** Fired on `window` after every request that may have changed data on the server. */
 export const DATA_CHANGED_EVENT = 'virage:data-changed';
 
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+/** The server gave no answer. Whether it got the request is not known. */
+export class ConnectionError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Keine Verbindung zum Server.', options);
+    this.name = 'ConnectionError';
+  }
+}
+
+/** Fired on `window` when a request got no answer. */
+export const CONNECTION_FAILED_EVENT = 'virage:connection-failed';
+
+/** A proxy in front of the server answers with these when the server itself does not. */
+const NO_ANSWER = [502, 504];
+
+function connectionFailed(options?: ErrorOptions) {
+  window.dispatchEvent(new Event(CONNECTION_FAILED_EVENT));
+  return new ConnectionError(options);
+}
+
+/** A successful response, or an error with what the server said. */
+async function send(url: string, init: RequestInit): Promise<Response> {
   const res = await fetch(url, init).catch((error: unknown) => {
-    throw new Error('Keine Verbindung zum Server.', { cause: error });
+    throw connectionFailed({ cause: error });
   });
+  if (NO_ANSWER.includes(res.status)) throw connectionFailed();
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
     let message = `${res.status} ${res.statusText}`;
@@ -93,6 +133,11 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(res.status, message);
   }
+  return res;
+}
+
+async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(url, init);
   const body = (res.status === 204 ? undefined : await res.json()) as T;
   if (init.method) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
   return body;
@@ -103,6 +148,9 @@ const json = (method: string, body: unknown): RequestInit => ({
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
 });
+
+/** For entries that can wait on the device, so nobody has to watch a request that goes nowhere. */
+const soon = (init: RequestInit): RequestInit => ({ ...init, signal: AbortSignal.timeout(8000) });
 
 export const api = {
   authStatus: () => request<AuthStatus>('/api/auth'),
@@ -137,6 +185,8 @@ export const api = {
     const query = category ? `?category=${category}` : '';
     return request<StoredFile>(`/api/vehicles/${encodeURIComponent(vehicleId)}/files${query}`, { method: 'POST', body });
   },
+  /** A photo in one of the smaller sizes; the original if the server cannot make it smaller. */
+  getPhoto: async (id: string, width: ImageWidth) => (await send(`${fileUrl(id)}?w=${width}`, {})).blob(),
   /** Uploads an image as the vehicle's 2D side view, replacing the previous one. */
   uploadSideView: (vehicleId: string, file: File) => {
     const body = new FormData();
@@ -147,6 +197,33 @@ export const api = {
   listExpiringDocuments: () => request<ExpiringDocument[]>('/api/documents/expiring'),
   deleteFile: (id: string) => request<void>(`/api/files/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
+  listAccessKeys: () => request<AccessKey[]>('/api/access-keys'),
+  createAccessKey: (input: AccessKeyCreate) => request<CreatedAccessKey>('/api/access-keys', json('POST', input)),
+  deleteAccessKey: (id: string) => request<void>(`/api/access-keys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listWebhooks: () => request<Webhook[]>('/api/webhooks'),
+  createWebhook: (input: WebhookCreate) => request<Webhook>('/api/webhooks', json('POST', input)),
+  testWebhook: (id: string) => request<void>(`/api/webhooks/${encodeURIComponent(id)}/test`, { method: 'POST' }),
+  deleteWebhook: (id: string) => request<void>(`/api/webhooks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  receiptStatus: () => request<ReceiptStatus>('/api/receipts'),
+  readReceipt: <K extends ReceiptKind>(kind: K, photo: File) => {
+    const body = new FormData();
+    body.append('file', photo);
+    return request<Receipts[K]>(`/api/receipts/${kind}`, { method: 'POST', body });
+  },
+  listDashboards: () => request<Dashboard[]>('/api/dashboards'),
+  createDashboard: (input: DashboardInput) => request<Dashboard>('/api/dashboards', json('POST', input)),
+  updateDashboard: (id: string, input: DashboardInput) => request<Dashboard>(`/api/dashboards/${encodeURIComponent(id)}`, json('PUT', input)),
+  deleteDashboard: (id: string) => request<void>(`/api/dashboards/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listCustomPids: () => request<CustomPid[]>('/api/custom-pids'),
+  createCustomPid: (input: CustomPidInput) => request<CustomPid>('/api/custom-pids', json('POST', input)),
+  updateCustomPid: (id: string, input: CustomPidInput) => request<CustomPid>(`/api/custom-pids/${encodeURIComponent(id)}`, json('PUT', input)),
+  deleteCustomPid: (id: string) => request<void>(`/api/custom-pids/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  shoppingList: () => request<ShoppingItem[]>('/api/shopping-list'),
+  listStock: () => request<StockItem[]>('/api/stock'),
+  createStock: (input: StockCreate) => request<StockItem>('/api/stock', json('POST', input)),
+  updateStock: (id: string, input: StockUpdate) => request<StockItem>(`/api/stock/${encodeURIComponent(id)}`, json('PATCH', input)),
+  moveStock: (id: string, input: StockMove) => request<StockItem>(`/api/stock/${encodeURIComponent(id)}/move`, json('POST', input)),
+  deleteStock: (id: string) => request<void>(`/api/stock/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listProjects: () => request<ProjectSummary[]>('/api/projects'),
   listVehicleParts: (vehicleId: string) => request<Part[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/parts`),
   listVehicleProjects: (vehicleId: string) =>
@@ -175,7 +252,7 @@ export const api = {
   listService: (limit = 20) => request<ServiceEntry[]>(`/api/service?limit=${limit}`),
   listVehicleService: (vehicleId: string) => request<ServiceEntry[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`),
   createService: (vehicleId: string, input: ServiceCreate) =>
-    request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, json('POST', input)),
+    request<ServiceEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/service`, soon(json('POST', input))),
   vehiclePerformance: (vehicleId: string) => request<LogPerformance[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/performance`),
   listFaultScans: (vehicleId: string) => request<FaultScan[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fault-scans`),
   saveFaultScan: (vehicleId: string, input: FaultScanCreate) =>
@@ -196,8 +273,10 @@ export const api = {
   setPurchase: (vehicleId: string, purchasePriceCents: number | null, purchaseDate: string | null) =>
     request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}`, json('PATCH', { purchasePriceCents, purchaseDate })),
   getFuelLog: (vehicleId: string) => request<FuelLog>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`),
+  raiseMileage: (vehicleId: string, input: MileageReading) =>
+    request<Vehicle>(`/api/vehicles/${encodeURIComponent(vehicleId)}/mileage`, soon(json('POST', input))),
   createFuel: (vehicleId: string, input: FuelCreate) =>
-    request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, json('POST', input)),
+    request<FuelEntry>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fuel`, soon(json('POST', input))),
   deleteFuel: (id: string) => request<void>(`/api/fuel/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   deleteService: (id: string) => request<void>(`/api/service/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   listReminders: () => request<Reminder[]>('/api/reminders'),

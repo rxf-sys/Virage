@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { EmptyNote, EmptyState } from '../components/EmptyState';
-import { ErrorNotice } from '../components/ErrorNotice';
+import { QueryError } from '../components/QueryError';
 import { Icon } from '../components/Icon';
 import { CostOverview } from '../components/maintenance/CostOverview';
 import { ExpiringDocumentList } from '../components/documents/ExpiringDocumentList';
@@ -11,8 +11,8 @@ import { ServiceList } from '../components/maintenance/ServiceList';
 import { PageHeader } from '../components/PageHeader';
 import { Section } from '../components/Section';
 import { SheetButton } from '../components/Sheet';
-import { api } from '../lib/api';
 import { needsAttention } from '../lib/maintenance';
+import { submitEntry } from '../lib/outbox';
 import { queries } from '../lib/queries';
 
 export function ServicePage() {
@@ -41,7 +41,7 @@ export function ServicePage() {
         add={
           vehicles.data && hasVehicles ? (
             <SheetButton label="Wartung eintragen" primary>
-              <ServiceEntryForm vehicles={vehicles.data} onSubmit={(vehicleId, input) => api.createService(vehicleId, input)} />
+              <ServiceEntryForm vehicles={vehicles.data} onSubmit={(vehicleId, input) => submitEntry(vehicleId, { kind: 'service', input })} />
             </SheetButton>
           ) : undefined
         }
@@ -71,7 +71,7 @@ export function ServicePage() {
               </Link>
             }
           >
-            {documents.error && <ErrorNotice error={documents.error} onRetry={documents.refetch} />}
+            <QueryError query={documents} />
             {reminders.data && attention === 0 && (
               <EmptyNote icon="reminder">
                 {reminders.data.length === 0 && (documents.data?.length ?? 0) === 0

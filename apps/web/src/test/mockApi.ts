@@ -1,5 +1,10 @@
 import { vi } from 'vitest';
 import type {
+  CustomPid,
+  Dashboard,
+  Receipts,
+  AccessKey,
+  Webhook,
   AuthStatus,
   CalendarFeed,
   Change,
@@ -17,6 +22,8 @@ import type {
   PushStatus,
   Reminder,
   ServiceEntry,
+  ShoppingItem,
+  StockItem,
   StoredFile,
   Vehicle,
   VehicleCosts,
@@ -211,6 +218,13 @@ export interface MockData {
   expiring?: ExpiringDocument[];
   faultScans?: FaultScan[];
   wishlist?: Wishlist;
+  shoppingList?: ShoppingItem[];
+  stock?: StockItem[];
+  /** What the server reads on a photo, or the message it fails with. Left out, it has no key for that. */
+  receipts?: Receipts | string;
+  dashboards?: Dashboard[];
+  customPids?: CustomPid[];
+  webhooks?: Webhook[];
   value?: VehicleValue;
 }
 
@@ -245,10 +259,15 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
+  const stock = [...(data.stock ?? [])];
+  const accessKeys: AccessKey[] = [];
+  const network = { down: false };
+
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = typeof input === 'string' ? input : input.toString();
     const method = init.method ?? 'GET';
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined;
+    if (network.down) throw new TypeError('Failed to fetch');
     calls.push({ method, url, body });
 
     if (url === '/api/auth') return json(data.auth ?? { required: false });
@@ -256,6 +275,29 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (url === '/api/calendar') {
       if (method !== 'GET') calendar = { path: method === 'POST' ? '/api/calendar/secret/virage.ics' : null };
       return method === 'DELETE' ? new Response(null, { status: 204 }) : json(calendar);
+    }
+    if (url === '/api/receipts') return json({ enabled: data.receipts !== undefined });
+    const receiptMatch = /^\/api\/receipts\/(fuel|service)$/.exec(url);
+    if (receiptMatch && data.receipts) {
+      if (typeof data.receipts === 'string') return json({ message: data.receipts }, 424);
+      return json(data.receipts[receiptMatch[1] as keyof Receipts]);
+    }
+    if (url === '/api/dashboards') return method === 'GET' ? json(data.dashboards ?? []) : json({ id: 'd9', createdAt: '', updatedAt: '', ...body }, 201);
+    if (url === '/api/custom-pids') return json(data.customPids ?? []);
+    if (url === '/api/webhooks') return json(data.webhooks ?? []);
+    if (url === '/api/access-keys') {
+      if (method === 'GET') return json(accessKeys);
+      const key = { id: 'k1', name: body.name, createdAt: '2026-12-01T10:00:00.000Z', lastUsedAt: null };
+      accessKeys.push(key);
+      return json({ ...key, secret: 'virage_secret' }, 201);
+    }
+    if (url === '/api/shopping-list') return json(data.shoppingList ?? []);
+    if (url === '/api/stock' && method === 'GET') return json(stock);
+    const stockMove = /^\/api\/stock\/([^/]+)\/move$/.exec(url);
+    if (stockMove) {
+      const item = stock.find((s) => s.id === stockMove[1])!;
+      item.amountMilli += body.changeMilli;
+      return json(item);
     }
     if (url === '/api/push') return json(data.push ?? { publicKey: 'AAAA', devices: [] });
     if (url === '/api/health') return json({ status: 'ok' });
@@ -351,6 +393,12 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       fixedCosts.push(created);
       return json(created, 201);
     }
+    const mileage = /^\/api\/vehicles\/([^/]+)\/mileage$/.exec(url);
+    if (mileage) {
+      const vehicle = vehicles.find((v) => v.id === mileage[1])!;
+      vehicle.mileageKm = Math.max(vehicle.mileageKm ?? 0, body.mileageKm);
+      return json(vehicle);
+    }
     if (sub && method === 'POST' && sub[2] === 'fuel') {
       const created = { ...body, id: `f${fuel.entries.length + 1}`, vehicleId: sub[1] };
       fuel.entries.unshift(created);
@@ -418,5 +466,5 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
   });
 
   vi.stubGlobal('fetch', fetchMock);
-  return { calls, vehicles };
+  return { calls, vehicles, network };
 }

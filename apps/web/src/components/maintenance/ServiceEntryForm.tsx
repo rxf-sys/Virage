@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { parseInteger, vehicleTitle } from '../../lib/format';
 import { isoToday } from '../../lib/maintenance';
-import { parseEuro } from '../../lib/money';
+import { centsToInput, parseEuro } from '../../lib/money';
 import {
   DOCUMENT_CATEGORY_LABELS,
   SERVICE_TYPES,
   SERVICE_TYPE_LABELS,
   type ServiceCreate,
+  type ServiceReceipt,
   type ServiceType,
   type StoredFile,
   type Vehicle,
 } from '../../lib/types';
 import { Field } from '../Field';
+import { ReceiptPhoto } from '../receipts/ReceiptPhoto';
 import { SelectField } from '../SelectField';
 import { SheetForm } from '../Sheet';
+
+const RECEIPT_LABELS = { type: 'Art', title: 'Bezeichnung', date: 'Datum', mileageKm: 'Kilometerstand', costCents: 'Kosten', workshop: 'Werkstatt' };
 
 interface ServiceEntryFormProps {
   /** Vehicles to choose from; without them the entry belongs to the vehicle of the page. */
@@ -59,8 +63,19 @@ export function ServiceEntryForm({ vehicles, documents = [], onSubmit }: Service
       });
   }
 
+  function fill(receipt: ServiceReceipt) {
+    if (receipt.type) setType(receipt.type);
+    if (receipt.title) setTitle(receipt.title);
+    if (receipt.date) setDate(receipt.date);
+    if (receipt.mileageKm !== null) setMileage(String(receipt.mileageKm));
+    if (receipt.costCents !== null) setCost(centsToInput(receipt.costCents));
+    if (receipt.workshop) setWorkshop(receipt.workshop);
+    setErrors({});
+  }
+
   return (
     <SheetForm submitLabel="Eintragen" note="Passende Erinnerungen werden automatisch zurückgesetzt." onSubmit={submit}>
+      <ReceiptPhoto kind="service" labels={RECEIPT_LABELS} onRead={fill} />
       {vehicles && (
         <SelectField label="Fahrzeug" options={vehicles.map((v) => [v.id, vehicleTitle(v)] as const)} value={vehicleId} onChange={setVehicleId} error={errors.vehicle} />
       )}
