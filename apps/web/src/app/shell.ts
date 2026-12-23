@@ -7,6 +7,7 @@ export interface ShellState {
   theme: ThemeChoice;
   chooseTheme: (choice: ThemeChoice) => void;
   serverStatus: ServerStatus;
+  openSearch: () => void;
 }
 
 export const useShell = () => useOutletContext<ShellState>();

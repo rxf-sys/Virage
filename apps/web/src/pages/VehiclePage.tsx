@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { VehicleFaults } from '../components/faults/VehicleFaults';
@@ -28,7 +28,12 @@ export function VehiclePage() {
   const tab = resolveTab(searchParams.get('tab'));
   const selectTab = (next: VehicleTab) => setSearchParams(next === 'overview' ? {} : { tab: next }, { replace: true });
   const navigate = useNavigate();
-  const vehicle = useQuery(queries.vehicle(id));
+  const queryClient = useQueryClient();
+  const vehicle = useQuery({
+    ...queries.vehicle(id),
+    // Coming from the garage, the page is there at once and its picture can move into place.
+    placeholderData: () => queryClient.getQueryData(queries.vehicles().queryKey)?.find((v) => v.id === id),
+  });
   const files = useQuery(queries.vehicleFiles(id));
   const { busy, error, run } = useAction();
 

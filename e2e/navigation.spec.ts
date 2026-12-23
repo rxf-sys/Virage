@@ -58,3 +58,36 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
   });
 }
+
+test('the search opens with the keyboard and leads to a tab of a vehicle', async ({ page }) => {
+  await openScreen(page, SCREENS.find((s) => s.name === 'live')!);
+  await page.keyboard.press('Control+k');
+  await page.getByRole('searchbox', { name: 'Suchen' }).fill('golf tanken');
+  await expect(page.getByRole('menuitem')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/vehicles\/.+\?tab=service$/);
+  await expect(page.locator('.palette')).toHaveCount(0);
+});
+
+test('the picture of a vehicle moves from the garage to its page and back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openScreen(page, SCREENS.find((s) => s.name === 'garage')!);
+  test.skip(!(await page.evaluate(() => 'startViewTransition' in document)), 'no view transitions in this browser');
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    const moved: boolean[] = [];
+    Object.assign(window, { moved });
+    document.startViewTransition = (update) => {
+      const transition = start(update);
+      void transition.ready.then(() => {
+        moved.push(document.getAnimations().some(({ effect }) => (effect as KeyframeEffect).pseudoElement === '::view-transition-group(vehicle-image)'));
+      });
+      return transition;
+    };
+  });
+  const moved = () => page.evaluate(() => (window as unknown as { moved: boolean[] }).moved);
+  await page.locator('.vehicle-card').first().click();
+  await expect.poll(moved).toEqual([true]);
+  await page.goBack();
+  await expect.poll(moved).toEqual([true, true]);
+});

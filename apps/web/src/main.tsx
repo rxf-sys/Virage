@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter } from 'react-router';
 import { App } from './app/App';
-import { preloadPages, routes } from './app/routes';
+import { createAppRouter } from './app/createAppRouter';
+import { preloadPages } from './app/routes';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';
@@ -22,7 +22,7 @@ if (!root) throw new Error('Root element #root not found');
 
 createRoot(root).render(
   <StrictMode>
-    <App router={createBrowserRouter(routes)} />
+    <App router={createAppRouter()} />
   </StrictMode>,
 );
 

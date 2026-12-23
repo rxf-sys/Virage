@@ -45,6 +45,22 @@ export const SCREENS: Screen[] = [
   { name: 'settings', url: () => '/settings' },
   { name: 'not found', url: () => '/gibt-es-nicht' },
   {
+    name: 'search',
+    url: () => '/projects',
+    open: async (page) => {
+      await page.keyboard.press('Control+k');
+      await page.getByRole('menuitem', { name: 'Garage' }).waitFor();
+    },
+  },
+  {
+    name: 'search without results',
+    url: () => '/projects',
+    open: async (page) => {
+      await page.keyboard.press('Control+k');
+      await page.getByRole('searchbox', { name: 'Suchen' }).fill('xyz');
+    },
+  },
+  {
     name: 'project delete confirmation',
     url: (ids) => `/projects/${ids.project}`,
     open: (page) => choose(page, 'Aktionen für das Projekt', 'Projekt löschen'),

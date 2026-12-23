@@ -6,6 +6,12 @@ import { App } from './App';
 import { RouteError } from './RouteError';
 import { preloadPages, routes } from './routes';
 
+// jsdom has no canvas. What the plots do is tested in a browser, see e2e/charts.spec.ts.
+vi.mock('../components/logs/plot', () => ({
+  plotData: vi.fn(),
+  createPlot: () => ({ cursor: {}, destroy: vi.fn(), setSize: vi.fn(), setData: vi.fn(), setScale: vi.fn(), setCursor: vi.fn(), valToPos: () => 0 }),
+}));
+
 function renderAt(path: string) {
   return render(<App router={createMemoryRouter(routes, { initialEntries: [path] })} />);
 }
@@ -27,6 +33,20 @@ afterEach(() => {
 });
 
 describe('App shell', () => {
+  it('finds vehicles and their pages with the search', async () => {
+    installMockApi([makeVehicle()], { projects: [makeProject()] });
+    renderAt('/live');
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const field = await screen.findByRole('searchbox', { name: 'Suchen' });
+    expect(await screen.findByRole('menuitem', { name: /Golf VII/ })).toBeTruthy();
+    fireEvent.change(field, { target: { value: 'golf tanken' } });
+    const [hit, ...others] = screen.getAllByRole('menuitem');
+    expect(others).toEqual([]);
+    expect(hit!.getAttribute('href')).toBe('/vehicles/v1?tab=service');
+    fireEvent.change(field, { target: { value: 'xyz' } });
+    expect(await screen.findByText(/Nichts gefunden/)).toBeTruthy();
+  });
+
   it('navigates via the sidebar', async () => {
     installMockApi();
     renderAt('/');
@@ -666,16 +686,16 @@ describe('Measuring logs', () => {
       ],
     });
     renderAt('/logs/l1');
-    expect(await screen.findByRole('img', { name: 'Verlauf Engine speed' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Verlauf Boost pressure actual' })).toBeTruthy();
+    expect(await screen.findByRole('slider', { name: /Motordrehzahl/ })).toBeTruthy();
+    expect(screen.getByRole('slider', { name: /Ladedruck Ist/ })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Engine speed' }));
-    expect(screen.queryByRole('img', { name: 'Verlauf Engine speed' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Motordrehzahl' }));
+    expect(screen.queryByRole('slider', { name: /Motordrehzahl/ })).toBeNull();
 
     fireEvent.change(await screen.findByLabelText('Vergleichen mit'), { target: { value: 'l2' } });
     expect(await screen.findByText('V1 · Serie')).toBeTruthy();
     expect(await screen.findByRole('columnheader', { name: 'Max Vergleich' })).toBeTruthy();
-    expect(screen.getByText('1.800')).toBeTruthy();
+    expect(screen.getByRole('cell', { name: '1.800' })).toBeTruthy();
   });
 });
 

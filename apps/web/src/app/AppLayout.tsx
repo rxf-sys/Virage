@@ -1,7 +1,7 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useOutlet } from 'react-router';
-import { DURATION, EASE_OUT } from '../lib/motion';
+import { loadChunk } from '../lib/chunks';
+import { isSearchShortcut } from '../lib/shortcuts';
 import { useTheme } from '../lib/theme';
 import { useCompactLayout } from '../lib/useMediaQuery';
 import { useServerHealth } from '../lib/useServerHealth';
@@ -10,46 +10,51 @@ import { Sidebar } from './Sidebar';
 import { TabBar } from './TabBar';
 import { useScrollMemory } from './useScrollMemory';
 
+const CommandPalette = lazy(() => loadChunk(async () => ({ default: (await import('./CommandPalette')).CommandPalette })));
+
 export function AppLayout() {
   const location = useLocation();
   const compact = useCompactLayout();
   const serverStatus = useServerHealth();
   const { choice, choose } = useTheme();
-  const shell: ShellState = { theme: choice, chooseTheme: choose, serverStatus };
+  const [searching, setSearching] = useState(false);
+  const openSearch = useCallback(() => setSearching(true), []);
+  const shell: ShellState = { theme: choice, chooseTheme: choose, serverStatus, openSearch };
   const outlet = useOutlet(shell);
   const applyScroll = useScrollMemory();
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isSearchShortcut(event)) return;
+      event.preventDefault();
+      // What is typed into an open form must not get lost.
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) openSearch();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openSearch]);
 
   return (
     <div className={compact ? 'shell shell--compact' : 'shell'}>
       {!compact && <Sidebar {...shell} />}
       <main className="content">
-        <AnimatePresence mode="wait" initial={false}>
-          <PageTransition key={location.pathname} onEnter={applyScroll}>
-            {outlet}
-          </PageTransition>
-        </AnimatePresence>
+        <PageColumn key={location.pathname} onEnter={applyScroll}>
+          {outlet}
+        </PageColumn>
       </main>
       {compact && <TabBar />}
+      {searching && (
+        <Suspense fallback={null}>
+          <CommandPalette onClose={() => setSearching(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
 
-function PageTransition({ onEnter, children }: { onEnter: () => void; children: ReactNode }) {
-  const reduceMotion = useReducedMotion();
+function PageColumn({ onEnter, children }: { onEnter: () => () => void; children: ReactNode }) {
   const enter = useRef(onEnter);
-  useLayoutEffect(() => {
-    enter.current();
-  }, []);
-
-  return (
-    <motion.div
-      className="content__column"
-      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={reduceMotion ? undefined : { opacity: 0 }}
-      transition={{ duration: DURATION.base, ease: EASE_OUT }}
-    >
-      {children}
-    </motion.div>
-  );
+  // The effect of the page itself, not of the layout: it ends before the page is taken out of the document.
+  useLayoutEffect(() => enter.current(), []);
+  return <div className="content__column">{children}</div>;
 }

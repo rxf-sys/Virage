@@ -44,6 +44,35 @@
   text-decoration: none;
 }
 
+.sidebar__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 28px;
+  margin-bottom: var(--space-12);
+  padding: 0 var(--space-8);
+  border: 0.5px solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--fill);
+  color: var(--label-2);
+  font: 400 var(--text-secondary) var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar__search:hover {
+  background: var(--fill-strong);
+}
+
+.sidebar__search .sidebar__text {
+  flex: 1;
+}
+
+.sidebar__search kbd {
+  font: inherit;
+  font-size: var(--text-caption);
+}
+
 /* A source list: compact rows that scroll when there are many vehicles. */
 .sidebar__items {
   flex: 1;
@@ -382,6 +411,44 @@
   line-height: 1.5;
 }
 
+.empty__icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: var(--space-8);
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--icon-tint);
+}
+
+.empty .btn {
+  margin-top: var(--space-12);
+}
+
+.empty-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  color: var(--label-2);
+}
+
+.empty-note p {
+  margin: 0;
+  max-width: 640px;
+}
+
+.empty-note__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--icon-tint);
+}
+
 .shell--compact {
   display: block;
   background: var(--bg-content);
@@ -402,4 +469,41 @@
 
 .shell--compact .content__column {
   --column-top: calc(var(--space-16) + env(safe-area-inset-top));
+}
+
+/* Changing pages: a short cross-fade, and the picture of a vehicle moves between garage and vehicle page. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-base);
+}
+
+::view-transition-group(vehicle-image) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(vehicle-image),
+::view-transition-new(vehicle-image) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* iOS has already slid the page away when the user swipes back. */
+.animated-by-browser::view-transition-group(*),
+.animated-by-browser::view-transition-old(*),
+.animated-by-browser::view-transition-new(*) {
+  animation: none !important;
 }
