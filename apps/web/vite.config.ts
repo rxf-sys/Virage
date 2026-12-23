@@ -1,9 +1,25 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      // Registered in src/lib/serviceWorker.ts; the manifest is in public/.
+      injectRegister: false,
+      manifest: false,
+      injectManifest: {
+        globPatterns: ['index.html', 'assets/*.{js,css}', 'icons/*.png', 'favicon.svg'],
+        // The 3D view needs the models of the server anyway.
+        globIgnores: ['assets/VehicleScene-*', 'assets/draco*'],
+      },
+    }),
+  ],
   // Use the TypeScript source of @virage/shared instead of its build.
   resolve: { conditions: ['@virage/source', ...defaultClientConditions] },
   build: {

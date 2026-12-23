@@ -20,7 +20,7 @@ export async function createTestContext(options: Pick<AppOptions, 'webDist' | 'a
   const uploadsDir = path.join(dir, 'uploads');
   const backupsDir = path.join(dir, 'backups');
   const db = openDatabase(':memory:', DEFAULT_MIGRATIONS_DIR);
-  const app = await buildApp({ db, uploadsDir, backupsDir, ...options });
+  const app = await buildApp({ db, uploadsDir, cacheDir: path.join(dir, 'cache'), backupsDir, ...options });
   return {
     app,
     db,

@@ -19,12 +19,15 @@ import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
 import { wishlistRoutes } from './routes/wishlist.js';
 import { registerSecurity } from './security.js';
+import { createThumbnails } from './thumbnails.js';
 import { type App, type ZodTypeProvider, zodValidator } from './validation.js';
 
 export interface AppOptions {
   db: DatabaseHandle;
   /** Directory where uploaded photos and documents are stored. */
   uploadsDir: string;
+  /** Directory for files that can be made again at any time. */
+  cacheDir: string;
   /** Directory for backups; holds the temporary database copy during a download. */
   backupsDir: string;
   /** Directory of the built web app. Served when it contains index.html. */
@@ -40,7 +43,7 @@ const packageFile = new URL('../package.json', import.meta.url);
 export const APP_VERSION = (JSON.parse(fs.readFileSync(packageFile, 'utf8')) as { version: string }).version;
 
 export async function buildApp(options: AppOptions): Promise<App> {
-  const { db, uploadsDir, backupsDir, webDist, appOrigin, allowedHosts = [], logger = false } = options;
+  const { db, uploadsDir, cacheDir, backupsDir, webDist, appOrigin, allowedHosts = [], logger = false } = options;
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(zodValidator);
   registerErrorHandler(app);
@@ -66,8 +69,9 @@ export async function buildApp(options: AppOptions): Promise<App> {
     });
   });
 
-  await app.register(vehicleRoutes, { orm: db.orm, uploadsDir });
-  await app.register(fileRoutes, { orm: db.orm, uploadsDir });
+  const thumbnails = createThumbnails(cacheDir);
+  await app.register(vehicleRoutes, { orm: db.orm, uploadsDir, thumbnails });
+  await app.register(fileRoutes, { orm: db.orm, uploadsDir, thumbnails });
   await app.register(projectRoutes, { orm: db.orm });
   await app.register(versionRoutes, { orm: db.orm });
   await app.register(maintenanceRoutes, { orm: db.orm });

@@ -1,4 +1,4 @@
-import type { DocumentCategory, PartCategory, PartStatus, ProjectStatus, ServiceType, WishPriority } from './constants.js';
+import type { DocumentCategory, PartCategory, PartStatus, PerformanceSegment, ProjectStatus, ServiceType, WishPriority } from './constants.js';
 
 /** JSON shapes of the API's answers. */
 
@@ -238,10 +238,11 @@ export interface LogSummary {
 }
 
 export interface PerformanceRun {
-  from: number;
-  to: number;
+  segment: PerformanceSegment;
   seconds: number;
   startT: number;
+  /** Speed at the end of the run in km/h. */
+  endKmh: number;
   /** Largest gap between samples during the run. */
   maxGapS: number;
 }

@@ -83,7 +83,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/vehicles/:id/performance` | Acceleration runs (0–100, 100–200 km/h) of every log of a vehicle |
 | `GET` | `/api/logs/:id/file` | Download the original CSV |
 
-Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB, recognised by their content. The first photo becomes the cover automatically.
+Uploads accept JPEG, PNG, WebP, HEIC, PDF and binary glTF (`.glb`) up to 25 MB, recognised by their content. The first photo becomes the cover automatically. `GET /api/files/:id?w=480|960|1600` delivers a photo as a smaller WebP without its metadata; these versions are made on demand and kept in `DATA_DIR/cache`, which can be deleted at any time and is not part of backups. HEIC cannot be converted and is delivered as it is; iPhones convert their photos to JPEG when they are uploaded in the app.
 
 ### Versioning
 
@@ -91,7 +91,7 @@ Every create, update and delete of a vehicle, project or part is written to an a
 
 ### Measuring logs
 
-VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification. Logs with a speed channel (km/h) are scanned for uninterrupted accelerations from 0 to 100 and 100 to 200 km/h; standing starts count from 1 km/h, crossings are interpolated between samples, and runs from logs sampled slower than every 0.5 s are flagged as rough. The measuring logs tab shows the best time per build version.
+VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification. Logs with a speed channel (km/h) are scanned for uninterrupted accelerations from 0 to 100, 80 to 120 and 100 to 200 km/h and over a quarter mile (the area below the speed curve); standing starts count from 1 km/h, crossings are interpolated between samples, and runs from logs sampled slower than every 0.5 s are flagged as rough. The measuring logs tab shows the best time per build version.
 
 ### Live OBD
 
@@ -222,7 +222,7 @@ Forms open in a `Sheet`, further actions sit in an `ActionMenu` (a menu on large
 
 Charts are drawn with [uPlot](https://github.com/leeoniya/uPlot) (`apps/web/src/components/logs`). All plots of a page share one time axis: the crosshair shows the values of the same moment in each of them, and dragging, pinching or `+`/`-` zooms them together. A channel keeps its colour while others are switched on and off; the six colours stay apart for every kind of colour vision, and a recording to compare with is gray. The usual English value names of VCDS are shown in German (`apps/web/src/lib/channelNames.ts`), names that are not known stay as they are.
 
-`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
+`⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. The app can be installed (*Add to Home Screen* on iPhones, *Install* in Chrome and Edge). A service worker (`apps/web/src/sw.ts`, only over https or on localhost) keeps the app itself, so it opens without a connection and says that the server is missing; data always comes from the server. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
 
 ## Roadmap
 

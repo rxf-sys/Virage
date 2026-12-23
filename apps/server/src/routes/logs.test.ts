@@ -139,12 +139,12 @@ describe('recorded live logs', () => {
       await post({ ...body, channels: [{ name: 'Geschwindigkeit', unit: 'km/h' }], series: [[times, speeds]] })
     ).json();
     const full = (await ctx.app.inject({ method: 'GET', url: `/api/logs/${log.id}` })).json();
-    expect(full.performance).toEqual([{ from: 0, to: 100, seconds: 5.65, startT: 0.6, maxGapS: 0.5 }]);
+    expect(full.performance).toEqual([{ segment: '0-100', seconds: 5.65, startT: 0.6, endKmh: 100, maxGapS: 0.5 }]);
     await post(body);
 
     const perf = (await ctx.app.inject({ method: 'GET', url: `/api/vehicles/${vehicleId}/performance` })).json();
     expect(perf).toHaveLength(1);
-    expect(perf[0]).toMatchObject({ logId: log.id, versionId: null, runs: [{ from: 0, to: 100, seconds: 5.65 }] });
+    expect(perf[0]).toMatchObject({ logId: log.id, versionId: null, runs: [{ segment: '0-100', seconds: 5.65 }] });
     expect((await ctx.app.inject({ method: 'GET', url: '/api/vehicles/missing/performance' })).statusCode).toBe(404);
   });
 

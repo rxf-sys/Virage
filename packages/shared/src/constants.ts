@@ -43,3 +43,16 @@ export type ServiceType = (typeof SERVICE_TYPES)[number];
 
 export const WISH_PRIORITIES = ['high', 'medium', 'low'] as const;
 export type WishPriority = (typeof WISH_PRIORITIES)[number];
+
+/** Widths in pixels a photo can be requested in. */
+export const IMAGE_WIDTHS = ['480', '960', '1600'] as const;
+export type ImageWidth = (typeof IMAGE_WIDTHS)[number];
+
+/** What is timed in every log with a speed channel: from one speed to another, or a distance from a standstill. */
+export const PERFORMANCE_SEGMENTS = [
+  { id: '0-100', from: 0, to: 100 },
+  { id: '80-120', from: 80, to: 120 },
+  { id: '100-200', from: 100, to: 200 },
+  { id: 'quarter-mile', metres: 402.336 },
+] as const;
+export type PerformanceSegment = (typeof PERFORMANCE_SEGMENTS)[number]['id'];

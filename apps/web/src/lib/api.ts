@@ -70,7 +70,9 @@ export const LOGIN_REQUIRED_EVENT = 'virage:login-required';
 export const DATA_CHANGED_EVENT = 'virage:data-changed';
 
 async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await fetch(url, init).catch((error: unknown) => {
+    throw new Error('Keine Verbindung zum Server.', { cause: error });
+  });
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
     let message = `${res.status} ${res.statusText}`;

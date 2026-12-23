@@ -1,10 +1,14 @@
 import { api } from '../../lib/api';
+import { photoSources } from '../../lib/images';
 import type { StoredFile } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { ActionMenu } from '../ActionMenu';
 import { EmptyNote } from '../EmptyState';
 import { FilePicker } from '../FilePicker';
 import { Section } from '../Section';
+
+/** Width of a tile, see .photo-grid. */
+const PHOTO_SIZES = '(max-width: 600px) 50vw, 260px';
 
 interface VehiclePhotosProps {
   vehicleId: string;
@@ -24,7 +28,8 @@ export function VehiclePhotos({ vehicleId, photos, coverFileId }: VehiclePhotosP
     <Section
       title="Fotos"
       error={error}
-      actions={<FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp,image/heic" multiple disabled={busy} onFiles={upload} />}
+      // Without HEIC in the list, iPhones convert their photos to JPEG, which every browser can show.
+      actions={<FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onFiles={upload} />}
     >
       {photos.length === 0 ? (
         <EmptyNote icon="photo">Noch keine Fotos. Das erste Foto wird automatisch zum Titelbild.</EmptyNote>
@@ -32,7 +37,7 @@ export function VehiclePhotos({ vehicleId, photos, coverFileId }: VehiclePhotosP
         <ul className="photo-grid">
           {photos.map((photo) => (
             <li key={photo.id} className="photo">
-              <img src={photo.url} alt={photo.originalName} loading="lazy" />
+              <img {...photoSources(photo.id, PHOTO_SIZES)} alt={photo.originalName} loading="lazy" />
               {photo.id === coverFileId && <span className="badge">Titelbild</span>}
               <div className="photo__actions">
                 <ActionMenu

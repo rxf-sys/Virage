@@ -31,7 +31,7 @@ export function VehicleOverview({ vehicle: v, files }: { vehicle: Vehicle; files
     <>
       <div className="vehicle-layout">
         <section className={`card vehicle-hero${v.sideViewFileId ? ' vehicle-hero--sideview' : ''}`} aria-label="Fahrzeugbild" style={{ viewTransitionName: VEHICLE_IMAGE_TRANSITION }}>
-          <VehicleImage vehicle={v} alt={v.sideViewFileId ? `2D-Ansicht ${vehicleTitle(v)}` : `Titelbild ${vehicleTitle(v)}`} />
+          <VehicleImage vehicle={v} sizes="(max-width: 1160px) 100vw, 800px" alt={v.sideViewFileId ? `2D-Ansicht ${vehicleTitle(v)}` : `Titelbild ${vehicleTitle(v)}`} />
         </section>
         <div className="vehicle-layout__side">
           <Section title="Kennzahlen">

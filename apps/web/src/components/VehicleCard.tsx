@@ -19,7 +19,7 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   return (
     <Link to={path} className="card card--link vehicle-card">
       <div className="vehicle-card__media" style={{ viewTransitionName: opening ? VEHICLE_IMAGE_TRANSITION : undefined }}>
-        <VehicleImage vehicle={vehicle} alt="" lazy />
+        <VehicleImage vehicle={vehicle} alt="" sizes="(max-width: 820px) 100vw, 580px" lazy />
       </div>
       <div className="vehicle-card__body">
         <div>

@@ -11,6 +11,7 @@ const db = openDatabase(path.join(config.dataDir, 'virage.db'), config.migration
 const app = await buildApp({
   db,
   uploadsDir,
+  cacheDir: path.join(config.dataDir, 'cache'),
   backupsDir: config.backupsDir,
   webDist: config.webDist,
   appOrigin: config.appOrigin,

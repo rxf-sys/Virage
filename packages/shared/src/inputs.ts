@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { DOCUMENT_CATEGORIES, PART_CATEGORIES, PART_STATUSES, PROJECT_STATUSES, SERVICE_TYPES, WISH_PRIORITIES } from './constants.js';
+import { DOCUMENT_CATEGORIES, IMAGE_WIDTHS, PART_CATEGORIES, PART_STATUSES, PROJECT_STATUSES, SERVICE_TYPES, WISH_PRIORITIES } from './constants.js';
 
 /**
  * Request bodies and queries of the API. The server validates with these schemas, the web app uses their types.
@@ -69,6 +69,8 @@ export const fileUploadQuery = z.object({
   /** Store an image as the vehicle's 2D side view instead of a photo. */
   kind: z.literal('sideview').optional(),
 });
+/** `w` asks for a smaller version of a photo. */
+export const fileQuery = z.object({ w: z.enum(IMAGE_WIDTHS).optional() });
 export const documentUpdate = changesOf(z.object({ category: z.enum(DOCUMENT_CATEGORIES), expiresOn: optionalDate }));
 export type DocumentUpdate = z.input<typeof documentUpdate>;
 
