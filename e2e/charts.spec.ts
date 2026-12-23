@@ -74,3 +74,26 @@ test('a comparison shows the difference next to the values', async ({ page }) =>
   expect(badge.y).toBeGreaterThanOrEqual(outer.y - 1);
   expect(badge.y + badge.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
 });
+
+test('charts that are added have the right width from the start', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto('/live');
+  // Every width a chart is drawn with, also when it is only for one frame.
+  await page.evaluate(() => {
+    const widths: number[] = [];
+    Object.assign(window, { chartWidths: widths });
+    const drawn = new ResizeObserver((entries) => widths.push(...entries.map(({ target }) => target.getBoundingClientRect().width)));
+    new MutationObserver((changes) => {
+      for (const node of changes.flatMap((change) => [...change.addedNodes])) {
+        if (node instanceof HTMLElement && node.matches('.uplot')) drawn.observe(node);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: 'Simulator starten' }).click();
+  await page.getByRole('combobox', { name: 'Dashboard' }).selectOption('Rennstrecke');
+  await expect(page.locator('.uplot').first()).toBeVisible();
+  const read = () => page.evaluate(() => (window as unknown as { chartWidths: number[] }).chartWidths);
+  await expect.poll(async () => (await read()).length).toBeGreaterThan(0);
+  const widths = await read();
+  expect(Math.max(...widths)).toBeLessThanOrEqual(393);
+});
