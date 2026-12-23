@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { type ComponentProps, useEffect, useState } from 'react';
+import { I18nProvider } from 'react-aria-components';
 import { RouterProvider } from 'react-router';
 import { DATA_CHANGED_EVENT } from '../lib/api';
 import { createQueryClient } from '../lib/queryClient';
@@ -17,7 +18,10 @@ export function App({ router }: Pick<ComponentProps<typeof RouterProvider>, 'rou
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      {/* For the built-in texts of menus and dialogs, whatever the language of the browser. */}
+      <I18nProvider locale="de-DE">
+        <RouterProvider router={router} />
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

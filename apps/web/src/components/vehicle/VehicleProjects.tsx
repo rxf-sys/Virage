@@ -1,28 +1,49 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { formatEuro } from '../../lib/money';
 import { queries } from '../../lib/queries';
-import { ErrorNotice } from '../ErrorNotice';
-import { ProjectCard } from '../ProjectCard';
+import { PROJECT_STATUS_LABELS } from '../../lib/types';
+import { AddLabel } from '../AddLabel';
+import { EmptyNote } from '../EmptyState';
+import { List, ListRow, ListText } from '../List';
+import { Section } from '../Section';
+import { StatusPill } from '../StatusPill';
 
 export function VehicleProjects({ vehicleId }: { vehicleId: string }) {
   const projects = useQuery(queries.vehicleProjects(vehicleId));
   return (
-    <section className="card section" aria-labelledby="projects-heading">
-      <div className="section__header">
-        <h2 id="projects-heading">Projekte</h2>
+    <Section
+      title="Projekte"
+      query={projects}
+      actions={
         <Link to={`/projects/new?vehicle=${encodeURIComponent(vehicleId)}`} className="btn btn--small">
-          Neues Projekt
+          <AddLabel>Neues Projekt</AddLabel>
         </Link>
-      </div>
-      {projects.error && <ErrorNotice error={projects.error} onRetry={projects.refetch} />}
-      {projects.data?.length === 0 && <p className="muted">Noch keine Projekte für dieses Fahrzeug.</p>}
+      }
+    >
+      {projects.data?.length === 0 && <EmptyNote icon="projects">Noch keine Projekte für dieses Fahrzeug.</EmptyNote>}
       {projects.data && projects.data.length > 0 && (
-        <div className="project-grid">
+        <List limit={6}>
           {projects.data.map((project) => (
-            <ProjectCard key={project.id} project={project} showVehicle={false} />
+            <ListRow
+              key={project.id}
+              to={`/projects/${project.id}`}
+              title={project.title}
+              trailing={<StatusPill status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />}
+            >
+              <ListText>
+                {[
+                  `${project.partCount} ${project.partCount === 1 ? 'Teil' : 'Teile'}`,
+                  formatEuro(project.totalCents),
+                  project.budgetCents !== null && `Budget ${formatEuro(project.budgetCents)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </ListText>
+            </ListRow>
           ))}
-        </div>
+        </List>
       )}
-    </section>
+    </Section>
   );
 }

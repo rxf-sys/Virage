@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { queries } from '../../lib/queries';
 import { bestByVersion, formatRunTime, PRECISE_GAP_S, SEGMENTS, segmentLabel } from '../../lib/performance';
-import { ErrorNotice } from '../ErrorNotice';
-import { TableWrap } from '../TableWrap';
+import { EmptyNote } from '../EmptyState';
+import { Section } from '../Section';
+import { Table } from '../Table';
 
-/** Measuring logs tab: best acceleration times per build version. */
+/** Data tab: best acceleration times per build version. */
 export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
   const performance = useQuery(queries.vehiclePerformance(vehicleId));
   const versions = useQuery(queries.vehicleVersions(vehicleId));
@@ -17,22 +18,17 @@ export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
   };
 
   return (
-    <section className="card section" aria-labelledby="perf-heading">
-      <div className="section__header">
-        <h2 id="perf-heading">Leistungsmessung</h2>
-      </div>
-      {performance.error && <ErrorNotice error={performance.error} onRetry={performance.refetch} />}
+    <Section title="Leistungsmessung" query={performance}>
       {performance.data && groups.length === 0 && (
-        <p className="muted">Noch keine Beschleunigung gefunden. Messfahrten mit Geschwindigkeitskanal werden automatisch ausgewertet.</p>
+        <EmptyNote icon="timer">Noch keine Beschleunigung gefunden. Messfahrten mit Geschwindigkeitskanal werden automatisch ausgewertet.</EmptyNote>
       )}
       {groups.length > 0 && (
-        <TableWrap label="Bestzeiten je Version">
-          <table className="perf-table">
+        <Table label="Bestzeiten je Version">
             <thead>
               <tr>
                 <th scope="col">Version</th>
                 {SEGMENTS.map(([from, to]) => (
-                  <th key={from} scope="col">
+                  <th key={from} scope="col" className="num">
                     {segmentLabel(from, to)}
                   </th>
                 ))}
@@ -45,7 +41,7 @@ export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
                   {SEGMENTS.map(([from, to]) => {
                     const best = group.best[`${from}-${to}`];
                     return (
-                      <td key={from}>
+                      <td key={from} className="num">
                         {best ? (
                           <Link to={`/logs/${best.logId}`} title={best.logTitle}>
                             {formatRunTime(best.run.seconds)}
@@ -60,9 +56,8 @@ export function VehiclePerformance({ vehicleId }: { vehicleId: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </TableWrap>
+        </Table>
       )}
-    </section>
+    </Section>
   );
 }

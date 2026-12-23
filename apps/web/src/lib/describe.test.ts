@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeDetails, describeChange, formatFieldValue } from './describe';
+import { changeDetails, describeChange, formatFieldValue, groupByDay } from './describe';
 import type { Change } from './types';
 
 const nbsp = (s: string) => s.replace(/\u00a0/g, ' ');
@@ -45,5 +45,21 @@ describe('describeChange', () => {
       'Preis: 899,00 € → 849,00 €',
     ]);
     expect(changeDetails(change({ action: 'create', diff: { name: [null, 'X'] } }))).toEqual([]);
+  });
+});
+
+describe('groupByDay', () => {
+  it('names today and yesterday and keeps the order', () => {
+    const at = (id: string, createdAt: string) => change({ id, createdAt });
+    const groups = groupByDay(
+      [at('a', '2026-12-16T12:00:00Z'), at('b', '2026-12-16T11:00:00Z'), at('c', '2026-12-15T12:00:00Z'), at('d', '2025-12-16T12:00:00Z')],
+      new Date('2026-12-16T13:00:00Z'),
+    );
+    expect(groups.map((g) => [g.day, g.entries.map((e) => e.id)])).toEqual([
+      ['Heute', ['a', 'b']],
+      ['Gestern', ['c']],
+      ['16. Dezember 2025', ['d']],
+    ]);
+    expect(groupByDay([])).toEqual([]);
   });
 });

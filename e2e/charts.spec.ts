@@ -1,0 +1,76 @@
+import { expect, type Page, test } from '@playwright/test';
+import { openScreen, SCREENS } from './screens';
+
+const plots = (page: Page) => page.getByRole('slider');
+const openLog = (page: Page) => openScreen(page, SCREENS.find((s) => s.name === 'log')!);
+
+/** The area of the first plot, scrolled into view. */
+async function plotArea(page: Page) {
+  const area = page.locator('.u-over').first();
+  await area.scrollIntoViewIfNeeded();
+  return (await area.boundingBox())!;
+}
+
+test('all plots of a recording show the values of the same moment', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await openLog(page);
+  await expect(plots(page).first()).toHaveAttribute('aria-valuetext', /^Max: /);
+  const area = await plotArea(page);
+  await page.mouse.move(area.x + area.width / 2, area.y + 40);
+  await expect(plots(page).first()).toHaveAttribute('aria-valuetext', /^\d.* s: .*\/min$/);
+  const moments = await plots(page).evaluateAll((all) => all.map((plot) => plot.getAttribute('aria-valuetext')!.split(':')[0]));
+  expect(moments.length).toBeGreaterThan(1);
+  expect(new Set(moments).size).toBe(1);
+});
+
+test('dragging over a plot zooms all of them, a double click shows everything again', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await openLog(page);
+  const all = await plots(page).last().getAttribute('aria-valuemax');
+  const area = await plotArea(page);
+  await page.mouse.move(area.x + area.width * 0.2, area.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(area.x + area.width * 0.4, area.y + 40, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Alles zeigen' })).toBeVisible();
+  expect(Number(await plots(page).last().getAttribute('aria-valuemax'))).toBeCloseTo(Number(all) * 0.4, 0);
+
+  await page.mouse.dblclick(area.x + area.width / 2, area.y + 40);
+  await expect(page.getByRole('button', { name: 'Alles zeigen' })).toHaveCount(0);
+  await expect(plots(page).last()).toHaveAttribute('aria-valuemax', all!);
+});
+
+test('the keyboard moves the crosshair and zooms', async ({ page }) => {
+  await openLog(page);
+  const plot = plots(page).first();
+  await plot.focus();
+  await page.keyboard.press('Home');
+  await expect(plot).toHaveAttribute('aria-valuetext', /^0 s: /);
+  await page.keyboard.press('ArrowRight');
+  await expect(plot).not.toHaveAttribute('aria-valuetext', /^0 s: /);
+  await page.keyboard.press('+');
+  await expect(page.getByRole('button', { name: 'Alles zeigen' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Alles zeigen' })).toHaveCount(0);
+});
+
+test('a finger moves the crosshair without zooming', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'needs a touch screen');
+  await openLog(page);
+  const area = await plotArea(page);
+  await page.touchscreen.tap(area.x + area.width / 2, area.y + 40);
+  await expect(plots(page).first()).toHaveAttribute('aria-valuetext', /^\d.* s: /);
+  await expect(page.getByRole('button', { name: 'Alles zeigen' })).toHaveCount(0);
+});
+
+test('a comparison shows the difference next to the values', async ({ page }) => {
+  await openLog(page);
+  await page.getByLabel('Vergleichen mit').selectOption({ index: 1 });
+  const caption = page.locator('.log-chart__caption', { has: page.locator('.log-chart__delta') }).first();
+  await expect(caption.locator('.log-chart__delta')).toHaveText(/^[+−]\d/);
+  const outer = (await caption.boundingBox())!;
+  const badge = (await caption.locator('.log-chart__delta').boundingBox())!;
+  expect(badge.x).toBeGreaterThan(outer.x);
+  expect(badge.y).toBeGreaterThanOrEqual(outer.y - 1);
+  expect(badge.y + badge.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
+});

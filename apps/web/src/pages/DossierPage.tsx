@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { BackLink } from '../components/BackLink';
 import { LogoMark } from '../components/Logo';
-import { TableWrap } from '../components/TableWrap';
+import { Table } from '../components/Table';
 import { queries } from '../lib/queries';
 import { vehicleFacts } from '../lib/facts';
 import { formatDate, formatNumber, vehicleTitle } from '../lib/format';
@@ -40,9 +41,7 @@ export function DossierPage() {
   return (
     <article className="dossier" aria-labelledby="dossier-title">
       <div className="dossier__toolbar">
-        <Link to={`/vehicles/${v.id}`} className="btn">
-          Zurück
-        </Link>
+        <BackLink to={`/vehicles/${v.id}`} label="Fahrzeug" />
         <button type="button" className="btn btn--primary" onClick={() => window.print()}>
           Drucken oder als PDF sichern
         </button>
@@ -115,8 +114,7 @@ export function DossierPage() {
         {installed.length === 0 ? (
           <p className="muted">Keine verbauten Teile erfasst.</p>
         ) : (
-          <TableWrap label="Verbaute Teile">
-            <table className="dossier__table">
+          <Table label="Verbaute Teile">
               <thead>
                 <tr>
                   <th scope="col">Teil</th>
@@ -154,8 +152,7 @@ export function DossierPage() {
                   <td className="num">{formatEuro(partsTotal)}</td>
                 </tr>
               </tfoot>
-            </table>
-          </TableWrap>
+          </Table>
         )}
       </section>
 
@@ -182,8 +179,7 @@ export function DossierPage() {
         {history.length === 0 ? (
           <p className="muted">Keine Wartung erfasst.</p>
         ) : (
-          <TableWrap label="Wartungshistorie">
-            <table className="dossier__table">
+          <Table label="Wartungshistorie">
               <thead>
                 <tr>
                   <th scope="col">Datum</th>
@@ -209,8 +205,7 @@ export function DossierPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </TableWrap>
+          </Table>
         )}
       </section>
 

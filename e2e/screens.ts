@@ -22,14 +22,17 @@ interface Screen {
 
 const golf = (suffix: string) => (ids: SeedIds) => `/vehicles/${ids.golf}${suffix}`;
 
+async function choose(page: Page, menu: string, entry: string) {
+  await page.getByRole('button', { name: menu }).click();
+  await page.getByRole('menuitem', { name: entry }).click();
+}
+
 export const SCREENS: Screen[] = [
   { name: 'garage', url: () => '/' },
   { name: 'vehicle overview', url: golf('') },
   { name: 'vehicle build', url: golf('?tab=build') },
   { name: 'vehicle service', url: golf('?tab=service') },
-  { name: 'vehicle fuel', url: golf('?tab=fuel') },
-  { name: 'vehicle logs', url: golf('?tab=logs') },
-  { name: 'vehicle documents', url: golf('?tab=documents') },
+  { name: 'vehicle data', url: golf('?tab=data') },
   { name: 'vehicle edit', url: golf('/edit') },
   { name: 'compare', url: golf('/compare') },
   { name: 'dossier', url: golf('/dossier') },
@@ -39,21 +42,56 @@ export const SCREENS: Screen[] = [
   { name: 'log', url: (ids) => `/logs/${ids.log}` },
   { name: 'live', url: () => '/live' },
   { name: 'service', url: () => '/service' },
+  { name: 'settings', url: () => '/settings' },
   { name: 'not found', url: () => '/gibt-es-nicht' },
+  {
+    name: 'search',
+    url: () => '/projects',
+    open: async (page) => {
+      await page.keyboard.press('Control+k');
+      await page.getByRole('menuitem', { name: 'Garage' }).waitFor();
+    },
+  },
+  {
+    name: 'search without results',
+    url: () => '/projects',
+    open: async (page) => {
+      await page.keyboard.press('Control+k');
+      await page.getByRole('searchbox', { name: 'Suchen' }).fill('xyz');
+    },
+  },
   {
     name: 'project delete confirmation',
     url: (ids) => `/projects/${ids.project}`,
-    open: (page) => page.getByRole('button', { name: 'Löschen', exact: true }).first().click(),
+    open: (page) => choose(page, 'Aktionen für das Projekt', 'Projekt löschen'),
+  },
+  {
+    name: 'part menu',
+    url: (ids) => `/projects/${ids.project}`,
+    open: (page) => page.getByRole('button', { name: /^Aktionen für (?!das)/ }).first().click(),
+  },
+  {
+    name: 'part form',
+    url: (ids) => `/projects/${ids.project}`,
+    open: (page) => page.getByRole('button', { name: 'Teil hinzufügen' }).click(),
+  },
+  {
+    name: 'service form',
+    url: golf('?tab=service'),
+    open: (page) => page.getByRole('button', { name: 'Wartung eintragen' }).click(),
   },
   {
     name: 'purchase price form',
     url: golf('?tab=build'),
-    open: (page) => page.getByRole('button', { name: 'Kaufpreis bearbeiten' }).click(),
+    open: (page) => choose(page, 'Weitere Aktionen zur Wertentwicklung', 'Kaufpreis bearbeiten'),
   },
   {
-    name: 'document expiry form',
-    url: golf('?tab=documents'),
-    open: (page) => page.getByRole('button', { name: /^Ablaufdatum/ }).first().click(),
+    name: 'document form with an error',
+    url: golf('?tab=data'),
+    open: async (page) => {
+      await page.getByRole('button', { name: 'Dokument hochladen' }).click();
+      await page.getByRole('button', { name: 'Hochladen', exact: true }).click();
+    },
   },
   {
     name: 'live simulator',
@@ -61,7 +99,7 @@ export const SCREENS: Screen[] = [
     open: async (page) => {
       await page.getByRole('button', { name: 'Simulator starten' }).click();
       await page.getByRole('button', { name: 'Fehler auslesen' }).click();
-      await page.locator('.fault').first().waitFor();
+      await page.getByRole('list', { name: 'Fehlercodes' }).getByRole('listitem').first().waitFor();
     },
   },
 ];

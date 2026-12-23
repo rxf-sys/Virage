@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
+import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PageHeader } from '../components/PageHeader';
@@ -12,37 +12,38 @@ import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '../lib/types';
 export function ProjectsPage() {
   const projects = useQuery(queries.projects());
   const vehicles = useQuery(queries.vehicles());
-  const reduceMotion = useReducedMotion();
   const hasVehicles = (vehicles.data?.length ?? 0) > 0;
   const list = projects.data ?? [];
   const spent = list.reduce((sum, p) => sum + p.spentCents, 0);
 
-  const newLink = (
-    <Link to="/projects/new" className="btn btn--primary">
-      Neues Projekt
-    </Link>
-  );
-
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Umbauten"
         title="Projekte"
         description={
           list.length > 0
             ? `${list.length} ${list.length === 1 ? 'Projekt' : 'Projekte'} · ${formatEuro(spent)} ausgegeben`
             : 'Geplante Umbauten mit Teilen, Budget und Eintragungsstatus.'
         }
-        actions={hasVehicles && list.length > 0 ? newLink : undefined}
+        add={
+          hasVehicles && list.length > 0 ? (
+            <Link to="/projects/new" className="btn btn--primary">
+              <AddLabel>Neues Projekt</AddLabel>
+            </Link>
+          ) : undefined
+        }
       />
       {projects.error && <ErrorNotice error={projects.error} onRetry={projects.refetch} />}
       {projects.isPending && <p className="muted">Lade Projekte …</p>}
       {projects.data && list.length === 0 && vehicles.data && (
         <EmptyState
+          icon="projects"
           title="Noch keine Projekte"
           action={
             hasVehicles ? (
-              newLink
+              <Link to="/projects/new" className="btn btn--primary">
+                Neues Projekt
+              </Link>
             ) : (
               <Link to="/vehicles/new" className="btn btn--primary">
                 Fahrzeug hinzufügen
@@ -64,15 +65,8 @@ export function ProjectsPage() {
               {PROJECT_STATUS_LABELS[status]} <span className="muted">{group.length}</span>
             </h2>
             <div className="project-grid">
-              {group.map((project, index) => (
-                <motion.div
-                  key={project.id}
-                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: index * 0.05, ease: [0.2, 0.7, 0.2, 1] }}
-                >
-                  <ProjectCard project={project} />
-                </motion.div>
+              {group.map((project) => (
+                <ProjectCard key={project.id} project={project} />
               ))}
             </div>
           </section>

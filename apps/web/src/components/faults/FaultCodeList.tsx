@@ -1,4 +1,5 @@
 import { describeDtc } from '../../lib/obd/dtc';
+import { List, ListRow } from '../List';
 
 interface FaultCodeListProps {
   stored: string[];
@@ -13,20 +14,24 @@ export function FaultCodeList({ stored, pending }: FaultCodeListProps) {
   ];
   if (rows.length === 0) return <p className="muted">Keine Fehler gespeichert.</p>;
   return (
-    <ul className="fault-list">
+    <List label="Fehlercodes">
       {rows.map(({ code, pending: isPending }) => {
         const info = describeDtc(code);
         return (
-          <li key={code} className="fault">
-            <code className="fault__code">{code}</code>
-            <span className="fault__text">
-              {info.description}
-              {!info.exact && !info.manufacturer && <span className="fault__hint"> (Gruppe)</span>}
-            </span>
+          <ListRow
+            key={code}
+            leading={<code className="fault__code">{code}</code>}
+            title={
+              <>
+                {info.description}
+                {!info.exact && !info.manufacturer && <span className="fault__hint"> (Gruppe)</span>}
+              </>
+            }
+          >
             {isPending && <span className="fault__pending">Sporadisch</span>}
-          </li>
+          </ListRow>
         );
       })}
-    </ul>
+    </List>
   );
 }

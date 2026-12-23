@@ -1,13 +1,30 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 import { RouteError } from './RouteError';
-import { routes } from './routes';
+import { preloadPages, routes } from './routes';
+
+// jsdom has no canvas. What the plots do is tested in a browser, see e2e/charts.spec.ts.
+vi.mock('../components/logs/plot', () => ({
+  plotData: vi.fn(),
+  createPlot: () => ({ cursor: {}, destroy: vi.fn(), setSize: vi.fn(), setData: vi.fn(), setScale: vi.fn(), setCursor: vi.fn(), valToPos: () => 0 }),
+}));
 
 function renderAt(path: string) {
   return render(<App router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+}
+
+// Compiling a page takes longer than the queries below wait on a busy machine.
+beforeAll(preloadPages, 30_000);
+
+/** Opens the "…" menu with this name and chooses an entry. */
+async function choose(menu: string | RegExp, entry: string) {
+  fireEvent.click(await screen.findByRole('button', { name: menu }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('menuitem', { name: entry }));
+  });
 }
 
 afterEach(() => {
@@ -16,6 +33,20 @@ afterEach(() => {
 });
 
 describe('App shell', () => {
+  it('finds vehicles and their pages with the search', async () => {
+    installMockApi([makeVehicle()], { projects: [makeProject()] });
+    renderAt('/live');
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const field = await screen.findByRole('searchbox', { name: 'Suchen' });
+    expect(await screen.findByRole('menuitem', { name: /Golf VII/ })).toBeTruthy();
+    fireEvent.change(field, { target: { value: 'golf tanken' } });
+    const [hit, ...others] = screen.getAllByRole('menuitem');
+    expect(others).toEqual([]);
+    expect(hit!.getAttribute('href')).toBe('/vehicles/v1?tab=service');
+    fireEvent.change(field, { target: { value: 'xyz' } });
+    expect(await screen.findByText(/Nichts gefunden/)).toBeTruthy();
+  });
+
   it('navigates via the sidebar', async () => {
     installMockApi();
     renderAt('/');
@@ -45,6 +76,27 @@ describe('App shell', () => {
     fireEvent.click(within(nav).getByRole('radio', { name: 'Hell' }));
     expect(document.documentElement.dataset.theme).toBe('light');
     localStorage.removeItem('virage.theme');
+  });
+
+  it('has a tab bar on phones and the settings on a page of their own', async () => {
+    installMockApi([makeVehicle()], { auth: { required: true, authenticated: true, hasPasskeys: true } });
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    vi.stubGlobal('IntersectionObserver', class { observe = vi.fn(); disconnect = vi.fn(); });
+    renderAt('/vehicles/v1');
+    expect(await screen.findByRole('link', { name: 'Zurück zu Garage' })).toBeTruthy();
+    const tabs = within(screen.getByRole('navigation', { name: 'Hauptnavigation' }));
+    expect(tabs.getAllByRole('link').map((link) => link.textContent)).toEqual(['Garage', 'Projekte', 'Wartung', 'Live', 'Einstellungen']);
+    expect(tabs.getByRole('link', { name: 'Garage' }).getAttribute('aria-current')).toBe('true');
+
+    await act(async () => {
+      fireEvent.click(tabs.getByRole('link', { name: 'Einstellungen' }));
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Einstellungen' })).toBeTruthy();
+    expect(screen.getByText('Server verbunden')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Dunkel' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    localStorage.removeItem('virage.theme');
+    expect(screen.getByRole('link', { name: /^Zugang/ }).getAttribute('href')).toBe('/access');
   });
 
   it('shows a not-found page for unknown routes', async () => {
@@ -177,11 +229,13 @@ describe('Projects', () => {
   it('adds a part and announces the version created on completion', async () => {
     const { calls } = installMockApi([makeVehicle()], { projects: [makeProject()] });
     renderAt('/projects/p1');
-    fireEvent.change(await screen.findByLabelText('Name *'), { target: { value: 'Downpipe' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Teil hinzufügen' }));
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Downpipe' } });
     fireEvent.change(screen.getByLabelText('Stückpreis'), { target: { value: '899,90' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Teil hinzufügen' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
     });
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ name: 'Downpipe', priceCents: 89_990, quantity: 1 });
 
     await act(async () => {
@@ -217,8 +271,9 @@ describe('Versions', () => {
     });
     expect(buildTab.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByText('Stage 1')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Was ist neu? V2 gegenüber V1' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
     expect(await screen.findByText('Downpipe: Verbaut')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Aktionen für V2' }));
+    expect(screen.getByRole('menuitem', { name: 'Was ist neu seit V1?' }).getAttribute('href')).toBe('/vehicles/v1/compare?from=ver1&to=ver2');
   });
 
   it('shows spec changes and parts in the comparison', async () => {
@@ -306,8 +361,7 @@ describe('Document expiry', () => {
   it('sets an expiry date on a document', async () => {
     const { calls } = installMockApi([makeVehicle()], { files: [doc] });
     renderAt('/vehicles/v1?tab=documents');
-    const edit = await screen.findByRole('button', { name: 'Ablaufdatum für versicherung.pdf' });
-    fireEvent.click(edit);
+    await choose('Aktionen für versicherung.pdf', 'Ablaufdatum festlegen');
     fireEvent.change(screen.getByLabelText('Gültig bis'), { target: { value: '2027-03-31' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -362,14 +416,14 @@ describe('Performance runs', () => {
 });
 
 describe('Fault history', () => {
-  it('shows read-outs and clears on the service tab', async () => {
+  it('shows read-outs and clears on the data tab', async () => {
     installMockApi([makeVehicle()], {
       faultScans: [
         { id: 'fs2', vehicleId: 'v1', action: 'clear', milOn: false, stored: [], pending: [], source: null, createdAt: '2026-12-16T12:05:00.000Z' },
         { id: 'fs1', vehicleId: 'v1', action: 'read', milOn: true, stored: ['P0299'], pending: [], source: null, createdAt: '2026-12-16T12:00:00.000Z' },
       ],
     });
-    renderAt('/vehicles/v1?tab=service');
+    renderAt('/vehicles/v1?tab=data');
     expect(await screen.findByText('Ladedruck zu niedrig (Underboost)')).toBeTruthy();
     expect(screen.getByText('Fehlerspeicher gelöscht')).toBeTruthy();
   });
@@ -400,9 +454,7 @@ describe('Wish list', () => {
     expect(await screen.findByText('Downpipe')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Zum Händler' }).getAttribute('href')).toBe('https://example.com/downpipe');
     expect(screen.getByText(/399,00\s€ drüber/)).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Ins Projekt' }));
-    });
+    await choose('Aktionen für Downpipe', 'In „Abgasanlage“ übernehmen');
     expect(calls.find((c) => c.url === '/api/wishlist/w1/move')?.body).toEqual({ projectId: 'p1' });
   });
 
@@ -479,10 +531,8 @@ describe('Value tracking', () => {
   it('saves the purchase price on the vehicle', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderAt('/vehicles/v1?tab=build');
-    const edit = await screen.findByRole('button', { name: 'Kaufpreis bearbeiten' });
-    await act(async () => {
-      fireEvent.click(edit);
-    });
+    await screen.findByText('Kein Kaufpreis hinterlegt.');
+    await choose('Weitere Aktionen zur Wertentwicklung', 'Kaufpreis bearbeiten');
     fireEvent.change(screen.getByLabelText('Kaufpreis', { selector: 'input' }), { target: { value: '18.900' } });
     fireEvent.change(screen.getByLabelText('Kaufdatum'), { target: { value: '2023-05-20' } });
     await act(async () => {
@@ -636,16 +686,16 @@ describe('Measuring logs', () => {
       ],
     });
     renderAt('/logs/l1');
-    expect(await screen.findByRole('img', { name: 'Verlauf Engine speed' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Verlauf Boost pressure actual' })).toBeTruthy();
+    expect(await screen.findByRole('slider', { name: /Motordrehzahl/ })).toBeTruthy();
+    expect(screen.getByRole('slider', { name: /Ladedruck Ist/ })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Engine speed' }));
-    expect(screen.queryByRole('img', { name: 'Verlauf Engine speed' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Motordrehzahl' }));
+    expect(screen.queryByRole('slider', { name: /Motordrehzahl/ })).toBeNull();
 
     fireEvent.change(await screen.findByLabelText('Vergleichen mit'), { target: { value: 'l2' } });
     expect(await screen.findByText('V1 · Serie')).toBeTruthy();
     expect(await screen.findByRole('columnheader', { name: 'Max Vergleich' })).toBeTruthy();
-    expect(screen.getByText('1.800')).toBeTruthy();
+    expect(screen.getByRole('cell', { name: '1.800' })).toBeTruthy();
   });
 });
 
@@ -761,8 +811,8 @@ describe('Login', () => {
       ],
     });
     renderAt('/access');
-    expect(await screen.findByRole('button', { name: 'Passkey iPhone entfernen' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Passkey Mac entfernen' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Aktionen für den Passkey iPhone' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Aktionen für den Passkey Mac' })).toBeNull();
     expect(await screen.findByRole('link', { name: 'Zugang' })).toBeTruthy();
   });
 

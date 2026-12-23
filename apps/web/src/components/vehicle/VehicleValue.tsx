@@ -1,235 +1,108 @@
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../../lib/api';
-import { queries } from '../../lib/queries';
 import { formatDate } from '../../lib/format';
-import { isoToday } from '../../lib/maintenance';
-import { centsToInput, formatEuro, formatEuroDelta, parseEuro } from '../../lib/money';
-import type { EstimateCreate } from '../../lib/types';
-import { ErrorNotice } from '../ErrorNotice';
-import { Field } from '../Field';
-import { TableWrap } from '../TableWrap';
+import { formatEuro, formatEuroDelta } from '../../lib/money';
+import { queries } from '../../lib/queries';
+import type { VehicleValue as Value } from '../../lib/types';
+import { useAction } from '../../lib/useAction';
+import { ActionMenu } from '../ActionMenu';
+import { List, ListRow, ListText, ListValue } from '../List';
+import { type Metric, Metrics } from '../Metrics';
+import { Section } from '../Section';
+import { Sheet, SheetButton } from '../Sheet';
+import { EstimateForm } from './EstimateForm';
+import { PurchaseForm } from './PurchaseForm';
 
-const formMotion = {
-  initial: { opacity: 0, height: 0 },
-  animate: { opacity: 1, height: 'auto' },
-  exit: { opacity: 0, height: 0 },
-};
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function EstimateForm({ busy, onSubmit }: { busy: boolean; onSubmit: (input: EstimateCreate) => Promise<boolean> }) {
-  const [date, setDate] = useState(isoToday);
-  const [value, setValue] = useState('');
-  const [source, setSource] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const valueCents = parseEuro(value);
-    const next: Record<string, string> = {};
-    if (!DATE_PATTERN.test(date)) next.date = 'Bitte ein Datum wählen.';
-    if (valueCents === undefined || valueCents === null) next.value = 'Bitte einen Betrag wie 21.500,00 eingeben.';
-    setErrors(next);
-    if (Object.keys(next).length > 0 || valueCents === undefined || valueCents === null) return;
-    const ok = await onSubmit({ date, valueCents, source: source.trim() || null, notes: null });
-    if (ok) {
-      setValue('');
-      setSource('');
-    }
+function valueMetrics({ invested, estimates }: Value): Metric[] {
+  const latest = estimates.at(-1);
+  const metrics: Metric[] = [
+    {
+      label: 'Investiert',
+      value: formatEuro(invested.totalCents),
+      note: `Kauf ${formatEuro(invested.purchaseCents)} · Teile ${formatEuro(invested.partsCents)} · Service ${formatEuro(invested.serviceCents)}`,
+    },
+  ];
+  if (latest) {
+    const difference = latest.valueCents - invested.totalCents;
+    metrics.push(
+      { label: 'Aktueller Schätzwert', value: formatEuro(latest.valueCents), note: `vom ${formatDate(latest.date)}` },
+      {
+        label: 'Differenz',
+        value: formatEuroDelta(difference),
+        note: difference < 0 ? 'Wert unter der investierten Summe' : 'Wert über der investierten Summe',
+      },
+    );
   }
-
-  return (
-    <form className="inline-form" onSubmit={submit} noValidate aria-label="Schätzwert eintragen">
-      <div className="inline-form__grid">
-        <Field label="Datum" type="date" value={date} onChange={setDate} error={errors.date} />
-        <Field label="Schätzwert" value={value} onChange={setValue} error={errors.value} hint="in Euro" inputMode="decimal" />
-        <Field label="Quelle" value={source} onChange={setSource} hint="z. B. mobile.de, DAT, Gutachten" maxLength={120} />
-      </div>
-      <div className="inline-form__footer">
-        <span className="muted">Der Wert wird mit der bis zu diesem Datum investierten Summe verglichen.</span>
-        <button type="submit" className="btn btn--primary" disabled={busy}>
-          Eintragen
-        </button>
-      </div>
-    </form>
-  );
+  return metrics;
 }
 
 /** Build tab: what went into the car (purchase, parts, service) against the estimated market value. */
 export function VehicleValue({ vehicleId }: { vehicleId: string }) {
   const value = useQuery(queries.vehicleValue(vehicleId));
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<Error>();
-  const [purchase, setPurchase] = useState<{ price: string; date: string } | null>(null);
-
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await action();
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error(String(err)));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function savePurchase(event: FormEvent) {
-    event.preventDefault();
-    if (!purchase) return;
-    const cents = parseEuro(purchase.price);
-    if (cents === undefined) {
-      setError(new Error('Bitte den Kaufpreis als Betrag wie 25.000,00 eingeben.'));
-      return;
-    }
-    if (purchase.date && !DATE_PATTERN.test(purchase.date)) {
-      setError(new Error('Bitte ein gültiges Kaufdatum wählen.'));
-      return;
-    }
-    if (await run(() => api.setPurchase(vehicleId, cents, purchase.date || null))) setPurchase(null);
-  }
-
+  const { busy, error, run } = useAction();
+  const [purchaseOpen, setPurchaseOpen] = useState(false);
   const data = value.data;
-  const latest = data?.estimates.at(-1);
-  const difference = latest ? latest.valueCents - data!.invested.totalCents : null;
 
   return (
-    <section className="card section" aria-labelledby="value-heading">
-      <div className="section__header">
-        <h2 id="value-heading">Wertentwicklung</h2>
-        <button type="button" className="btn btn--small" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          Schätzwert eintragen
-        </button>
-      </div>
-      {error && <ErrorNotice error={error} />}
-      {value.error && <ErrorNotice error={value.error} onRetry={value.refetch} />}
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div className="collapsible" {...formMotion}>
-            <EstimateForm
-              busy={busy}
-              onSubmit={async (input) => {
-                const ok = await run(() => api.createValueEstimate(vehicleId, input));
-                if (ok) setOpen(false);
-                return ok;
-              }}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+    <Section
+      title="Wertentwicklung"
+      query={value}
+      error={error}
+      actions={
+        <>
+          <SheetButton label="Schätzwert eintragen">
+            <EstimateForm onSubmit={(input) => api.createValueEstimate(vehicleId, input)} />
+          </SheetButton>
+          <ActionMenu label="Weitere Aktionen zur Wertentwicklung" items={[{ label: 'Kaufpreis bearbeiten', onAction: () => setPurchaseOpen(true) }]} />
+        </>
+      }
+    >
       {data && (
         <>
-          <dl className="value-stats">
-            <div className="value-stat">
-              <dt className="label">Investiert</dt>
-              <dd>{formatEuro(data.invested.totalCents)}</dd>
-              <dd className="value-stat__note">
-                Kauf {formatEuro(data.invested.purchaseCents)} · Teile {formatEuro(data.invested.partsCents)} · Service{' '}
-                {formatEuro(data.invested.serviceCents)}
-              </dd>
-            </div>
-            <div className="value-stat">
-              <dt className="label">Aktueller Schätzwert</dt>
-              <dd>{latest ? formatEuro(latest.valueCents) : '–'}</dd>
-              <dd className="value-stat__note">{latest ? `vom ${formatDate(latest.date)}` : 'noch keine Schätzung'}</dd>
-            </div>
-            <div className="value-stat">
-              <dt className="label">Differenz</dt>
-              <dd>{difference !== null ? formatEuroDelta(difference) : '–'}</dd>
-              {difference !== null && (
-                <dd className="value-stat__note">{difference < 0 ? 'Wert unter der investierten Summe' : 'Wert über der investierten Summe'}</dd>
-              )}
-            </div>
-          </dl>
-
-          {purchase === null ? (
-            <p className="value-purchase">
-              <span className="muted">
-                {data.purchasePriceCents !== null
-                  ? `Kaufpreis ${formatEuro(data.purchasePriceCents)}${data.purchaseDate ? ` am ${formatDate(data.purchaseDate)}` : ''}`
-                  : 'Kein Kaufpreis hinterlegt.'}
-              </span>
-              <button
-                type="button"
-                className="btn btn--small"
-                onClick={() => setPurchase({ price: centsToInput(data.purchasePriceCents), date: data.purchaseDate ?? '' })}
-              >
-                Kaufpreis bearbeiten
-              </button>
-            </p>
-          ) : (
-            <form className="value-purchase" onSubmit={savePurchase} aria-label="Kaufpreis">
-              <Field
-                label="Kaufpreis"
-                value={purchase.price}
-                onChange={(price) => setPurchase({ ...purchase, price })}
-                hint="in Euro, leer für keinen"
-                inputMode="decimal"
-              />
-              <Field label="Kaufdatum" type="date" value={purchase.date} onChange={(date) => setPurchase({ ...purchase, date })} />
-              <button type="submit" className="btn btn--small btn--primary" disabled={busy}>
-                Speichern
-              </button>
-              <button type="button" className="btn btn--small" onClick={() => setPurchase(null)}>
-                Abbrechen
-              </button>
-            </form>
-          )}
-
+          <Sheet title="Kaufpreis bearbeiten" isOpen={purchaseOpen} onOpenChange={setPurchaseOpen}>
+            <PurchaseForm
+              priceCents={data.purchasePriceCents}
+              date={data.purchaseDate}
+              onSubmit={(priceCents, date) => api.setPurchase(vehicleId, priceCents, date)}
+            />
+          </Sheet>
+          <Metrics items={valueMetrics(data)} />
+          <p className="muted">
+            {data.purchasePriceCents !== null
+              ? `Kaufpreis ${formatEuro(data.purchasePriceCents)}${data.purchaseDate ? ` am ${formatDate(data.purchaseDate)}` : ''}`
+              : 'Kein Kaufpreis hinterlegt.'}
+          </p>
           {data.estimates.length > 0 && (
-            <TableWrap label="Schätzwerte">
-              <table className="value-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Datum</th>
-                    <th scope="col" className="num">
-                      Schätzwert
-                    </th>
-                    <th scope="col" className="num">
-                      Investiert bis dahin
-                    </th>
-                    <th scope="col" className="num">
-                      Differenz
-                    </th>
-                    <th scope="col">Quelle</th>
-                    <th scope="col">
-                      <span className="visually-hidden">Aktionen</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...data.estimates].reverse().map((e) => (
-                    <tr key={e.id}>
-                      <td>{formatDate(e.date)}</td>
-                      <td className="num">{formatEuro(e.valueCents)}</td>
-                      <td className="num">{formatEuro(e.investedCents)}</td>
-                      <td className="num">{formatEuroDelta(e.valueCents - e.investedCents)}</td>
-                      <td>{e.source ?? '–'}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn--small"
-                          disabled={busy}
-                          aria-label={`Schätzung vom ${formatDate(e.date)} entfernen`}
-                          onClick={() => run(() => api.deleteValueEstimate(e.id))}
-                        >
-                          Entfernen
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
+            <List label="Schätzwerte" ordered limit={5}>
+              {[...data.estimates].reverse().map((e) => (
+                <ListRow
+                  key={e.id}
+                  title={formatEuro(e.valueCents)}
+                  trailing={<ListValue>{formatEuroDelta(e.valueCents - e.investedCents)}</ListValue>}
+                  actions={
+                    <ActionMenu
+                      label={`Aktionen für die Schätzung vom ${formatDate(e.date)}`}
+                      disabled={busy}
+                      items={[
+                        {
+                          label: 'Löschen',
+                          onAction: () => void run(() => api.deleteValueEstimate(e.id)),
+                          confirm: { title: 'Schätzung löschen?', text: `Die Schätzung vom ${formatDate(e.date)} über ${formatEuro(e.valueCents)} wird endgültig gelöscht.` },
+                        },
+                      ]}
+                    />
+                  }
+                >
+                  <ListText>
+                    {[formatDate(e.date), e.source, `bis dahin ${formatEuro(e.investedCents)} investiert`].filter(Boolean).join(' · ')}
+                  </ListText>
+                </ListRow>
+              ))}
+            </List>
           )}
         </>
       )}
-    </section>
+    </Section>
   );
 }

@@ -1,19 +1,18 @@
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { type Hotspot, type HotspotCreate, type Part, PART_STATUS_LABELS } from '../../lib/types';
 import { Field } from '../Field';
+import { SelectField } from '../SelectField';
+import { SheetForm } from '../Sheet';
 
 export type HotspotValues = Omit<HotspotCreate, 'x' | 'y' | 'z'>;
 
 interface HotspotFormProps {
   initial?: Hotspot;
   parts: Part[];
-  busy: boolean;
-  submitLabel: string;
-  onSubmit: (input: HotspotValues) => Promise<boolean>;
-  onCancel: () => void;
+  onSubmit: (input: HotspotValues) => Promise<unknown>;
 }
 
-export function HotspotForm({ initial, parts, busy, submitLabel, onSubmit, onCancel }: HotspotFormProps) {
+export function HotspotForm({ initial, parts, onSubmit }: HotspotFormProps) {
   const [label, setLabel] = useState(initial?.label ?? '');
   const [partId, setPartId] = useState(initial?.part?.id ?? '');
   const [note, setNote] = useState(initial?.note ?? '');
@@ -26,43 +25,25 @@ export function HotspotForm({ initial, parts, busy, submitLabel, onSubmit, onCan
     if (part && !label.trim()) setLabel(part.name.slice(0, 80));
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit() {
     if (!label.trim()) {
       setError('Bitte eine Bezeichnung eingeben.');
-      return;
+      return undefined;
     }
     setError(undefined);
-    await onSubmit({ label: label.trim(), partId: partId || null, note: note.trim() || null });
+    return () => onSubmit({ label: label.trim(), partId: partId || null, note: note.trim() || null });
   }
 
   return (
-    <form className="inline-form hotspot-form" onSubmit={submit} noValidate aria-label={submitLabel}>
-      <Field label="Bezeichnung" value={label} onChange={setLabel} error={error} maxLength={80} placeholder="z. B. Bremse vorne links" />
-      <div className="field">
-        <label className="field__label" htmlFor="hotspot-part">
-          Teil
-        </label>
-        <span className="select">
-          <select id="hotspot-part" value={partId} onChange={(e) => choosePart(e.target.value)}>
-            <option value="">Kein Teil verknüpft</option>
-            {parts.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · {PART_STATUS_LABELS[p.status]}
-              </option>
-            ))}
-          </select>
-        </span>
-      </div>
-      <Field label="Notiz" value={note} onChange={setNote} multiline maxLength={2000} />
-      <div className="inline-form__footer">
-        <button type="button" className="btn" onClick={onCancel}>
-          Abbrechen
-        </button>
-        <button type="submit" className="btn btn--primary" disabled={busy}>
-          {submitLabel}
-        </button>
-      </div>
-    </form>
+    <SheetForm submitLabel="Speichern" onSubmit={submit}>
+      <Field label="Bezeichnung" value={label} onChange={setLabel} error={error} maxLength={80} placeholder="z. B. Bremse vorne links" className="field--wide" />
+      <SelectField
+        label="Teil"
+        options={[['', 'Kein Teil verknüpft'], ...parts.map((p) => [p.id, `${p.name} · ${PART_STATUS_LABELS[p.status]}`] as const)]}
+        value={partId}
+        onChange={choosePart}
+      />
+      <Field label="Notiz" value={note} onChange={setNote} multiline maxLength={2000} className="field--wide" />
+    </SheetForm>
   );
 }

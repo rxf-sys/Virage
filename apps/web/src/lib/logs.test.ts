@@ -17,8 +17,8 @@ const channel = (patch: Partial<LogChannel>): LogChannel => ({
 
 describe('log helpers', () => {
   it('labels channels with their group', () => {
-    expect(channelLabel(channel({ group: '011' }))).toBe('Boost (011)');
-    expect(channelLabel(channel({}))).toBe('Boost');
+    expect(channelLabel(channel({ group: '011' }))).toBe('Ladedruck (011)');
+    expect(channelLabel(channel({}))).toBe('Ladedruck');
   });
 
   it('matches channels by name and unit, preferring the same group', () => {

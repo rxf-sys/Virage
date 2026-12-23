@@ -3,6 +3,8 @@ import { fileUrl } from '../../lib/api';
 import { formatDate, formatNumber } from '../../lib/format';
 import { formatEuro } from '../../lib/money';
 import { SERVICE_TYPE_LABELS, type ServiceEntry } from '../../lib/types';
+import { ActionMenu } from '../ActionMenu';
+import { List, ListRow, ListText, ListValue } from '../List';
 
 interface ServiceListProps {
   entries: ServiceEntry[];
@@ -13,44 +15,50 @@ interface ServiceListProps {
 
 export function ServiceList({ entries, showVehicle = false, busy, onDelete }: ServiceListProps) {
   return (
-    <ol className="service-list">
+    <List ordered limit={5}>
       {entries.map((e) => (
-        <li key={e.id} className="service-entry">
-          <span className="service-entry__date">{formatDate(e.date)}</span>
-          <div className="service-entry__main">
-            {showVehicle && e.vehicleLabel && (
-              <Link to={`/vehicles/${e.vehicleId}`} className="reminder__vehicle">
-                {e.vehicleLabel}
-              </Link>
+        <ListRow
+          key={e.id}
+          overline={showVehicle && e.vehicleLabel && <Link to={`/vehicles/${e.vehicleId}`}>{e.vehicleLabel}</Link>}
+          title={e.title}
+          trailing={<ListValue>{e.costCents !== null ? formatEuro(e.costCents) : '–'}</ListValue>}
+          actions={
+            onDelete && (
+              <ActionMenu
+                label={`Aktionen für ${e.title}`}
+                disabled={busy}
+                items={[
+                  {
+                    label: 'Löschen',
+                    onAction: () => onDelete(e),
+                    confirm: { title: 'Eintrag löschen?', text: `„${e.title}“ vom ${formatDate(e.date)} wird endgültig aus dem Wartungsheft gelöscht.` },
+                  },
+                ]}
+              />
+            )
+          }
+        >
+          <ListText>
+            {[
+              formatDate(e.date),
+              SERVICE_TYPE_LABELS[e.type],
+              e.mileageKm !== null ? `${formatNumber(e.mileageKm)} km` : null,
+              e.workshop,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            {e.fileId && (
+              <>
+                {' · '}
+                <a href={fileUrl(e.fileId)} target="_blank" rel="noreferrer">
+                  Beleg
+                </a>
+              </>
             )}
-            <span className="service-entry__title">{e.title}</span>
-            <span className="service-entry__meta">
-              {[
-                SERVICE_TYPE_LABELS[e.type],
-                e.mileageKm !== null ? `${formatNumber(e.mileageKm)} km` : null,
-                e.workshop,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              {e.fileId && (
-                <>
-                  {' · '}
-                  <a href={fileUrl(e.fileId)} target="_blank" rel="noreferrer">
-                    Beleg
-                  </a>
-                </>
-              )}
-            </span>
-            {e.notes && <span className="service-entry__notes">{e.notes}</span>}
-          </div>
-          <span className="service-entry__cost">{e.costCents !== null ? formatEuro(e.costCents) : '–'}</span>
-          {onDelete && (
-            <button type="button" className="btn btn--small" disabled={busy} aria-label={`${e.title} löschen`} onClick={() => onDelete(e)}>
-              Löschen
-            </button>
-          )}
-        </li>
+          </ListText>
+          {e.notes && <ListText>{e.notes}</ListText>}
+        </ListRow>
       ))}
-    </ol>
+    </List>
   );
 }

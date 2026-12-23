@@ -59,10 +59,11 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   return (
     <div className="page page--narrow">
       <PageHeader
-        eyebrow={isEdit ? 'Fahrzeug bearbeiten' : 'Neues Fahrzeug'}
-        title={vehicle ? vehicleTitle(vehicle) : 'Fahrzeug anlegen'}
-        description="Pflichtfelder sind Marke und Modell. Alles andere kannst du später ergänzen."
+        back={vehicle ? { to: cancelTo, label: 'Fahrzeug' } : { to: cancelTo, label: 'Garage' }}
+        title={vehicle ? 'Fahrzeug bearbeiten' : 'Fahrzeug anlegen'}
+        description={vehicle && vehicleTitle(vehicle)}
       />
+      <p className="muted">Pflichtfelder sind Marke und Modell. Alles andere kannst du später ergänzen.</p>
       <form className="form" onSubmit={handleSubmit} noValidate>
         <fieldset className="card form__section">
           <legend className="form__legend">Fahrzeug</legend>

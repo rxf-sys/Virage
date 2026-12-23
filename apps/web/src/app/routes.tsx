@@ -19,6 +19,7 @@ const PAGES: { path?: string; index?: true; load: () => Promise<ComponentType> }
   { path: 'projects/:id', load: async () => (await import('../pages/ProjectPage')).ProjectPage },
   { path: 'live', load: async () => (await import('../pages/LivePage')).LivePage },
   { path: 'service', load: async () => (await import('../pages/ServicePage')).ServicePage },
+  { path: 'settings', load: async () => (await import('../pages/SettingsPage')).SettingsPage },
   { path: 'access', load: async () => (await import('../pages/AccessPage')).AccessPage },
   { path: '*', load: async () => (await import('../pages/NotFoundPage')).NotFoundPage },
 ];
@@ -49,7 +50,7 @@ export const routes: RouteObject[] = [
 ];
 
 /** Fetches the other pages ahead, so opening them does not wait for the network. */
-export function preloadPages(): void {
+export async function preloadPages(): Promise<void> {
   // A failure is not worth a message here: opening the page tries again and reports it.
-  for (const { load } of PAGES) load().catch(() => undefined);
+  await Promise.allSettled(PAGES.map(({ load }) => load()));
 }

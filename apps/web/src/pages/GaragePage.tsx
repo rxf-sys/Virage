@@ -1,60 +1,70 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
+import { useShell } from '../app/shell';
+import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { GarageOverview } from '../components/GarageOverview';
 import { PageHeader } from '../components/PageHeader';
 import { VehicleCard } from '../components/VehicleCard';
 import { BACKUP_URL } from '../lib/api';
 import { queries } from '../lib/queries';
+import { useCompactLayout } from '../lib/useMediaQuery';
 
 export function GaragePage() {
   const { data: vehicles, error, isPending, refetch } = useQuery(queries.vehicles());
-  const reduceMotion = useReducedMotion();
-
-  const addLink = (
-    <Link to="/vehicles/new" className="btn btn--primary">
-      Fahrzeug hinzufügen
-    </Link>
-  );
+  const compact = useCompactLayout();
+  const { openSearch } = useShell();
 
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Virtuelle Garage"
         title="Meine Garage"
         description={vehicles?.length ? `${vehicles.length} ${vehicles.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'}` : 'Deine Fahrzeuge, ihre Umbauten und ihre Geschichte.'}
-        actions={
+        add={
           vehicles?.length ? (
-            <div className="actions">
-              <a href={BACKUP_URL} className="btn" download>
-                Backup herunterladen
-              </a>
-              {addLink}
-            </div>
+            <Link to="/vehicles/new" className="btn btn--primary">
+              <AddLabel>Fahrzeug hinzufügen</AddLabel>
+            </Link>
           ) : undefined
+        }
+        menu={
+          vehicles?.length
+            ? {
+                label: 'Weitere Aktionen',
+                items: [
+                  // Larger screens have it in the sidebar.
+                  ...(compact ? [{ label: 'Suchen', onAction: openSearch }] : []),
+                  { label: 'Backup herunterladen', href: BACKUP_URL, download: true, prominent: true },
+                ],
+              }
+            : undefined
         }
       />
       {error && <ErrorNotice error={error} onRetry={refetch} />}
       {isPending && <p className="muted">Lade Fahrzeuge …</p>}
       {vehicles && vehicles.length === 0 && (
-        <EmptyState title="Noch keine Fahrzeuge" action={addLink}>
+        <EmptyState
+          icon="car"
+          title="Noch keine Fahrzeuge"
+          action={
+            <Link to="/vehicles/new" className="btn btn--primary">
+              Fahrzeug hinzufügen
+            </Link>
+          }
+        >
           Lege dein erstes Fahrzeug an. Stammdaten, Fotos und Dokumente kannst du jederzeit ergänzen.
         </EmptyState>
       )}
       {vehicles && vehicles.length > 0 && (
-        <section className="vehicle-grid" aria-label="Fahrzeuge">
-          {vehicles.map((vehicle, index) => (
-            <motion.div
-              key={vehicle.id}
-              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.07, ease: [0.2, 0.7, 0.2, 1] }}
-            >
-              <VehicleCard vehicle={vehicle} />
-            </motion.div>
-          ))}
-        </section>
+        <>
+          <GarageOverview />
+          <section className="vehicle-grid" aria-label="Fahrzeuge">
+            {vehicles.map((vehicle) => (
+              <VehicleCard key={vehicle.id} vehicle={vehicle} />
+            ))}
+          </section>
+        </>
       )}
     </div>
   );

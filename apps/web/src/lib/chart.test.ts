@@ -1,54 +1,81 @@
 import { describe, expect, it } from 'vitest';
-import { domain, downsample, formatSeconds, nearestIndex, niceTicks } from './chart';
+import { clampRange, formatDelta, formatSeconds, maxWithin, nearestIndex, paddedRange, scaleRange, valueAt } from './chart';
 
-describe('downsample', () => {
-  it('keeps short series unchanged', () => {
-    expect(downsample([0, 1, 2], [5, 6, 7], 10)).toEqual([
-      { t: 0, v: 5 },
-      { t: 1, v: 6 },
-      { t: 2, v: 7 },
-    ]);
+describe('clampRange', () => {
+  it('keeps a range inside of the recording', () => {
+    expect(clampRange([5, 12], 40)).toEqual([5, 12]);
+    expect(clampRange([-3, 7], 40)).toEqual([0, 10]);
+    expect(clampRange([35, 45], 40)).toEqual([30, 40]);
   });
 
-  it('keeps the peaks of each bucket in time order', () => {
-    const times = Array.from({ length: 100 }, (_, i) => i);
-    const values = times.map((t) => (t === 37 ? 999 : t === 62 ? -5 : 1));
-    const points = downsample(times, values, 10);
-    expect(points.length).toBeLessThanOrEqual(20);
-    expect(points).toContainEqual({ t: 37, v: 999 });
-    expect(points).toContainEqual({ t: 62, v: -5 });
-    expect(points.map((p) => p.t)).toEqual(points.map((p) => p.t).sort((a, b) => a - b));
+  it('accepts a selection made from right to left', () => {
+    expect(clampRange([12, 5], 40)).toEqual([5, 12]);
+  });
+
+  it('is null when everything is visible', () => {
+    expect(clampRange([-2, 50], 40)).toBeNull();
+    expect(clampRange([0, 40], 40)).toBeNull();
+    expect(clampRange([0, 0.2], 0.5)).toBeNull();
+  });
+
+  it('does not get shorter than a second', () => {
+    expect(clampRange([5, 5.1], 40)).toEqual([5, 6]);
   });
 });
 
-describe('nearestIndex', () => {
+describe('scaleRange', () => {
+  it('zooms around the middle or a given moment', () => {
+    expect(scaleRange([0, 40], 0.5)).toEqual([10, 30]);
+    expect(scaleRange([0, 40], 0.5, 0)).toEqual([0, 20]);
+    expect(scaleRange([10, 20], 2, 20)).toEqual([0, 20]);
+  });
+});
+
+describe('values at a moment', () => {
+  const times = [0, 1, 2, 3, 10];
+  const values = [5, 9, 7, 6, 20];
+
   it('finds the closest sample', () => {
-    const times = [0, 0.5, 1, 2];
-    expect(nearestIndex(times, -1)).toBe(0);
-    expect(nearestIndex(times, 0.7)).toBe(1);
-    expect(nearestIndex(times, 0.8)).toBe(2);
-    expect(nearestIndex(times, 9)).toBe(3);
+    expect(nearestIndex(times, 1.4)).toBe(1);
+    expect(nearestIndex(times, 99)).toBe(4);
     expect(nearestIndex([], 1)).toBe(-1);
   });
+
+  it('has no value in a gap', () => {
+    expect(valueAt(times, values, 1.9, [0, 10])).toBe(7);
+    expect(valueAt(times, values, 6, [0, 10])).toBeUndefined();
+    expect(valueAt([], [], 6, [0, 10])).toBeUndefined();
+  });
+
+  it('knows the maximum of the visible part', () => {
+    expect(maxWithin(times, values, [0, 10])).toBe(20);
+    expect(maxWithin(times, values, [1.5, 5])).toBe(7);
+    expect(maxWithin(times, values, [4, 9])).toBeUndefined();
+  });
 });
 
-describe('niceTicks and domain', () => {
-  it('produces round ticks', () => {
-    expect(niceTicks(0, 6000, 4)).toEqual([0, 2000, 4000, 6000]);
-    expect(niceTicks(812, 5240, 4)).toEqual([2000, 4000]);
-    expect(niceTicks(0.1, 0.9, 4)).toEqual([0.2, 0.4, 0.6, 0.8]);
-    expect(niceTicks(5, 5)).toEqual([5]);
+describe('paddedRange', () => {
+  it('adds headroom but does not go below zero for positive values', () => {
+    expect(paddedRange(0, 100)).toEqual([0, 108]);
+    expect(paddedRange(1000, 2000)).toEqual([920, 2080]);
+    expect(paddedRange(-10, 10)[0]).toBeCloseTo(-11.6);
   });
 
-  it('pads the domain and keeps positive data above zero', () => {
-    expect(domain([[100, 200]])).toEqual([92, 208]);
-    expect(domain([[0, 50]])[0]).toBe(0);
-    expect(domain([[7, 7]])).toEqual([6, 8]);
-    expect(domain([[]])).toEqual([0, 1]);
+  it('gives flat and empty series a band', () => {
+    expect(paddedRange(5, 5)).toEqual([4, 6]);
+    expect(paddedRange(null, null)).toEqual([0, 1]);
   });
+});
 
-  it('formats seconds', () => {
-    expect(formatSeconds(42.46)).toBe('42,5 s');
+describe('formats', () => {
+  it('writes seconds and minutes', () => {
+    expect(formatSeconds(42.53)).toBe('42,5 s');
     expect(formatSeconds(185)).toBe('3:05 min');
+  });
+
+  it('writes differences with their sign', () => {
+    expect(formatDelta(1200.5)).toBe('+1.200,5');
+    expect(formatDelta(-3)).toBe('−3');
+    expect(formatDelta(0)).toBe('0');
   });
 });

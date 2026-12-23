@@ -5,6 +5,7 @@ export function NotFoundPage() {
   return (
     <div className="page">
       <EmptyState
+        icon="unknown"
         title="Diese Seite gibt es nicht"
         action={
           <Link to="/" className="btn btn--primary">

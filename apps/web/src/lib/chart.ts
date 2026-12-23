@@ -1,33 +1,22 @@
-/** Helpers for the SVG line charts of measuring logs. */
+/** Helpers for the line charts of measuring logs. */
 
-export interface Point {
-  t: number;
-  v: number;
+/** Visible part of the time axis in seconds. */
+export type TimeRange = [from: number, to: number];
+
+/** Closer than this, there are no values left to see: VCDS measures a few times per second. */
+export const MIN_SPAN_S = 1;
+
+/** A range inside of [0, xMax] that is not too short; null when it covers everything. */
+export function clampRange([from, to]: TimeRange, xMax: number): TimeRange | null {
+  const span = Math.max(Math.min(MIN_SPAN_S, xMax), Math.abs(to - from));
+  if (span >= xMax * 0.995) return null;
+  const start = Math.min(Math.max(0, Math.min(from, to)), xMax - span);
+  return [start, start + span];
 }
 
-/**
- * Reduces a series to at most ~2 points per bucket (min and max, in time order), so peaks survive
- * while a long log still draws quickly.
- */
-export function downsample(times: number[], values: number[], buckets: number): Point[] {
-  const n = Math.min(times.length, values.length);
-  if (n <= buckets * 2) return Array.from({ length: n }, (_, i) => ({ t: times[i]!, v: values[i]! }));
-  const out: Point[] = [];
-  const size = n / buckets;
-  for (let b = 0; b < buckets; b++) {
-    const start = Math.floor(b * size);
-    const end = Math.min(n, Math.floor((b + 1) * size));
-    let minI = start;
-    let maxI = start;
-    for (let i = start; i < end; i++) {
-      if (values[i]! < values[minI]!) minI = i;
-      if (values[i]! > values[maxI]!) maxI = i;
-    }
-    for (const i of minI <= maxI ? [minI, maxI] : [maxI, minI]) {
-      if (out.length === 0 || out[out.length - 1]!.t !== times[i]) out.push({ t: times[i]!, v: values[i]! });
-    }
-  }
-  return out;
+/** Makes the range `factor` times as long while the moment `t` keeps its place in it. */
+export function scaleRange([from, to]: TimeRange, factor: number, t = (from + to) / 2): TimeRange {
+  return [t - (t - from) * factor, t + (to - t) * factor];
 }
 
 /** Index of the sample closest to `t` in an ascending time array, or -1 when empty. */
@@ -44,31 +33,26 @@ export function nearestIndex(times: number[], t: number): number {
   return lo;
 }
 
-/** "Nice" axis ticks (1, 2, 2.5, 5 × 10^n) covering [min, max]. */
-export function niceTicks(min: number, max: number, count = 4): number[] {
-  if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
-  if (min === max) return [min];
-  const raw = (max - min) / count;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((f) => f * magnitude).find((s) => s >= raw) ?? raw;
-  const ticks: number[] = [];
-  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-9; v += step) {
-    ticks.push(Math.round(v / step) * step);
-  }
-  return ticks.map((v) => Number(v.toPrecision(12)));
+/** How many seconds a sample may be away from a moment to count as its value. */
+export const sampleReach = ([from, to]: TimeRange) => Math.max(0.5, (to - from) / 100);
+
+/** The value measured at `t`, unless the recording has a gap there or does not reach that far. */
+export function valueAt(times: number[], values: number[], t: number, range: TimeRange): number | undefined {
+  const i = nearestIndex(times, t);
+  return i >= 0 && Math.abs(times[i]! - t) <= sampleReach(range) ? values[i] : undefined;
 }
 
-/** Value domain with a little headroom; a flat series gets a symmetric band around its value. */
-export function domain(values: number[][]): [number, number] {
-  let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
-  for (const list of values) {
-    for (const v of list) {
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
+export function maxWithin(times: number[], values: number[], [from, to]: TimeRange): number | undefined {
+  let max: number | undefined;
+  for (let i = 0; i < times.length; i++) {
+    if (times[i]! >= from && times[i]! <= to && (max === undefined || values[i]! > max)) max = values[i];
   }
-  if (!Number.isFinite(min)) return [0, 1];
+  return max;
+}
+
+/** Bounds of a value axis with a little headroom; a flat series gets a symmetric band around its value. */
+export function paddedRange(min: number | null, max: number | null): [number, number] {
+  if (min === null || max === null || !Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
   if (min === max) return [min - 1, max + 1];
   const pad = (max - min) * 0.08;
   return [min >= 0 && min - pad < 0 ? 0 : min - pad, max + pad];
@@ -85,3 +69,7 @@ export function formatSeconds(s: number): string {
 
 const valueFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 export const formatValue = (v: number) => valueFormat.format(v);
+
+const deltaFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+/** A difference with its sign: "+120", "−3,5". */
+export const formatDelta = (v: number) => deltaFormat.format(v).replace('-', '−');

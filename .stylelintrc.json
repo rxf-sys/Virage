@@ -1,0 +1,35 @@
+{
+  "reportNeedlessDisables": true,
+  "rules": {
+    "block-no-empty": true,
+    "color-no-invalid-hex": true,
+    "declaration-block-no-duplicate-properties": true,
+    "declaration-property-value-no-unknown": true,
+    "keyframe-declaration-no-important": true,
+    "media-query-no-invalid": true,
+    "no-duplicate-selectors": true,
+    "no-unknown-animations": true,
+    "property-no-unknown": true,
+    "selector-pseudo-class-no-unknown": true,
+    "selector-pseudo-element-no-unknown": true,
+    "unit-no-unknown": true,
+
+    "color-no-hex": [true, { "message": "Use a colour token from tokens.css" }],
+    "function-disallowed-list": [["rgb", "rgba", "hsl", "hsla", "oklch", "cubic-bezier"], { "message": "Use a token from tokens.css" }],
+    "declaration-property-value-disallowed-list": [
+      {
+        "/^font(-size)?$/": ["/\\d(px|rem|em|%)/"],
+        "/^(margin|padding|gap|row-gap|column-gap)/": ["/[1-9]\\d*(px|rem|em)\\b/"],
+        "/^border(-[a-z]+)*-radius$/": ["/\\d(px|rem|em)/"],
+        "/^(transition|animation)/": ["/\\dm?s\\b/"]
+      },
+      { "message": "Use a token from tokens.css" }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["**/tokens.css"],
+      "rules": { "color-no-hex": null, "function-disallowed-list": null }
+    }
+  ]
+}

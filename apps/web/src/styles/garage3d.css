@@ -1,7 +1,7 @@
 .garage3d__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(260px, 22%, 360px);
-  gap: 18px;
+  gap: var(--space-16);
 }
 
 .garage3d__stage {
@@ -30,12 +30,12 @@
 
 .scene-fallback {
   align-content: center;
-  gap: 12px;
+  gap: var(--space-12);
   display: grid;
   place-items: center;
   height: 100%;
   margin: 0;
-  padding: 24px;
+  padding: var(--space-24);
   color: var(--label-2);
   text-align: center;
 }
@@ -50,14 +50,14 @@
   bottom: 14px;
   translate: -50% 0;
   margin: 0;
-  padding: 8px 14px;
+  padding: var(--space-8) var(--space-16);
   border-radius: var(--radius-pill);
   background: var(--overlay);
   border: 0.5px solid var(--glass-edge);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   color: var(--label);
-  font-size: 13px;
+  font-size: var(--text-secondary);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -65,12 +65,8 @@
 .garage3d__panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-12);
   min-width: 0;
-}
-
-.hotspot-form {
-  padding-top: 0;
 }
 
 .hotspot-marker {
@@ -92,7 +88,7 @@
   inset: 0;
   border-radius: 50%;
   border: 1.5px solid var(--accent);
-  animation: hotspot-pulse 2.4s var(--ease-out) infinite;
+  animation: hotspot-pulse var(--duration-pulse) var(--ease-out) infinite;
 }
 
 .hotspot-marker__dot {
@@ -101,7 +97,7 @@
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--bg-content);
-  transition: transform 0.2s var(--ease-out);
+  transition: transform var(--duration-base) var(--ease-out);
 }
 
 .hotspot-marker:hover .hotspot-marker__dot,
@@ -128,14 +124,14 @@
   left: 32px;
   top: 50%;
   translate: 0 -50%;
-  padding: 4px 10px;
+  padding: var(--space-4) var(--space-12);
   border-radius: var(--radius-pill);
   background: var(--overlay);
   border: 0.5px solid var(--glass-edge);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   color: var(--label);
-  font: 600 12px var(--font);
+  font: 600 var(--text-caption) var(--font);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -154,15 +150,21 @@
 .hotspot-detail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px;
-  border-radius: var(--radius-s);
-  background: var(--fill);
+  gap: var(--space-8);
+  padding-top: var(--space-12);
+  border-top: 0.5px solid var(--hairline);
+}
+
+.hotspot-detail__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
 }
 
 .hotspot-detail h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-headline);
 }
 
 .hotspot-detail p {
@@ -173,7 +175,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 
 .hotspot-detail__note {
@@ -181,52 +183,16 @@
   white-space: pre-wrap;
 }
 
-.hotspot-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hotspot-list__item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--radius-s);
-  background: transparent;
-  color: var(--label);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.2s var(--ease-out);
-}
-
-.hotspot-list__item:hover,
-.hotspot-list__item--active {
-  background: var(--fill);
-}
-
-.hotspot-list__dot {
-  flex: none;
+.hotspot-dot {
+  display: block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
 }
 
-.hotspot-list__item--active .hotspot-list__dot {
+.hotspot-dot--active {
   background: var(--green);
-}
-
-.hotspot-list__meta {
-  margin-left: auto;
-  color: var(--label-2);
-  font-size: 0.8rem;
 }
 
 .status-pill--ordered {

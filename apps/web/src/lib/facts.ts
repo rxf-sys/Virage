@@ -1,11 +1,9 @@
 import { formatDate, formatNumber, kwToPs } from './format';
 import type { Vehicle } from './types';
 
-/** Master data rows shown on the vehicle page and in the dossier. */
-export function vehicleFacts(v: Vehicle): [string, string][] {
+/** What identifies and describes the car, on its overview below the key figures. */
+export function masterData(v: Vehicle): [string, string][] {
   return [
-    ['Leistung', v.powerKw ? `${v.powerKw} kW · ${kwToPs(v.powerKw)} PS` : '–'],
-    ['Kilometerstand', v.mileageKm !== null ? `${formatNumber(v.mileageKm)} km` : '–'],
     ['Erstzulassung', formatDate(v.firstRegistration)],
     ['Kennzeichen', v.licensePlate ?? '–'],
     ['FIN', v.vin ?? '–'],
@@ -16,3 +14,10 @@ export function vehicleFacts(v: Vehicle): [string, string][] {
     ['Leergewicht', v.weightKg !== null ? `${formatNumber(v.weightKg)} kg` : '–'],
   ];
 }
+
+/** Everything about the car for the printed dossier. */
+export const vehicleFacts = (v: Vehicle): [string, string][] => [
+  ['Leistung', v.powerKw ? `${v.powerKw} kW · ${kwToPs(v.powerKw)} PS` : '–'],
+  ['Kilometerstand', v.mileageKm !== null ? `${formatNumber(v.mileageKm)} km` : '–'],
+  ...masterData(v),
+];

@@ -2,6 +2,8 @@ import { formatDate, formatNumber } from '../../lib/format';
 import { formatConsumption, formatLitres, formatPricePerLitre } from '../../lib/fuel';
 import { formatEuro } from '../../lib/money';
 import type { FuelEntry, FuelInterval } from '../../lib/types';
+import { ActionMenu } from '../ActionMenu';
+import { List, ListRow, ListText, ListValue } from '../List';
 
 interface FuelListProps {
   entries: FuelEntry[];
@@ -14,44 +16,57 @@ interface FuelListProps {
 export function FuelList({ entries, intervals, busy, onDelete }: FuelListProps) {
   const byEntry = new Map(intervals.map((i) => [i.entryId, i]));
   return (
-    <ol className="service-list">
+    <List ordered limit={5}>
       {entries.map((e) => {
         const interval = byEntry.get(e.id);
         return (
-          <li key={e.id} className="service-entry">
-            <span className="service-entry__date">{formatDate(e.date)}</span>
-            <div className="service-entry__main">
-              <span className="service-entry__title">
+          <ListRow
+            key={e.id}
+            title={
+              <>
                 {formatLitres(e.volumeMl)}
-                {!e.fullTank && <span className="fuel-partial"> · Teilbetankung</span>}
-              </span>
-              <span className="service-entry__meta">
-                {[
-                  `${formatNumber(e.mileageKm)} km`,
-                  formatPricePerLitre(e.totalCents / (e.volumeMl / 1000)),
-                  interval ? `${formatConsumption(interval.litresPer100Km)} auf ${formatNumber(interval.distanceKm)} km` : null,
-                  e.station,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-              {e.notes && <span className="service-entry__notes">{e.notes}</span>}
-            </div>
-            <span className="service-entry__cost">{formatEuro(e.totalCents)}</span>
-            {onDelete && (
-              <button
-                type="button"
-                className="btn btn--small"
-                disabled={busy}
-                aria-label={`Tankfüllung vom ${formatDate(e.date)} löschen`}
-                onClick={() => onDelete(e)}
-              >
-                Löschen
-              </button>
-            )}
-          </li>
+                {!e.fullTank && ' · Teilbetankung'}
+              </>
+            }
+            trailing={
+              <>
+                <ListText>{formatPricePerLitre(e.totalCents / (e.volumeMl / 1000))}</ListText>
+                <ListValue>{formatEuro(e.totalCents)}</ListValue>
+              </>
+            }
+            actions={
+              onDelete && (
+                <ActionMenu
+                  label={`Aktionen für die Tankfüllung vom ${formatDate(e.date)}`}
+                  disabled={busy}
+                  items={[
+                    {
+                      label: 'Löschen',
+                      onAction: () => onDelete(e),
+                      confirm: {
+                        title: 'Tankfüllung löschen?',
+                        text: `Die Tankfüllung vom ${formatDate(e.date)} über ${formatLitres(e.volumeMl)} wird endgültig gelöscht. Der Verbrauch wird neu berechnet.`,
+                      },
+                    },
+                  ]}
+                />
+              )
+            }
+          >
+            <ListText>
+              {[
+                formatDate(e.date),
+                `${formatNumber(e.mileageKm)} km`,
+                interval ? `${formatConsumption(interval.litresPer100Km)} auf ${formatNumber(interval.distanceKm)} km` : null,
+                e.station,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </ListText>
+            {e.notes && <ListText>{e.notes}</ListText>}
+          </ListRow>
         );
       })}
-    </ol>
+    </List>
   );
 }

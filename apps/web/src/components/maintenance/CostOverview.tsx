@@ -1,29 +1,25 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { formatEuro } from '../../lib/money';
 import { type CostSummary, SERVICE_TYPE_LABELS } from '../../lib/types';
+import { DURATION, EASE_OUT, STAGGER } from '../../lib/motion';
+import { EmptyNote } from '../EmptyState';
+import { Metrics } from '../Metrics';
 
 /** Totals, a bar per year (service vs. parts) and the most expensive service types. */
 export function CostOverview({ costs }: { costs: CostSummary }) {
   const reduceMotion = useReducedMotion();
   const total = costs.totalServiceCents + costs.totalPartsCents;
   const max = Math.max(1, ...costs.byYear.map((y) => y.serviceCents + y.partsCents));
-  if (total === 0) return <p className="muted">Noch keine Kosten erfasst.</p>;
+  if (total === 0) return <EmptyNote icon="value">Noch keine Kosten erfasst.</EmptyNote>;
   return (
     <div className="costs">
-      <div className="costs__totals">
-        <div>
-          <span className="label">Gesamt</span>
-          <strong>{formatEuro(total)}</strong>
-        </div>
-        <div>
-          <span className="label">Wartung</span>
-          <strong>{formatEuro(costs.totalServiceCents)}</strong>
-        </div>
-        <div>
-          <span className="label">Teile</span>
-          <strong>{formatEuro(costs.totalPartsCents)}</strong>
-        </div>
-      </div>
+      <Metrics
+        items={[
+          { label: 'Gesamt', value: formatEuro(total) },
+          { label: 'Wartung', value: formatEuro(costs.totalServiceCents) },
+          { label: 'Teile', value: formatEuro(costs.totalPartsCents) },
+        ]}
+      />
       <ul className="cost-years" aria-label="Kosten pro Jahr">
         {costs.byYear.map((y, index) => (
           <li key={y.year} className="cost-year">
@@ -33,13 +29,13 @@ export function CostOverview({ costs }: { costs: CostSummary }) {
                 className="cost-year__service"
                 initial={reduceMotion ? false : { width: 0 }}
                 animate={{ width: `${(y.serviceCents / max) * 100}%` }}
-                transition={{ duration: 0.6, delay: index * 0.05 }}
+                transition={{ duration: DURATION.slow, delay: index * STAGGER, ease: EASE_OUT }}
               />
               <motion.span
                 className="cost-year__parts"
                 initial={reduceMotion ? false : { width: 0 }}
                 animate={{ width: `${(y.partsCents / max) * 100}%` }}
-                transition={{ duration: 0.6, delay: index * 0.05 + 0.1 }}
+                transition={{ duration: DURATION.slow, delay: index * STAGGER + DURATION.fast, ease: EASE_OUT }}
               />
             </div>
             <span className="cost-year__value">

@@ -1,69 +1,75 @@
 /*
- * Touch devices: every control is at least 44px high, and fields use 16px text because iOS
- * zooms into the page when a smaller one gets the focus. Imported last on purpose, so that
+ * Touch devices: every control is at least 44px high. Imported last on purpose, so that
  * these sizes win over the compact variants of the individual components.
  */
 @media (pointer: coarse) {
   .btn,
   .btn--small,
+  .btn--icon,
+  .list__more,
+  .menu__item,
   .chip,
+  .back,
   .sidebar__link,
   .sidebar__brand,
-  .hotspot-list__item,
+  .list__row--action,
   .checkbox,
   .disclosure summary {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 
   /* Links on a line of their own get a taller hit area without moving the lines around them. */
-  .doc__name,
-  .reminder__vehicle {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    margin-block: -12px;
+  .list__title > a,
+  .list__overline > a {
+    position: relative;
+  }
+
+  .list__title > a::after,
+  .list__overline > a::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--space-12)) 0;
   }
 
   /* Segments keep the width of their label; a bar that gets too wide scrolls. */
-  .segmented__option,
   .segmented__item,
   .segmented--small .segmented__item {
     flex-shrink: 0;
-    min-height: 44px;
+    min-height: var(--touch-target);
   }
 
   .segmented--small .segmented__item {
     flex-basis: auto;
-    padding: 0 14px;
-    font-size: 13px;
+    padding: 0 var(--space-12);
   }
 
   .btn--small {
-    padding: 0 14px;
-    font-size: 13px;
+    padding: 0 var(--space-16);
   }
 
   .disclosure summary {
-    padding-block: 12px;
+    padding-block: var(--space-12);
   }
 
+  /* iOS zooms into the page when a field with text below 16px gets the focus. */
   .field__input,
-  .select select,
-  .select--compact select {
-    min-height: 44px;
-    font-size: 16px;
+  .select select {
+    min-height: var(--touch-target);
+    font-size: var(--text-body);
   }
 
   /* Larger hit area around a marker that keeps its visible size. */
   .hotspot-marker {
-    width: 44px;
-    height: 44px;
-    padding: 9px;
+    --hit-area-edge: calc((var(--touch-target) - 26px) / 2);
+
+    width: var(--touch-target);
+    height: var(--touch-target);
+    padding: var(--hit-area-edge);
     background-clip: content-box;
   }
 
   .hotspot-marker::before {
-    inset: 9px;
+    inset: var(--hit-area-edge);
   }
 }

@@ -1,43 +1,37 @@
 import { useQuery } from '@tanstack/react-query';
+import { Fragment, useState } from 'react';
+import { changeDetails, describeChange, groupByDay } from '../../lib/describe';
 import { queries } from '../../lib/queries';
-import { changeDetails, describeChange } from '../../lib/describe';
-import { formatDate } from '../../lib/format';
-import { ErrorNotice } from '../ErrorNotice';
+import { EmptyNote } from '../EmptyState';
+import { List, ListRow, ListText, ShowAllButton } from '../List';
+import { Section } from '../Section';
 
+const LIMIT = 8;
 const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
 
+/** Build tab: what changed, by day and newest first. */
 export function ChangeLog({ vehicleId }: { vehicleId: string }) {
   const changes = useQuery(queries.vehicleChanges(vehicleId));
+  const [expanded, setExpanded] = useState(false);
   const list = changes.data ?? [];
   return (
-    <section className="card section" aria-labelledby="log-heading">
-      <div className="section__header">
-        <h2 id="log-heading">Verlauf</h2>
-      </div>
-      {changes.error && <ErrorNotice error={changes.error} onRetry={changes.refetch} />}
-      {changes.data && list.length === 0 && <p className="muted">Noch keine Änderungen.</p>}
-      {list.length > 0 && (
-        <ol className="timeline">
-          {list.map((change) => {
-            const details = changeDetails(change);
-            return (
-              <li key={change.id} className={`timeline__item timeline__item--${change.entity}`}>
-                <span className="timeline__when">
-                  {formatDate(change.createdAt)} {time.format(new Date(change.createdAt))}
-                </span>
-                <span className="timeline__what">{describeChange(change)}</span>
-                {details.length > 0 && (
-                  <ul className="timeline__details">
-                    {details.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
+    <Section title="Verlauf" query={changes}>
+      {changes.data && list.length === 0 && <EmptyNote icon="history">Noch keine Änderungen.</EmptyNote>}
+      {groupByDay(expanded ? list : list.slice(0, LIMIT)).map(({ day, entries }) => (
+        <Fragment key={day}>
+          <h3 className="section__subtitle">{day}</h3>
+          <List ordered label={day}>
+            {entries.map((change) => (
+              <ListRow key={change.id} title={describeChange(change)} trailing={<ListText>{time.format(new Date(change.createdAt))}</ListText>}>
+                {changeDetails(change).map((line) => (
+                  <ListText key={line}>{line}</ListText>
+                ))}
+              </ListRow>
+            ))}
+          </List>
+        </Fragment>
+      ))}
+      {!expanded && list.length > LIMIT && <ShowAllButton count={list.length} onPress={() => setExpanded(true)} />}
+    </Section>
   );
 }
