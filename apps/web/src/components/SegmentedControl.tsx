@@ -6,7 +6,7 @@ interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   /**
-   * - `tabs` switch the panel with the id `panelId`; the tab has the id `tab-<value>`.
+   * - `tabs` switch the panel with the id `panelId`; the tab has the id `tab-<value>`. They belong into the header of the page.
    * - `radio` picks a setting that applies at once.
    * - `buttons` start an action on the server, so arrow keys only move the focus of the browser, never the value.
    */
@@ -34,14 +34,14 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   }
 
   return (
-    <div ref={ref} className={`segmented${small ? ' segmented--small' : ''}`} role={ROLES[kind]} aria-label={label} onKeyDown={handleKey}>
+    <div ref={ref} className={kind === 'tabs' ? 'tabs' : `segmented${small ? ' segmented--small' : ''}`} role={ROLES[kind]} aria-label={label} onKeyDown={handleKey}>
       {options.map(([option, text]) => {
         const selected = option === value;
         return (
           <button
             key={option}
             type="button"
-            className="segmented__item"
+            className={kind === 'tabs' ? 'tabs__item' : 'segmented__item'}
             {...(kind === 'tabs' && { role: 'tab', id: `tab-${option}`, 'aria-selected': selected, 'aria-controls': panelId })}
             {...(kind === 'radio' && { role: 'radio', 'aria-checked': selected })}
             {...(kind === 'buttons' && { 'aria-pressed': selected })}

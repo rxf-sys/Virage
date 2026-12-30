@@ -68,21 +68,21 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       />
       <p className="muted">Pflichtfelder sind Marke und Modell. Alles andere kannst du später ergänzen.</p>
       <form className="form" onSubmit={handleSubmit} noValidate>
-        <fieldset className="card form__section">
+        <fieldset className="form__section">
           <legend className="form__legend">Fahrzeug</legend>
           <Field label="Marke *" autoComplete="off" placeholder="z. B. Volkswagen" {...bind('make')} />
           <Field label="Modell *" autoComplete="off" placeholder="z. B. Golf VII" {...bind('model')} />
           <Field label="Variante" autoComplete="off" placeholder="z. B. GTI Performance" {...bind('variant')} />
           <Field label="Kennzeichen" autoComplete="off" {...bind('licensePlate')} />
         </fieldset>
-        <fieldset className="card form__section">
+        <fieldset className="form__section">
           <legend className="form__legend">Identifikation</legend>
           <Field label="FIN" autoComplete="off" maxLength={17} hint="17 Zeichen, Feld E im Fahrzeugschein" className="field--wide" {...bind('vin')} />
           <Field label="HSN" inputMode="numeric" maxLength={4} hint="Feld 2.1" {...bind('hsn')} />
           <Field label="TSN" autoComplete="off" maxLength={10} hint="Feld 2.2" {...bind('tsn')} />
           <Field label="Erstzulassung" type="date" {...bind('firstRegistration')} />
         </fieldset>
-        <fieldset className="card form__section">
+        <fieldset className="form__section">
           <legend className="form__legend">Technik</legend>
           <Field label="Motorkennbuchstaben" autoComplete="off" placeholder="z. B. CHHA" {...bind('engineCode')} />
           <Field label="Getriebe" autoComplete="off" placeholder="z. B. DSG 6-Gang" {...bind('gearbox')} />
@@ -94,7 +94,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
           <Field label="Farbe" autoComplete="off" placeholder="z. B. Tornadorot" {...bind('colorName')} />
           <Field label="Farbcode" autoComplete="off" placeholder="z. B. LP3G" {...bind('colorCode')} />
         </fieldset>
-        <fieldset className="card form__section">
+        <fieldset className="form__section">
           <legend className="form__legend">Stand</legend>
           <Field label="Kilometerstand" inputMode="numeric" {...bind('mileageKm')} />
           <Field label="Notizen" multiline className="field--wide" {...bind('notes')} />

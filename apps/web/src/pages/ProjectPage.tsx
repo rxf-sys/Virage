@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { BudgetBar } from '../components/BudgetBar';
@@ -70,28 +69,20 @@ export function ProjectPage() {
         <ProjectForm project={p} onSubmit={(input) => api.updateProject(p.id, input)} />
       </Sheet>
 
-      <AnimatePresence>
-        {createdVersion && (
-          <motion.div
-            className="notice notice--success"
-            role="status"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-          >
-            <span>
-              Version V{createdVersion.number} „{createdVersion.label}“ gespeichert.
-            </span>
-            <Link to={`/vehicles/${p.vehicleId}/compare?to=${createdVersion.id}`} className="btn btn--small">
-              Änderungen ansehen
-            </Link>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {createdVersion && (
+        <div className="notice notice--success appears" role="status">
+          <span>
+            Version V{createdVersion.number} „{createdVersion.label}“ gespeichert.
+          </span>
+          <Link to={`/vehicles/${p.vehicleId}/compare?to=${createdVersion.id}`} className="btn btn--small">
+            Änderungen ansehen
+          </Link>
+        </div>
+      )}
 
       {error && <ErrorNotice error={error} />}
 
-      <section className="card section" aria-label="Übersicht">
+      <section className="section" aria-label="Übersicht">
         <SegmentedControl
           kind="buttons"
           label="Status"

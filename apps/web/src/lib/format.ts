@@ -23,8 +23,10 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
 }
 
-export const vehicleTitle = (v: { make: string; model: string; variant: string | null }) =>
-  [v.make, v.model, v.variant].filter(Boolean).join(' ');
+/** Without the make, where the owner knows it. */
+export const vehicleName = (v: { model: string; variant: string | null }) => [v.model, v.variant].filter(Boolean).join(' ');
+
+export const vehicleTitle = (v: { make: string; model: string; variant: string | null }) => `${v.make} ${vehicleName(v)}`;
 
 /**
  * Parses a non-negative whole number, allowing German thousands separators ("98.420").

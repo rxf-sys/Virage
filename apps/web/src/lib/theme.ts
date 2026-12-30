@@ -22,13 +22,16 @@ function systemPrefersDark() {
   return typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
 }
 
-/** The user's appearance choice; keeps data-theme on <html> in sync, also when the system switches. */
+/** The user's appearance choice; keeps data-theme on <html> and the bar of the browser in sync, also when the system switches. */
 export function useTheme() {
   const [choice, setChoice] = useState<ThemeChoice>(() => readThemeChoice());
 
   useEffect(() => {
     const apply = () => {
-      document.documentElement.dataset.theme = resolveTheme(choice, systemPrefersDark());
+      const root = document.documentElement;
+      root.dataset.theme = resolveTheme(choice, systemPrefersDark());
+      const headerColor = getComputedStyle(root).getPropertyValue('--stage').trim();
+      for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = headerColor;
     };
     apply();
     if (choice !== 'auto' || typeof window.matchMedia !== 'function') return undefined;

@@ -16,6 +16,14 @@ test('delivers the garage within its budget', async ({ page }) => {
   expect(total).toBeLessThan(GARAGE_BUDGET_BYTES);
 });
 
+test('asks for the font right away and only once', async ({ page }) => {
+  const fonts: string[] = [];
+  page.on('request', (request) => request.resourceType() === 'font' && fonts.push(new URL(request.url()).pathname));
+  await page.goto('/', { waitUntil: 'networkidle' });
+  expect(fonts).toEqual([expect.stringMatching(/^\/assets\/sofia-sans-latin-[\w-]+\.woff2$/)]);
+  await expect(page.locator('link[rel=preload][as=font]')).toHaveAttribute('href', fonts[0]!);
+});
+
 test('keeps the files of a build and asks for the page again', async ({ page }) => {
   const caching = new Map<string, string | undefined>();
   page.on('response', (response) => caching.set(new URL(response.url()).pathname, response.headers()['cache-control']));

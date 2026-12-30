@@ -63,7 +63,7 @@ export function AccessPage() {
           {error}
         </p>
       )}
-      <section className="card section">
+      <section className="section">
         <h2>Passkeys</h2>
         {passkeys && passkeys.length < 2 && (
           <p className="muted">

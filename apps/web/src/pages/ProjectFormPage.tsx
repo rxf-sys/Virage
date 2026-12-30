@@ -58,7 +58,7 @@ export function ProjectFormPage() {
           Lege zuerst ein <Link to="/vehicles/new">Fahrzeug</Link> an.
         </p>
       ) : (
-        <form className="form card" onSubmit={submit} noValidate>
+        <form className="form" onSubmit={submit} noValidate>
           <div className="form__section">
             <div className="field field--wide">
               <label className="field__label" htmlFor="project-vehicle">

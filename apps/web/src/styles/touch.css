@@ -10,8 +10,10 @@
   .menu__item,
   .chip,
   .back,
+  .tabs__item,
   .sidebar__link,
   .sidebar__brand,
+  .sidebar__search,
   .list__row--action,
   .checkbox,
   .disclosure summary {
@@ -49,7 +51,7 @@
   }
 
   .disclosure summary {
-    padding-block: var(--space-12);
+    padding-block: var(--space-8);
   }
 
   /* iOS zooms into the page when a field with text below 16px gets the focus. */

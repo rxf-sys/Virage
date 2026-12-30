@@ -14,7 +14,7 @@ interface SheetProps {
 }
 
 /**
- * A form or detail on top of the page: from the bottom edge on phones, in the middle on larger screens.
+ * A form or detail on top of the page: from the bottom edge on phones, from the right on larger screens.
  * A tap next to it does not close it, because that would lose what was typed.
  */
 export function Sheet({ title, isOpen, onOpenChange, children }: SheetProps) {

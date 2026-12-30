@@ -16,6 +16,17 @@ test('the app starts without a connection and says that the server is missing', 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('the font is kept for the time without a connection', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const kept = await page.evaluate(async () => {
+    const stores = await Promise.all((await caches.keys()).map((name) => caches.open(name)));
+    const requests = await Promise.all(stores.map((store) => store.keys()));
+    return requests.flat().map(({ url }) => new URL(url).pathname);
+  });
+  expect(kept).toContainEqual(expect.stringMatching(/^\/assets\/sofia-sans-latin-[\w-]+\.woff2$/));
+});
+
 test('a fill without a connection reaches the server later', async ({ page, context, request }) => {
   // A vehicle of its own: other tests look at the ones of the seed.
   const vehicle = (await (await request.post('/api/vehicles', { data: { make: 'Volkswagen', model: 'Polo', mileageKm: 5000 } })).json()) as { id: string };

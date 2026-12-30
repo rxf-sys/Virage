@@ -47,8 +47,8 @@ export function LoginPage({ hasPasskeys, onLogin }: LoginPageProps) {
 
   return (
     <main className="login">
-      <section className="card login__card">
-        <LogoMark size={40} color="var(--label)" />
+      <section className="login__card">
+        <LogoMark size={40} />
         <h1>Bei Virage anmelden</h1>
         {error && (
           <p className="notice notice--error" role="alert">

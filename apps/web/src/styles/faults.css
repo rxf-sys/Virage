@@ -1,29 +1,38 @@
+/* The code or address of a control unit in front of its name. */
 .fault__code {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-weight: 600;
-  color: var(--label);
+  display: block;
+  min-width: 3.4em;
+  font: 700 var(--text-headline) var(--font);
+  font-variant-numeric: tabular-nums;
 }
-.fault__hint {
-  color: var(--label-2);
-}
+
+.fault__hint,
 .fault-summary {
-  margin: 0 0 var(--space-12);
   color: var(--label-2);
 }
+
+.fault-summary {
+  margin: 0;
+}
+
 .fault-details {
   display: grid;
-  gap: var(--space-16);
-  margin-top: var(--space-16);
+  gap: var(--space-24);
 }
+
 .fault-details section {
   display: grid;
   gap: var(--space-8);
   min-width: 0;
 }
+
 .fault-details p {
   margin: 0;
 }
+
+/* Long strings of digits, a little apart so that they can be compared. */
 .coding {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
   overflow-wrap: anywhere;
 }

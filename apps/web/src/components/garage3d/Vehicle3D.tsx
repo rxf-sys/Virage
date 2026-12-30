@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../lib/api';
@@ -141,13 +140,11 @@ export function Vehicle3D({ vehicleId, models, paint }: Vehicle3DProps) {
                 onPlace={(position) => openForm({ kind: 'create', position })}
                 onModelError={setModelError}
               />
-              <AnimatePresence>
-                {placing && (
-                  <motion.p className="garage3d__hint" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}>
-                    Klicke auf das Fahrzeug, um die Markierung zu setzen.
-                  </motion.p>
-                )}
-              </AnimatePresence>
+              {placing && (
+                <p className="garage3d__hint appears" role="status">
+                  Klicke auf das Fahrzeug, um die Markierung zu setzen.
+                </p>
+              )}
             </Suspense>
           </div>
         )}

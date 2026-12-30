@@ -11,10 +11,8 @@ interface EmptyStateProps {
 /** A page without content: what will be here, and the first step. */
 export function EmptyState({ icon, title, children, action }: EmptyStateProps) {
   return (
-    <section className="card empty">
-      <span className="empty__icon">
-        <Icon name={icon} size={28} />
-      </span>
+    <section className="empty">
+      <Icon name={icon} size={32} />
       <h2>{title}</h2>
       <p>{children}</p>
       {action}
@@ -26,9 +24,7 @@ export function EmptyState({ icon, title, children, action }: EmptyStateProps) {
 export function EmptyNote({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
     <div className="empty-note">
-      <span className="empty-note__icon">
-        <Icon name={icon} />
-      </span>
+      <Icon name={icon} />
       <p>{children}</p>
     </div>
   );

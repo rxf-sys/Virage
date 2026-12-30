@@ -105,7 +105,7 @@ describe('App shell', () => {
   it('shows a not-found page for unknown routes', async () => {
     installMockApi();
     renderAt('/does-not-exist');
-    expect(await screen.findByRole('heading', { name: 'Diese Seite gibt es nicht' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Diese Seite gibt es nicht' })).toBeTruthy();
   });
 });
 
@@ -430,7 +430,7 @@ describe('Maintenance', () => {
     expect(within(costs).getByText('Gesamt').parentElement!.textContent).toMatch(/^Gesamt1\.120,50\s€$/);
     expect(within(costs).getAllByText('Kraftstoff')[0]!.parentElement!.textContent).toMatch(/^Kraftstoff72,50\s€$/);
     const [year] = within(within(costs).getByRole('list', { name: 'Kosten pro Jahr' })).getAllByRole('listitem');
-    expect(year!.textContent).toMatch(/^20261\.120,50\s€ \(Wartung 149,00\s€, Teile 899,00\s€, Fixkosten 0,00\s€, Kraftstoff 72,50\s€\)$/);
+    expect(year!.textContent).toMatch(/^20261\.120,50\s€ \(Teile 899,00\s€, Wartung 149,00\s€, Kraftstoff 72,50\s€, Fixkosten 0,00\s€\)$/);
   });
 
   it('records a service entry for a vehicle with a default title', async () => {
@@ -738,7 +738,7 @@ describe('Export and backup', () => {
     });
     renderAt('/vehicles/v1/dossier');
     expect(await screen.findByRole('heading', { name: /Golf/ })).toBeTruthy();
-    expect(screen.getByText('Fahrzeugakte')).toBeTruthy();
+    expect(within(screen.getByRole('article')).getByText('Fahrzeugakte')).toBeTruthy();
     expect(screen.getByText('Downpipe')).toBeTruthy();
     expect(screen.queryByText('Schalensitze')).toBeNull();
     expect(screen.getByText('Ölwechsel 5W-30')).toBeTruthy();

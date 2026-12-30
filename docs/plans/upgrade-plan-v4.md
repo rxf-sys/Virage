@@ -1,6 +1,6 @@
 # Virage – Upgrade-Plan v4
 
-Stand: 29.12.2026 · Status: Phase 6 umgesetzt, Phase 7 bis 11 warten auf Freigabe. Plan v3 ist vollständig umgesetzt (PRs #20 bis #25), die Phasen zählen deshalb ab 6 weiter.
+Stand: 30.12.2026 · Status: Phase 6 und Teil 7a umgesetzt und abgenommen, 7b in Arbeit. Phase 8 bis 11 warten auf Freigabe. Plan v3 ist vollständig umgesetzt (PRs #20 bis #25), die Phasen zählen deshalb ab 6 weiter.
 
 Umfang: S = eine Stelle, M = ein Bereich mit mehreren Dateien, L = Server, Web und Datenbank zusammen.
 
@@ -79,6 +79,14 @@ Leitidee: **Das Auto steht auf seinem eigenen Kilometerzähler.** Unter dem Bode
 - **7c Seiten und Diagramme:** Kilometerlinie, am Handy als Listen „Voraus“ und „Bisher“. Kosten nach Art, Verbrauch vor und nach dem Umbau, Wert gegen Investition, jeweils auch als Tabelle. uPlot bleibt für Messreihen, die drei neuen Diagramme sind eine kleine SVG-Komponente.
 - Umbau, Wartung, Daten, Kosten und Projekte wie in der Vorschau. Versionen, Dokumente, Lager, Live-Instrumente, Fahrzeugakte, Vergleich und Einstellungen behalten ihren Aufbau und bekommen Schrift, Farben und Tabellen.
 - *Verifikation:* axe ohne Verstöße hell und dunkel, kein Überlauf bei 16 Breiten von 320 bis 1.920 px, keine überlappenden Beschriftungen auf der Linie (Test mit 0, 1 und 200 Einträgen sowie ohne Kilometerstand), Bedienung per Tastatur, Fahrzeugseite am Handy unter 1.700 px (heute 2.337 px), Bilder vorher/nachher.
+- *Ergebnis 7a (30.12.2026):* umgesetzt. axe ohne Verstöße auf allen Seiten hell und dunkel, bei 16 Breiten von 320 bis 1.920 px läuft auf 20 Seiten nichts über und nichts überdeckt sich. Ein Test rechnet für jede Textfarbe den Kontrast auf jeder Fläche nach, auf der sie vorkommt. Die Schrift ist auch in der exportierten Fahrzeugakte und ohne Verbindung da. Gemessen am Handyprofil:
+
+| | nach Phase 6 | nach 7a |
+|---|---|---|
+| Garage, übertragen | 223 kB | 227 kB, davon 40 kB Schrift |
+| Fahrzeugseite, übertragen | 258 kB | 262 kB |
+| Fahrzeugseite, Höhe | 2.138 px | 1.836 px |
+| Fahrzeug, Tab „Daten“, Höhe | 2.865 px | 2.418 px |
 
 ### Phase 8 – Schnell erfassen (M)
 - Ein Formular für Tanken, Wartung, Stand und Beleg, erreichbar von jeder Seite: Taste N, „+“ in der Tab-Leiste, am Mac zusätzlich über das Dock-Symbol. iPhones zeigen solche Kurzbefehle für Web-Apps nicht an, dort hilft eine feste Adresse für die App „Kurzbefehle“, sie öffnet sich in Safari.

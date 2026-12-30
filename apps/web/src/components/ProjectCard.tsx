@@ -6,7 +6,7 @@ import { StatusPill } from './StatusPill';
 
 export function ProjectCard({ project, showVehicle = true }: { project: ProjectSummary; showVehicle?: boolean }) {
   return (
-    <Link to={`/projects/${project.id}`} className="card card--link project-card">
+    <Link to={`/projects/${project.id}`} className="list__row--action project-card">
       <div className="project-card__head">
         <div>
           {showVehicle && <span className="project-card__vehicle">{project.vehicleLabel}</span>}

@@ -1,46 +1,56 @@
-/* Shell of larger screens: a sidebar next to the content. */
+/*
+ * The frame: navy navigation, a header on sand, the white page below it. Without a header, such as while a page
+ * loads, the sand is already there, so that nothing jumps.
+ */
+html {
+  /* What shows when a phone pulls the page down. */
+  background: var(--stage);
+  /* Keeps what gets the focus clear of the header above and the tab bar below the content. */
+  scroll-padding-block: calc(var(--header-height) + var(--space-32)) var(--space-24);
+}
+
+html:has(.shell--compact) {
+  scroll-padding-block: calc(var(--header-height) + env(safe-area-inset-top) + var(--space-8)) calc(var(--tabbar-height) + var(--space-8));
+}
+
+html:has(.shell--compact .tabs) {
+  scroll-padding-top: calc(var(--header-height) + var(--touch-target) + env(safe-area-inset-top) + var(--space-8));
+}
+
 .shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
-  background: var(--bg-window);
+  grid-template-columns: calc(var(--sidebar-width) + env(safe-area-inset-left)) minmax(0, 1fr);
+  background: var(--bg-content);
 }
 
+.shell--compact {
+  display: block;
+}
+
+/* Sidebar of larger screens */
 .shell__sidebar {
-  padding: var(--space-8);
-  padding-left: max(var(--space-8), env(safe-area-inset-left));
+  padding-left: env(safe-area-inset-left);
+  background: var(--bar);
 }
 
-/* Floating Liquid Glass sidebar: a separate layer above the content. */
 .sidebar {
   position: sticky;
-  top: var(--space-8);
-  height: calc(100dvh - 2 * var(--space-8));
+  top: 0;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: var(--space-12) var(--space-8);
-  border-radius: var(--radius-l);
-  background: var(--glass);
-  border: 0.5px solid var(--glass-edge);
-  box-shadow:
-    var(--shadow-glass),
-    inset 0 1px 0 var(--glass-highlight);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  padding: var(--space-16) var(--space-12) var(--space-16);
+  color: var(--label);
 }
 
 .sidebar__brand {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: var(--space-4) var(--space-8) var(--space-12);
-  color: var(--label);
-  font-size: var(--text-headline);
+  padding: 0 var(--space-8) var(--space-16);
+  font-size: var(--text-large);
   font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.sidebar__brand:hover {
   text-decoration: none;
 }
 
@@ -48,12 +58,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 28px;
-  margin-bottom: var(--space-12);
-  padding: 0 var(--space-8);
-  border: 0.5px solid var(--hairline);
+  min-height: 38px;
+  margin-bottom: var(--space-16);
+  padding: 0 var(--space-12);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--fill);
+  background: var(--bar-fill-strong);
   color: var(--label-2);
   font: 400 var(--text-secondary) var(--font);
   text-align: left;
@@ -61,7 +71,7 @@
 }
 
 .sidebar__search:hover {
-  background: var(--fill-strong);
+  color: var(--label);
 }
 
 .sidebar__search .sidebar__text {
@@ -73,20 +83,18 @@
   font-size: var(--text-caption);
 }
 
-/* A source list: compact rows that scroll when there are many vehicles. */
+/* Scrolls when there are many vehicles. */
 .sidebar__items {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .sidebar__section {
-  margin: var(--space-16) var(--space-8) var(--space-4);
+  margin: var(--space-20) var(--space-12) var(--space-4);
   font-size: var(--text-caption);
-  font-weight: 600;
   color: var(--label-2);
 }
 
@@ -94,17 +102,16 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  min-height: 28px;
-  padding: 0 var(--space-8);
-  border-radius: var(--radius-s);
-  color: var(--label);
-  font-size: var(--text-secondary);
+  gap: var(--space-12);
+  min-height: 36px;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-control);
+  line-height: 1.25;
+  text-decoration: none;
 }
 
 .sidebar__link svg {
   flex: none;
-  color: var(--icon-tint);
 }
 
 /* The list clips what is drawn outside of a row. */
@@ -113,48 +120,44 @@
 }
 
 .sidebar__link:hover {
-  background: var(--fill);
-  text-decoration: none;
+  background: var(--bar-fill);
 }
 
 .sidebar__link.active {
-  background: var(--fill-strong);
-  font-weight: 500;
+  background: var(--bar-fill-strong);
+  font-weight: 650;
 }
 
+/* The long name of a vehicle takes a second line. */
 .sidebar__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sidebar__footer {
-  padding: var(--space-12) var(--space-4) 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-12);
+  padding-top: var(--space-16);
   font-size: var(--text-caption);
   color: var(--label-2);
 }
 
-.sidebar__footer .status {
-  padding: 0 var(--space-8);
+.sidebar__footer > .status,
+.sidebar__footer > .backup-state {
+  padding: 0 var(--space-12);
 }
 
 .backup-state,
 .backup-state__lines {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
 .backup-state {
-  padding: 0 var(--space-8);
   color: inherit;
-}
-
-.backup-state .status {
-  padding: 0;
+  line-height: 1.35;
+  text-decoration: none;
 }
 
 .status {
@@ -164,10 +167,10 @@
 }
 
 .status__dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--gray);
+  background: var(--control-border);
 }
 
 .status__dot--online {
@@ -178,18 +181,24 @@
   background: var(--red);
 }
 
+/* Content */
 .content {
   min-width: 0;
   min-height: 100vh;
   padding-bottom: var(--space-48);
-  background: var(--bg-content);
-  /* Its width is what the toolbar spans, see below. */
+  background: linear-gradient(var(--stage) calc(var(--header-height) + env(safe-area-inset-top)), transparent 0) no-repeat;
+  /* Its width is what the header spans, see below. */
   container-type: inline-size;
+}
+
+.shell--compact .content {
+  min-height: 100dvh;
+  padding-bottom: calc(var(--tabbar-height) + var(--space-32));
 }
 
 /* Long lines and wide charts are hard to read, so the content stops growing. */
 .content__column {
-  --column-top: var(--space-20);
+  --column-top: calc(var(--header-height) + env(safe-area-inset-top) + var(--space-24));
   --column-side: max(var(--inset), env(safe-area-inset-left), env(safe-area-inset-right));
 
   max-width: calc(1200px + 2 * var(--column-side));
@@ -200,190 +209,165 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-24);
+  gap: var(--gap-section);
   min-width: 0;
 }
 
-.page--narrow > :not(.toolbar, .navbar) {
+.page--narrow > :not(.header, .header-note) {
   width: 100%;
   max-width: 880px;
 }
 
-.page__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12);
+/* Header: sand from the navigation to the edge of the window, whatever the width of the column. */
+.header,
+.header-note {
+  /* From the edge of the column to the edge of the content area. */
+  --bleed: calc(50% - 50cqw);
+
+  margin-inline: var(--bleed);
+  padding-inline: calc(-1 * var(--bleed));
+  background: var(--stage);
 }
 
-.page__title {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  grid-template: 'back title tabs actions' minmax(var(--header-height), auto) / auto minmax(0, auto) 1fr auto;
+  align-items: center;
+  margin-block: calc(-1 * var(--column-top)) calc(var(--gap-top) - var(--gap-section));
+  padding-top: env(safe-area-inset-top);
+}
+
+.header__title {
+  grid-area: title;
   min-width: 0;
+  padding-block: var(--space-4);
   overflow-wrap: anywhere;
 }
 
-.page__title h1 {
+.header__title h1 {
   font-size: var(--text-large-title);
 }
 
-.page__title p {
-  margin: 0;
-  color: var(--label-2);
+.header__title p,
+.header-note {
+  margin-block: 0;
+  color: var(--label-on-stage);
   font-size: var(--text-secondary);
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  color: var(--accent);
-}
-
-.back svg {
-  flex: none;
-}
-
-.back:hover {
-  text-decoration: none;
-}
-
-.back__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Toolbar of larger screens: glass across the content, with title and actions always at hand. */
-.toolbar {
-  /* From the edge of the centred column to the edge of the content area. */
-  --bleed: calc(50% - 50cqw);
-
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  min-height: 56px;
-  margin: calc(-1 * var(--column-top)) var(--bleed) calc(-1 * var(--space-4));
-  padding: var(--space-8) calc(-1 * var(--bleed));
-  border-bottom: 0.5px solid var(--hairline);
-  background: var(--glass-bar);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-
-.toolbar .page__title {
-  flex: 1 1 260px;
-  gap: 0;
-}
-
-.toolbar .page__title h1 {
-  font-size: var(--text-title);
-}
-
-.toolbar .page__title p {
-  font-size: var(--text-caption);
-}
-
-.toolbar .back {
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  margin-left: calc(-1 * var(--space-8));
-  border-radius: var(--radius-control);
-  color: var(--label-2);
-}
-
-.toolbar .back:hover {
-  background: var(--fill);
-}
-
-.toolbar .back__label {
-  display: none;
-}
-
-/* Navigation bar of phones: appears over the content once the large title is gone. */
-.navbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  height: calc(var(--touch-target) + env(safe-area-inset-top));
-  margin: calc(-1 * var(--column-top)) calc(-1 * var(--column-side)) calc(var(--space-4) - var(--space-24));
-  padding: env(safe-area-inset-top) calc(var(--column-side) - var(--space-8)) 0;
-  display: grid;
-  /* The title is centred as long as it fits, and never at the cost of the way back. */
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+.header__actions {
+  grid-area: actions;
+  display: flex;
   align-items: center;
   gap: var(--space-8);
-  border-bottom: 0.5px solid transparent;
-  background: var(--bg-content);
-  transition: background var(--duration-base);
+  margin-left: var(--space-16);
 }
 
-/* Without a way back there is nothing to show yet, so the large title takes the place of the bar. */
-.navbar--root {
-  margin-bottom: calc(var(--space-16) - var(--touch-target) - var(--space-24));
+.back {
+  grid-area: back;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: 0 var(--space-4) 0 calc(-1 * var(--space-12));
+  border-radius: var(--radius-control);
+}
+
+/* The areas of a page. */
+.tabs {
+  grid-area: tabs;
+  align-self: stretch;
+  display: flex;
+  gap: var(--space-20);
+  margin-left: var(--space-32);
+}
+
+.tabs__item {
+  position: relative;
+  padding: 0;
+  border: 0;
   background: transparent;
-  pointer-events: none;
-}
-
-.navbar--collapsed {
-  border-color: var(--hairline);
-  background: var(--glass-bar);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-
-.navbar__title {
-  grid-column: 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--label-on-stage);
+  font: 400 var(--text-body) var(--font);
   white-space: nowrap;
-  font-size: var(--text-headline);
-  font-weight: 600;
-  opacity: 0;
-  transition: opacity var(--duration-base);
+  cursor: pointer;
 }
 
-.navbar--collapsed .navbar__title {
-  opacity: 1;
+.tabs__item:hover {
+  color: var(--label);
 }
 
-/* Buttons of the page at the end of the bar. */
-.navbar .actions {
-  grid-column: 3;
-  justify-self: end;
-  flex-wrap: nowrap;
-  gap: 0;
-  margin-right: calc(-1 * var(--space-4));
-  pointer-events: auto;
+.tabs__item[aria-selected='true'] {
+  color: var(--label);
+  font-weight: 700;
 }
 
-.navbar .actions .btn {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--accent);
+.tabs__item[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(50% - 18px);
+  height: 3px;
+  background: var(--label);
 }
 
-/* Tab bar of phones. */
+/* Title, areas and actions need two rows. */
+@container (max-width: 1080px) {
+  .header:has(.tabs) {
+    grid-template:
+      'back title actions' minmax(var(--header-height), auto)
+      'tabs tabs tabs' var(--touch-target) / auto minmax(0, 1fr) auto;
+  }
+
+  .tabs {
+    margin-left: 0;
+  }
+
+  .tabs__item[aria-selected='true']::after {
+    bottom: 0;
+  }
+}
+
+/* Follows the header on phones, where it moves away with the page. */
+.header-note {
+  margin-block: calc(-1 * var(--gap-top)) calc(var(--gap-top) - var(--gap-section));
+  padding-block: 0 var(--space-12);
+}
+
+.header:has(.tabs) + .header-note {
+  padding-top: var(--space-12);
+}
+
+/* Above the page while the server is missing. */
+.connection {
+  display: grid;
+  gap: var(--space-12);
+  padding-block: calc(var(--space-12) + env(safe-area-inset-top)) 0;
+}
+
+.connection .section {
+  padding: var(--space-16);
+  border-radius: var(--radius-m);
+  background: var(--bg-content);
+}
+
+/* Tab bar of phones */
 .tabbar {
   position: fixed;
   inset: auto 0 0;
   z-index: 20;
   height: var(--tabbar-height);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  border-top: 0.5px solid var(--hairline);
-  background: var(--glass-bar);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  display: flex;
+  background: var(--bar);
 }
 
+/* As wide as its label plus an equal share of the rest: five equal columns would cut off the longest label. */
 .tabbar__item {
+  flex: 1 1 auto;
+  min-width: var(--touch-target);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -391,12 +375,9 @@
   gap: var(--space-2);
   color: var(--label-2);
   font-size: var(--text-tab);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.tabbar__item:hover {
+  line-height: 1.3;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .tabbar__item:focus-visible {
@@ -404,88 +385,46 @@
 }
 
 .tabbar__item[aria-current] {
-  color: var(--accent);
+  color: var(--label);
+  font-weight: 650;
 }
 
+/* A page without content */
 .empty {
-  padding: var(--space-48) var(--space-24);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-8);
-  text-align: center;
 }
 
 .empty h2 {
-  font-size: var(--text-headline);
+  font-size: var(--text-title);
 }
 
 .empty p {
   margin: 0;
-  max-width: 460px;
+  max-width: 56ch;
   color: var(--label-2);
-  line-height: 1.5;
-}
-
-.empty__icon {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  margin-bottom: var(--space-8);
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--icon-tint);
 }
 
 .empty .btn {
-  margin-top: var(--space-12);
+  margin-top: var(--space-8);
 }
 
 .empty-note {
   display: flex;
-  align-items: center;
   gap: var(--space-12);
   color: var(--label-2);
-  font-size: var(--text-secondary);
 }
 
 .empty-note p {
   margin: 0;
-  max-width: 640px;
+  max-width: 62ch;
 }
 
-.empty-note__icon {
+.empty-note svg {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--icon-tint);
-}
-
-.shell--compact {
-  display: block;
-  background: var(--bg-content);
-}
-
-.shell--compact .content {
-  min-height: 100dvh;
-  padding-bottom: calc(var(--tabbar-height) + var(--space-32));
-}
-
-.shell--compact .segmented[role='tablist'] {
-  align-self: stretch;
-}
-
-.shell--compact .segmented[role='tablist'] .segmented__item {
-  flex-grow: 1;
-}
-
-.shell--compact .content__column {
-  --column-top: calc(var(--space-16) + env(safe-area-inset-top));
+  margin-top: var(--space-4);
 }
 
 /* Changing pages: a short cross-fade, and the picture of a vehicle moves between garage and vehicle page. */

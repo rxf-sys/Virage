@@ -94,7 +94,7 @@ export function LogPage() {
 
       {error && <ErrorNotice error={error} />}
 
-      <section className="card log-controls" aria-label="Darstellung">
+      <section className="log-controls" aria-label="Darstellung">
         <div className="log-controls__row">
           <label className="select">
             <span className="field__label">Version</span>

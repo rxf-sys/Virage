@@ -15,7 +15,7 @@ export default defineConfig({
       injectRegister: false,
       manifest: false,
       injectManifest: {
-        globPatterns: ['index.html', 'assets/*.{js,css}', 'icons/*.png', 'favicon.svg'],
+        globPatterns: ['index.html', 'assets/*.{js,css,woff2}', 'icons/*.png', 'favicon.svg'],
         // The 3D view needs the models of the server anyway.
         globIgnores: ['assets/VehicleScene-*', 'assets/draco*'],
       },

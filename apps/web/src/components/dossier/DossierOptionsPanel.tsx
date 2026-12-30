@@ -44,7 +44,7 @@ export function DossierOptionsPanel({ vehicle, photos, options, onChange, articl
   const create = () => run(async () => setCreated({ ...(await createDossierFile(article.current!, `Fahrzeugakte ${vehicleTitle(vehicle)}`, fileNameOf(vehicle))), options }));
 
   return (
-    <section className="card section dossier-options" aria-labelledby="dossier-options-title">
+    <section className="section dossier-options" aria-labelledby="dossier-options-title">
       <h2 id="dossier-options-title">Weitergeben</h2>
       <p className="muted">Eine Datei mit Fotos, die sich in jedem Browser öffnen lässt, zum Beispiel für einen Käufer. Dein Server bleibt privat.</p>
       {(vehicle.licensePlate || vehicle.vin) && (

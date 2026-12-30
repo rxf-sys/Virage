@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { BackLink } from '../components/BackLink';
 import { DossierDocument, type DossierOptions } from '../components/dossier/DossierDocument';
 import { DossierOptionsPanel } from '../components/dossier/DossierOptionsPanel';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { PageHeader } from '../components/PageHeader';
 import { hideInDossier } from '../lib/dossierPrivacy';
 import { type Dossier, queries } from '../lib/queries';
+import { useCompactLayout } from '../lib/useMediaQuery';
 
 /** Vehicle record: master data, build, service history and documents. For paper, as PDF, or as a file to send. */
 export function DossierPage() {
@@ -25,6 +26,8 @@ export function DossierPage() {
   return <DossierView key={id} dossier={dossier.data} />;
 }
 
+const PRINT_LABEL = 'Drucken oder als PDF sichern';
+
 /** The title photo and as many others as make a file that can still be sent by mail. */
 const DEFAULT_PHOTOS = 8;
 
@@ -42,15 +45,19 @@ function DossierView({ dossier }: { dossier: Dossier }) {
   });
   const shown = useMemo(() => hideInDossier(dossier, options), [dossier, options]);
   const article = useRef<HTMLElement>(null);
+  const compact = useCompactLayout();
 
   return (
-    <div className="dossier-page">
-      <div className="dossier__toolbar">
-        <BackLink to={`/vehicles/${dossier.vehicle.id}`} label="Fahrzeug" />
-        <button type="button" className="btn" onClick={() => window.print()}>
-          Drucken oder als PDF sichern
-        </button>
-      </div>
+    <div className="page page--narrow">
+      <PageHeader
+        back={{ to: `/vehicles/${dossier.vehicle.id}`, label: 'Fahrzeug' }}
+        title="Fahrzeugakte"
+        actions={
+          <button type="button" className="btn" aria-label={PRINT_LABEL} onClick={() => window.print()}>
+            {compact ? 'Drucken' : PRINT_LABEL}
+          </button>
+        }
+      />
       <DossierOptionsPanel vehicle={dossier.vehicle} photos={photos} options={options} onChange={setOptions} article={article} />
       <DossierDocument ref={article} dossier={shown} options={options} />
     </div>

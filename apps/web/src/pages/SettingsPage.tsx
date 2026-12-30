@@ -14,11 +14,11 @@ export function SettingsPage() {
   return (
     <div className="page page--narrow">
       <PageHeader title="Einstellungen" />
-      <section className="card section">
+      <section className="section">
         <h2>Darstellung</h2>
         <ThemePicker value={theme} onChange={chooseTheme} />
       </section>
-      <section className="card section">
+      <section className="section">
         <h2>Erinnerungen</h2>
         <List>
           <ListRow title="Benachrichtigungen" to="/notifications">
@@ -27,7 +27,7 @@ export function SettingsPage() {
         </List>
       </section>
       <BackupSection />
-      <section className="card section">
+      <section className="section">
         <h2>Server</h2>
         <ServerState status={serverStatus} />
         <List>

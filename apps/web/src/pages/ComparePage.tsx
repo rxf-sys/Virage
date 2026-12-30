@@ -51,7 +51,7 @@ export function ComparePage() {
         </p>
       )}
       {list.length > 0 && pair && (
-        <div className="compare-picker card">
+        <div className="compare-picker">
           <label className="select">
             <span className="field__label">Von</span>
             <select value={pair.from ?? ''} onChange={(e) => select('from', e.target.value)}>

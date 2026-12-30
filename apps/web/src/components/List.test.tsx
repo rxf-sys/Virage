@@ -15,6 +15,14 @@ describe('List', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('fades in the rows that are added later, but not the ones it starts with', () => {
+    const fading = () => screen.getAllByRole('listitem').map((row) => row.classList.contains('appears'));
+    const { rerender } = render(<List>{rows(2)}</List>);
+    expect(fading()).toEqual([false, false]);
+    rerender(<List>{rows(3)}</List>);
+    expect(fading()).toEqual([false, false, true]);
+  });
+
   it('offers nothing to expand when everything fits', () => {
     render(<List limit={3}>{rows(3)}</List>);
     expect(screen.getAllByRole('listitem')).toHaveLength(3);

@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { LogoMark } from '../components/Logo';
 import { ServerState } from '../components/ServerState';
 import { ThemePicker } from '../components/ThemePicker';
+import { vehicleName } from '../lib/format';
 import { queries } from '../lib/queries';
 import { SEARCH_SHORTCUT } from '../lib/shortcuts';
 import { useAuth } from './auth';
@@ -14,7 +15,7 @@ import type { ShellState } from './shell';
 function SidebarLink({ to, icon, label }: { to: string; icon: IconName; label: string }) {
   return (
     <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'sidebar__link active' : 'sidebar__link')}>
-      <Icon name={icon} />
+      <Icon name={icon} size={18} />
       <span className="sidebar__text">{label}</span>
     </NavLink>
   );
@@ -28,13 +29,13 @@ export function Sidebar({ theme, chooseTheme, serverStatus, openSearch }: ShellS
 
   return (
     <div className="shell__sidebar">
-      <nav className="sidebar" aria-label="Hauptnavigation">
+      <nav className="sidebar" aria-label="Hauptnavigation" data-theme="dark">
         <Link to="/" className="sidebar__brand">
-          <LogoMark size={22} animate color="var(--label)" />
+          <LogoMark size={27} animate />
           Virage
         </Link>
         <button type="button" className="sidebar__search" onClick={openSearch}>
-          <Icon name="search" />
+          <Icon name="search" size={18} />
           <span className="sidebar__text">Suchen</span>
           <kbd>{SEARCH_SHORTCUT}</kbd>
         </button>
@@ -46,7 +47,7 @@ export function Sidebar({ theme, chooseTheme, serverStatus, openSearch }: ShellS
             <>
               <span className="sidebar__section">Fahrzeuge</span>
               {vehicles.data.map((v) => (
-                <SidebarLink key={v.id} to={`/vehicles/${v.id}`} icon="car" label={[v.model, v.variant].filter(Boolean).join(' ')} />
+                <SidebarLink key={v.id} to={`/vehicles/${v.id}`} icon="car" label={vehicleName(v)} />
               ))}
             </>
           )}

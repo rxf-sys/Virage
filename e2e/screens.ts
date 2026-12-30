@@ -154,10 +154,10 @@ export async function openScreen(page: Page, screen: Screen) {
   await page.goto(screen.url(readIds()), { waitUntil: 'networkidle' });
   await screen.open?.(page);
   // Colours and sizes are only meaningful once everything has faded in.
-  await page.waitForFunction(() => {
-    const running = document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
-    const fading = [...document.querySelectorAll<HTMLElement>('main [style*="opacity"]:not(svg *)')].some((el) => Number(el.style.opacity) < 1);
-    return !running && !fading;
-  }, undefined, { timeout: 5_000 });
+  await page.waitForFunction(
+    () => !document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity),
+    undefined,
+    { timeout: 5_000 },
+  );
   expect(blocked, 'blocked by the Content Security Policy').toEqual([]);
 }

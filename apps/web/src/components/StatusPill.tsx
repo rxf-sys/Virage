@@ -36,7 +36,7 @@ export function StatusPill({ status, label }: StatusProps) {
   const { tone, icon } = LOOKS[status];
   return (
     <span className={`status-pill tone--${tone}`}>
-      <Icon name={icon} size={12} />
+      <Icon name={icon} />
       {label}
     </span>
   );
@@ -47,7 +47,7 @@ export function StatusText({ status, label }: StatusProps) {
   const { tone, icon } = LOOKS[status];
   return (
     <span className={`status-text tone--${tone}`}>
-      <Icon name={icon} size={12} />
+      <Icon name={icon} size={14} />
       {label}
     </span>
   );

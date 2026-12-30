@@ -6,7 +6,7 @@ import { NAV_ITEMS, ownsPath, SETTINGS_ITEM } from './navigation';
 export function TabBar() {
   const { pathname } = useLocation();
   return (
-    <nav className="tabbar" aria-label="Hauptnavigation">
+    <nav className="tabbar" aria-label="Hauptnavigation" data-theme="dark">
       {[...NAV_ITEMS, SETTINGS_ITEM].map((item) => (
         <Link key={item.to} to={item.to} className="tabbar__item" aria-current={pathname === item.to ? 'page' : ownsPath(item, pathname) || undefined}>
           <Icon name={item.icon} size={24} />
