@@ -454,6 +454,13 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (partsMatch && method === 'POST') return json({ ...body, id: 'part-new', projectId: partsMatch[1] }, 201);
     const filesMatch = /^\/api\/vehicles\/([^/]+)\/files$/.exec(url);
     if (filesMatch && method === 'GET') return json(files.filter((f) => f.vehicleId === filesMatch[1]));
+    if (filesMatch && method === 'POST') {
+      const file = (init!.body as FormData).get('file') as File;
+      const id = `file${files.length + 1}`;
+      const kind = file.name.endsWith('.glb') ? 'model' : 'document';
+      files.push({ id, vehicleId: filesMatch[1]!, kind, category: null, originalName: file.name, mimeType: file.type, sizeBytes: file.size, expiresOn: null, due: null, createdAt: '', url: `/api/files/${id}` });
+      return json(files.at(-1), 201);
+    }
     const vehicleMatch = /^\/api\/vehicles\/([^/]+)$/.exec(url);
     if (vehicleMatch) {
       const found = vehicles.find((v) => v.id === vehicleMatch[1]);

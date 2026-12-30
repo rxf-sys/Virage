@@ -69,6 +69,11 @@
   min-width: 0;
 }
 
+/* Without the scene next to it the panel is as wide as the section, which is too wide for a button. */
+.garage3d__panel:first-child > .btn {
+  align-self: flex-start;
+}
+
 .hotspot-marker {
   position: relative;
   display: grid;
@@ -199,6 +204,12 @@
   .garage3d__layout {
     /* Not 1fr: the stage keeps its format, so in Safari a high content would widen the column. */
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .garage3d__panel:first-child > .btn {
+    align-self: stretch;
   }
 }
 

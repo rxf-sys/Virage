@@ -127,7 +127,7 @@ A read-out also contains what the control unit knows besides the codes, as far a
 
 ### 3D view
 
-Each vehicle page shows a stylised default car in an orbitable 3D view (three.js with React Three Fiber, loaded on demand). A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. The decoder for Draco-compressed models is part of the app.
+Each vehicle page opens an orbitable 3D view with a stylised default car in the colour of the vehicle (three.js with React Three Fiber). It weighs as much as the rest of the app and is only loaded once it is opened. A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. The decoder for Draco-compressed models is part of the app.
 
 ### Maintenance
 

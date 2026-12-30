@@ -3,6 +3,7 @@ import { masterData } from '../../lib/facts';
 import { formatNumber, kwToPs, vehicleTitle } from '../../lib/format';
 import { formatConsumption } from '../../lib/fuel';
 import { formatEuro } from '../../lib/money';
+import { paintColor } from '../../lib/paint';
 import { queries } from '../../lib/queries';
 import type { StoredFile, Vehicle } from '../../lib/types';
 import { Vehicle3D } from '../garage3d/Vehicle3D';
@@ -54,7 +55,7 @@ export function VehicleOverview({ vehicle: v, files }: { vehicle: Vehicle; files
         </dl>
         {v.notes && <p className="facts__notes">{v.notes}</p>}
       </Section>
-      <Vehicle3D vehicleId={v.id} models={ofKind('model')} />
+      <Vehicle3D vehicleId={v.id} models={ofKind('model')} paint={paintColor(v.colorName)} />
       <VehiclePhotos vehicleId={v.id} photos={ofKind('photo')} coverFileId={v.coverFileId} />
     </>
   );

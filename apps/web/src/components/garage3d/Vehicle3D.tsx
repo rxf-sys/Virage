@@ -16,7 +16,7 @@ import { Sheet } from '../Sheet';
 import { StatusPill } from '../StatusPill';
 import { HotspotForm, type HotspotValues } from './HotspotForm';
 
-// three.js is large; it only loads when a vehicle page is opened.
+// three.js is as large as the rest of the app; it only loads when the scene is opened.
 const VehicleScene = lazy(() => loadChunk(() => import('./VehicleScene')));
 
 const MODEL_TYPES = '.glb,model/gltf-binary';
@@ -25,13 +25,16 @@ interface Vehicle3DProps {
   vehicleId: string;
   /** Uploaded .glb models of the vehicle, newest first. */
   models: StoredFile[];
+  /** Colour of the default car. */
+  paint?: string;
 }
 
 type Form = { kind: 'create'; position: Vec3 } | { kind: 'edit'; hotspot: Hotspot };
 
-export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
+export function Vehicle3D({ vehicleId, models, paint }: Vehicle3DProps) {
   const hotspots = useQuery(queries.vehicleHotspots(vehicleId));
   const parts = useQuery(queries.vehicleParts(vehicleId));
+  const [opened, setOpened] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   // The form stays while its sheet moves out.
@@ -50,6 +53,7 @@ export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
     setModelError(undefined);
     await run(async () => {
       await api.uploadFile(vehicleId, file);
+      setOpened(true);
       // The new model replaces the previous ones.
       for (const old of models) await api.deleteFile(old.id);
     });
@@ -121,33 +125,37 @@ export function Vehicle3D({ vehicleId, models }: Vehicle3DProps) {
         />
       )}
 
-      <div className="garage3d__layout">
-        <div className={`garage3d__stage${placing ? ' garage3d__stage--placing' : ''}`}>
-          <Suspense fallback={<p className="scene-fallback">Lade 3D-Ansicht …</p>}>
-            <VehicleScene
-              modelUrl={model?.url ?? null}
-              modelAttempt={modelAttempt}
-              hotspots={list}
-              selectedId={selectedId}
-              draft={draft}
-              placing={placing}
-              onSelect={setSelectedId}
-              onPlace={(position) => openForm({ kind: 'create', position })}
-              onModelError={setModelError}
-            />
-          </Suspense>
-          <AnimatePresence>
-            {placing && (
-              <motion.p className="garage3d__hint" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}>
-                Klicke auf das Fahrzeug, um die Markierung zu setzen.
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
+      <div className={opened ? 'garage3d__layout' : undefined}>
+        {opened && (
+          <div className={`garage3d__stage${placing ? ' garage3d__stage--placing' : ''}`}>
+            <Suspense fallback={<p className="scene-fallback">Lade 3D-Ansicht …</p>}>
+              <VehicleScene
+                modelUrl={model?.url ?? null}
+                modelAttempt={modelAttempt}
+                paint={paint}
+                hotspots={list}
+                selectedId={selectedId}
+                draft={draft}
+                placing={placing}
+                onSelect={setSelectedId}
+                onPlace={(position) => openForm({ kind: 'create', position })}
+                onModelError={setModelError}
+              />
+              <AnimatePresence>
+                {placing && (
+                  <motion.p className="garage3d__hint" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}>
+                    Klicke auf das Fahrzeug, um die Markierung zu setzen.
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </Suspense>
+          </div>
+        )}
 
         <div className="garage3d__panel">
-          <button type="button" className={`btn${placing ? '' : ' btn--primary'}`} onClick={() => setPlacing(!placing)}>
-            {placing ? 'Setzen abbrechen' : 'Markierung setzen'}
+          {/* One button for both, so that the focus stays when the scene opens. */}
+          <button type="button" className={`btn${placing ? '' : ' btn--primary'}`} onClick={() => (opened ? setPlacing(!placing) : setOpened(true))}>
+            {!opened ? '3D-Ansicht öffnen' : placing ? 'Setzen abbrechen' : 'Markierung setzen'}
           </button>
 
           {hotspots.data?.length === 0 && (

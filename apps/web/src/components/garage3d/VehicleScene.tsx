@@ -12,6 +12,8 @@ export interface VehicleSceneProps {
   modelUrl: string | null;
   /** Raised to load the model again after an error. */
   modelAttempt: number;
+  /** Colour of the default car. */
+  paint?: string;
   hotspots: Hotspot[];
   selectedId: string | null;
   /** Position of a hotspot that is being placed but not saved yet. */
@@ -52,6 +54,8 @@ function ContextLossGuard({ onLost }: { onLost: () => void }) {
 
 interface ModelBoundaryProps {
   resetKey: string;
+  /** Shown instead of a model that failed. */
+  fallback: ReactNode;
   onError: (error: Error) => void;
   children: ReactNode;
 }
@@ -73,7 +77,7 @@ class ModelBoundary extends Component<ModelBoundaryProps, { failed: boolean; key
   }
 
   render() {
-    return this.state.failed ? <CarModel /> : this.props.children;
+    return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
@@ -94,7 +98,7 @@ function Marker({ position, label, active, draft, onClick }: { position: Vec3; l
   );
 }
 
-export default function VehicleScene({ modelUrl, modelAttempt, hotspots, selectedId, draft, placing, onSelect, onPlace, onModelError }: VehicleSceneProps) {
+export default function VehicleScene({ modelUrl, modelAttempt, paint, hotspots, selectedId, draft, placing, onSelect, onPlace, onModelError }: VehicleSceneProps) {
   const [webGl] = useState(supportsWebGl);
   const [interacted, setInteracted] = useState(false);
   // drei's <Html> re-mounts its DOM root when the canvas connects its event target;
@@ -147,6 +151,7 @@ export default function VehicleScene({ modelUrl, modelAttempt, hotspots, selecte
 
   // After a lost context the scene comes back with a lighter setup.
   const light = rebuilds > 0;
+  const defaultCar = <CarModel paint={paint} />;
 
   return (
     <>
@@ -164,8 +169,8 @@ export default function VehicleScene({ modelUrl, modelAttempt, hotspots, selecte
         <directionalLight position={[5, 8, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
         <directionalLight position={[-6, 3, -5]} intensity={0.8} color="#8fa8c8" />
         <group onClick={handleModelClick}>
-          <ModelBoundary resetKey={modelKey} onError={handleModelError}>
-            <Suspense fallback={<CarModel />}>{modelUrl ? <GlbModel url={modelUrl} onLoaded={setLoadedUrl} /> : <CarModel />}</Suspense>
+          <ModelBoundary resetKey={modelKey} fallback={defaultCar} onError={handleModelError}>
+            <Suspense fallback={defaultCar}>{modelUrl ? <GlbModel url={modelUrl} onLoaded={setLoadedUrl} /> : defaultCar}</Suspense>
           </ModelBoundary>
         </group>
         {ready &&
