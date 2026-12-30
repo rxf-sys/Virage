@@ -25,6 +25,7 @@ export type Dossier = Awaited<ReturnType<typeof loadDossier>>;
 export const queries = {
   authStatus: () => queryOptions({ queryKey: ['auth'], queryFn: api.authStatus }),
   calendar: () => queryOptions({ queryKey: ['calendar'], queryFn: api.calendar }),
+  backup: () => queryOptions({ queryKey: ['backup'], queryFn: api.backupStatus }),
   push: () => queryOptions({ queryKey: ['push'], queryFn: api.push }),
   /** What this browser itself knows about its notifications. */
   ownPush: () => queryOptions({ queryKey: ['own-push'], queryFn: async () => ({ support: await pushSupport(), endpoint: (await ownEndpoint()) ?? null }) }),

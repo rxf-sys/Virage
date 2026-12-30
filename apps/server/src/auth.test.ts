@@ -59,6 +59,7 @@ describe('login required', () => {
     for (const [method, url] of [
       ['GET', '/api/vehicles'],
       ['GET', '/api/backup'],
+      ['GET', '/api/backup/status'],
       ['GET', '/api/files/x'],
       ['DELETE', '/api/vehicles/x'],
       ['GET', '/api/auth/passkeys'],

@@ -16,6 +16,14 @@ afterEach(async () => {
   await ctx.close();
 });
 
+it('tells how the automatic backups are doing', async () => {
+  expect((await ctx.app.inject({ method: 'GET', url: '/api/backup/status' })).json()).toEqual({ daily: null, copy: null });
+  const status = { daily: { newestAt: '2026-12-29T02:00:12.000Z', count: 7, failure: null }, copy: null };
+  const other = await createTestContext({ backupStatus: () => status });
+  expect((await other.app.inject({ method: 'GET', url: '/api/backup/status' })).json()).toEqual(status);
+  await other.close();
+});
+
 describe('GET /api/backup', () => {
   it('contains the database and every upload', async () => {
     const vehicle = (await ctx.app.inject({ method: 'POST', url: '/api/vehicles', payload: { make: 'Volkswagen', model: 'Golf VII' } })).json();

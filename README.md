@@ -92,6 +92,7 @@ The Vite dev server proxies `/api` to the API server.
 | `POST` | `/api/push/devices` | Register a browser for notifications |
 | `DELETE` | `/api/push/devices/:id` | Remove a device; `POST …/:id/test` sends a test |
 | `GET` | `/api/backup` | Full backup as ZIP: database copy and all uploads |
+| `GET` | `/api/backup/status` | Time of the newest automatic backup, how many there are and whether they fail, for the backup folder and the second one |
 | `GET`, `POST` | `/api/vehicles/:id/fixed-costs` | Regular payments such as insurance and tax |
 | `PATCH`, `DELETE` | `/api/fixed-costs/:id` | Update or delete a regular payment |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
@@ -279,7 +280,21 @@ With the login on, pages opened at any other address are redirected to `APP_ORIG
 
 *Backup herunterladen* on the garage page (or `GET /api/backup`) downloads a ZIP with a consistent copy of the database (`virage.db`), every upload (`uploads/…`) and a `backup.json` with the date. It is streamed, so its size is not limited by memory.
 
-The server also writes the same archive once a day to `DATA_DIR/backups` (`virage-auto-….zip`), at the first hourly check after 3 am server time or right after the start when one was missed, and keeps the newest seven. Each one is a full copy of all uploads, so plan disk space for that or lower `BACKUP_KEEP`. When the disk is too full the backup is skipped and the server logs an error. These backups are on the same disk as the data: point `BACKUP_DIR` to another disk or copy them elsewhere.
+The server also writes the same archive once a day to `DATA_DIR/backups` (`virage-auto-….zip`), at the first hourly check after 3 am server time or right after the start when one was missed, and keeps the newest seven. Each one is a full copy of all uploads, so plan disk space for that or lower `BACKUP_KEEP`. When the disk is too full the backup is skipped.
+
+These backups are on the same disk as the data. Set `BACKUP_COPY_DIR` to a folder on a second disk or a network drive to get every daily backup there as well; it keeps the same number. The folder has to exist and be writable for the user `node` (uid 1000) of the container. Virage does not create it, because a missing folder means that the drive is not there, and catches up once it is back. With Docker, a `docker-compose.override.yml` next to `docker-compose.yml` adds it:
+
+```yaml
+services:
+  virage:
+    environment:
+      BACKUP_COPY_DIR: /mnt/nas/virage
+    volumes:
+      # The folder above the mount point, with `rslave`, so that a drive that is mounted later shows up without a restart.
+      - /mnt:/mnt:rslave
+```
+
+The sidebar and *Einstellungen* show when the last backup was made and how many there are. When a backup or its copy fails, the garage page says why, and every device with notifications hears about it once and then every week until it works again. The server log has the details.
 
 Before a new version migrates the database, the server saves a copy of it as `virage-before-migration-….db` in the same folder and keeps the newest five.
 
@@ -310,6 +325,7 @@ It checks the whole archive before it changes anything and moves the replaced da
 | `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone for the start of a day (due dates, costs) and the daily backup |
 | `BACKUP_DIR` | `DATA_DIR/backups` | Daily backups and database copies made before migrations |
 | `BACKUP_KEEP` | `7` | Number of daily backups to keep, `0` turns them off |
+| `BACKUP_COPY_DIR` | – | Second folder that gets every daily backup, see [Backup and restore](#backup-and-restore) |
 | `WEB_DIST` | `apps/web/dist` | Built web app to serve |
 
 ## Brand

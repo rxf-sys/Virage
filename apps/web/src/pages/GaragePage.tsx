@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useShell } from '../app/shell';
 import { AddLabel } from '../components/AddLabel';
+import { BackupNotice } from '../components/backup/BackupNotice';
 import { EmptyState } from '../components/EmptyState';
 import { GarageOverview } from '../components/GarageOverview';
 import { PageHeader } from '../components/PageHeader';
@@ -42,6 +43,7 @@ export function GaragePage() {
             : undefined
         }
       />
+      <BackupNotice />
       <QueryError query={query} />
       {isPending && <p className="muted">Lade Fahrzeuge …</p>}
       {vehicles && vehicles.length === 0 && (

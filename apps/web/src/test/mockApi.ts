@@ -6,6 +6,7 @@ import type {
   AccessKey,
   Webhook,
   AuthStatus,
+  BackupStatus,
   CalendarFeed,
   Change,
   CodingScan,
@@ -203,6 +204,7 @@ export interface MockData {
   passkeys?: Passkey[];
   calendar?: CalendarFeed;
   push?: PushStatus;
+  backup?: BackupStatus;
   logs?: LogDetail[];
   reminders?: Reminder[];
   service?: ServiceEntry[];
@@ -301,6 +303,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       item.amountMilli += body.changeMilli;
       return json(item);
     }
+    if (url === '/api/backup/status') return json(data.backup ?? { daily: null, copy: null });
     if (url === '/api/push') return json(data.push ?? { publicKey: 'AAAA', devices: [] });
     if (url === '/api/health') return json({ status: 'ok' });
     if (url === '/api/vehicles' && method === 'GET') return json(vehicles);

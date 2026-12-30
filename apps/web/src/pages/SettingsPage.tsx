@@ -1,5 +1,6 @@
 import { useAuth } from '../app/auth';
 import { useShell } from '../app/shell';
+import { BackupSection } from '../components/backup/BackupSection';
 import { List, ListRow, ListText } from '../components/List';
 import { PageHeader } from '../components/PageHeader';
 import { ServerState } from '../components/ServerState';
@@ -25,6 +26,7 @@ export function SettingsPage() {
           </ListRow>
         </List>
       </section>
+      <BackupSection />
       <section className="card section">
         <h2>Server</h2>
         <ServerState status={serverStatus} />

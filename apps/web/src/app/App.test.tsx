@@ -756,6 +756,61 @@ describe('Export and backup', () => {
   });
 });
 
+describe('Automatic backups', () => {
+  /** Three o'clock on a day in the past. */
+  const nightOf = (daysAgo: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() - daysAgo);
+    date.setHours(3, 0, 0, 0);
+    return date.toISOString();
+  };
+  const fine = { newestAt: nightOf(0), count: 7, failure: null };
+  const textOf = (element: Element) => element.textContent?.replace(/\u00a0/g, ' ');
+
+  it.each([
+    [fine, 'Gesichert heute um 03:00', '7 Sicherungen vorhanden'],
+    [{ ...fine, newestAt: nightOf(1), count: 1 }, 'Gesichert gestern um 03:00', '1 Sicherung vorhanden'],
+    [{ ...fine, newestAt: '2026-01-15T12:00:00.000Z' }, 'Gesichert am 15.01.2026', '7 Sicherungen vorhanden'],
+    [{ ...fine, newestAt: null, count: 0 }, 'Noch keine Sicherung', null],
+    [null, 'Tägliche Sicherung ist ausgeschaltet', null],
+  ])('are summed up in the sidebar: %#', async (daily, state, count) => {
+    installMockApi([makeVehicle()], { backup: { daily, copy: null } });
+    renderAt('/');
+    const sidebar = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
+    expect(await within(sidebar).findByText(state)).toBeTruthy();
+    expect(within(sidebar).queryAllByText(/vorhanden$/).map(textOf)).toEqual(count ? [count] : []);
+    expect(screen.queryByText(/fehlgeschlagen/)).toBeNull();
+  });
+
+  it('are an alert in the garage and the sidebar when they fail', async () => {
+    const failure = { since: '2026-01-16T02:00:00.000Z', problem: 'diskFull' as const };
+    installMockApi([], { backup: { daily: { newestAt: '2026-01-15T12:00:00.000Z', count: 7, failure }, copy: null } });
+    renderAt('/');
+    await waitFor(() => expect(screen.getAllByText('Sicherung fehlgeschlagen')).toHaveLength(2));
+    expect(screen.getAllByText('Auf dem Datenträger ist zu wenig Platz. Letzte Sicherung am 15.01.2026.')).toHaveLength(2);
+  });
+
+  it('are listed in the settings together with the second folder', async () => {
+    const copy = { newestAt: nightOf(3), count: 4, sameDisk: false, failure: { since: nightOf(2), problem: 'unreachable' as const } };
+    installMockApi([], { backup: { daily: fine, copy } });
+    renderAt('/settings');
+    const section = await screen.findByRole('region', { name: 'Sicherung' });
+    const [daily, second] = within(section).getAllByRole('listitem');
+    expect(textOf(daily!)).toBe('Tägliche SicherungZuletzt heute um 03:00 · 7 Sicherungen vorhandenAktuell');
+    expect(second!.textContent).toMatch(/^Kopie im zweiten OrdnerDer Ordner ist nicht erreichbar\. Letzte Kopie am \d{2}\.\d{2}\.\d{4}\.Fehlgeschlagen$/);
+  });
+
+  it('warn about a second folder on the same disk and tell how to get one', async () => {
+    installMockApi([], { backup: { daily: fine, copy: { ...fine, sameDisk: true } } });
+    renderAt('/settings');
+    expect(await screen.findByText('Liegt auf derselben Platte wie die Sicherungen. Ist das Netzlaufwerk eingebunden?')).toBeTruthy();
+    cleanup();
+    installMockApi([], { backup: { daily: fine, copy: null } });
+    renderAt('/settings');
+    expect(await screen.findByText(/BACKUP_COPY_DIR/)).toBeTruthy();
+  });
+});
+
 describe('Integrations', () => {
   it('shows a new key once and why a webhook failed', async () => {
     installMockApi([], {

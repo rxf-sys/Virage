@@ -11,6 +11,8 @@ export interface Config {
   backupsDir: string;
   /** Number of daily backups to keep; 0 turns them off. */
   backupKeep: number;
+  /** Second folder for the daily backups, meant to be on another disk or a network drive. */
+  backupCopyDir: string | undefined;
   webDist: string;
   migrationsDir: string;
   /** Address the app is opened with. Set, it turns on the passkey login. */
@@ -51,12 +53,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid BACKUP_KEEP: ${env.BACKUP_KEEP}`);
   }
   const dataDir = path.resolve(env.DATA_DIR ?? './data');
+  const backupsDir = path.resolve(env.BACKUP_DIR || path.join(dataDir, 'backups'));
+  const backupCopyDir = env.BACKUP_COPY_DIR ? path.resolve(env.BACKUP_COPY_DIR) : undefined;
+  if (backupCopyDir === backupsDir) throw new Error(`Invalid BACKUP_COPY_DIR: ${backupCopyDir} already holds the backups`);
   return {
     port,
     host: env.HOST ?? '0.0.0.0',
     dataDir,
-    backupsDir: path.resolve(env.BACKUP_DIR || path.join(dataDir, 'backups')),
+    backupsDir,
     backupKeep,
+    backupCopyDir,
     // In the built layout the web bundle sits next to the server: apps/web/dist.
     webDist: path.resolve(env.WEB_DIST ?? path.join(here, '../../web/dist')),
     migrationsDir: DEFAULT_MIGRATIONS_DIR,

@@ -13,6 +13,12 @@ describe('loadConfig', () => {
     expect(loadConfig({ BACKUP_DIR: '/mnt/nas', BACKUP_KEEP: '0' })).toMatchObject({ backupsDir: path.resolve('/mnt/nas'), backupKeep: 0 });
   });
 
+  it('copies backups to a second folder only when there is one', () => {
+    expect(loadConfig({ BACKUP_COPY_DIR: '/mnt/nas' }).backupCopyDir).toBe(path.resolve('/mnt/nas'));
+    expect(loadConfig({ BACKUP_COPY_DIR: '' }).backupCopyDir).toBeUndefined();
+    expect(() => loadConfig({ DATA_DIR: '/data', BACKUP_COPY_DIR: '/data/backups/' })).toThrow('BACKUP_COPY_DIR');
+  });
+
   it.each(['-1', '1.5', 'all'])('rejects BACKUP_KEEP=%s', (value) => {
     expect(() => loadConfig({ BACKUP_KEEP: value })).toThrow('Invalid BACKUP_KEEP');
   });

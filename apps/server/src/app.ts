@@ -3,6 +3,7 @@ import path from 'node:path';
 import compress from '@fastify/compress';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
+import type { BackupStatus } from '@virage/shared';
 import Fastify from 'fastify';
 import { registerAuth } from './auth.js';
 import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
@@ -47,6 +48,8 @@ export interface AppOptions {
   appOrigin?: string;
   /** Further host names the app may be opened with while the login is off. */
   allowedHosts?: string[];
+  /** How the automatic backups are doing. Left out, the app shows them as turned off. */
+  backupStatus?: () => BackupStatus;
   /** Replaces the push services in tests. */
   sendPush?: PushSender;
   /** Replaces the calls to other systems in tests. */
@@ -63,6 +66,7 @@ export const APP_VERSION = (JSON.parse(fs.readFileSync(packageFile, 'utf8')) as 
 
 export async function buildApp(options: AppOptions): Promise<App> {
   const { db, uploadsDir, cacheDir, backupsDir, webDist, appOrigin, allowedHosts = [], sendPush = sendWebPush, sendWebhook = postWebhook, readReceipt, logger = false } = options;
+  const { backupStatus = () => ({ daily: null, copy: null }) } = options;
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(zodValidator);
   registerErrorHandler(app);
@@ -112,7 +116,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await app.register(receiptRoutes, { readReceipt });
   await app.register(dashboardRoutes, { orm: db.orm });
   await app.register(integrationRoutes, { orm: db.orm, sendWebhook, version: APP_VERSION });
-  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir });
+  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir, status: backupStatus });
 
   if (serveWeb) {
     const assetsDir = path.join(webDist, 'assets', path.sep);

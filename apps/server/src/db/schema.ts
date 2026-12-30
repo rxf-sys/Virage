@@ -410,7 +410,7 @@ export const stockItems = sqliteTable('stock_items', {
 
 /** Values of the whole installation. */
 export const settings = sqliteTable('settings', {
-  key: text('key', { enum: ['calendarToken', 'pushKeys'] }).primaryKey(),
+  key: text('key', { enum: ['calendarToken', 'pushKeys', 'backupFailures', 'backupNotice'] }).primaryKey(),
   value: text('value').notNull(),
 });
 
