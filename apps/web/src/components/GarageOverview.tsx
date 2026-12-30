@@ -60,7 +60,7 @@ export function GarageOverview() {
   ];
 
   return (
-    <section className="card section" aria-label="Überblick">
+    <section className="section" aria-label="Überblick">
       <Metrics items={metrics} />
     </section>
   );

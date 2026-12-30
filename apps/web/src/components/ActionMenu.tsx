@@ -69,7 +69,7 @@ export function ActionMenu({ label, items, disabled = false, overlay = false }: 
   return (
     <RouterProvider navigate={(path) => void navigate(path)}>
       <MenuTrigger>
-        <Button className={`btn btn--icon${overlay ? ' glass' : ''}`} aria-label={label} isDisabled={disabled}>
+        <Button className={`btn btn--icon${overlay ? ' btn--float' : ''}`} aria-label={label} isDisabled={disabled}>
           <Icon name="more" size={20} />
         </Button>
         {compact ? (

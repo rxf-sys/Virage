@@ -15,7 +15,7 @@ export function ChartGroup({ label, xMax, children }: ChartGroupProps) {
   const view = useChartView(xMax);
   const touch = useMediaQuery('(pointer: coarse)');
   return (
-    <section className="card section log-charts" aria-label={label}>
+    <section className="section log-charts" aria-label={label}>
       <div className="log-charts__zoom">
         {view.zoomed ? (
           <>

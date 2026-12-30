@@ -3,63 +3,66 @@
 .log-controls {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-  padding: var(--space-16) var(--inset);
+  gap: var(--space-16);
 }
+
 .log-controls__row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-12);
+  gap: var(--space-16);
 }
-.log-controls .select {
+
+.log-controls__row .select {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-4);
   min-width: 220px;
 }
+
 .log-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8) var(--space-16);
-  padding-bottom: var(--space-12);
-  font-size: var(--text-secondary);
-  color: var(--label);
+  padding-bottom: var(--space-8);
 }
+
 .chip-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
 }
+
 .chip {
-  padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-control);
-  border: 1px solid var(--hairline);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 34px;
+  padding: 0 var(--space-12);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--label-2);
-  font: 500 var(--text-secondary) var(--font);
+  color: var(--label);
+  font: 400 var(--text-secondary) var(--font);
   cursor: pointer;
-  transition:
-    background var(--duration-base),
-    color var(--duration-base),
-    border-color var(--duration-base);
+  transition: border-color var(--duration-fast);
 }
+
 .chip:hover:not(:disabled) {
-  border-color: var(--gray);
-  color: var(--label);
+  border-color: var(--label);
 }
+
 .chip[aria-pressed='true'] {
-  background: var(--bg-selected);
-  border-color: var(--control-border);
-  color: var(--label);
+  border-color: var(--label);
+  font-weight: 650;
 }
+
 .chip__dot {
-  display: inline-block;
   width: 10px;
   height: 10px;
-  margin-right: var(--space-8);
   border-radius: 50%;
 }
+
 .chip:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -68,25 +71,29 @@
 .log-charts {
   gap: var(--space-24);
 }
+
 .log-charts__note {
   /* Lines up with the plot, to the right of the axis. */
   --axis-width: 56px;
   margin: var(--space-4) 0 0 var(--axis-width);
   font-size: var(--text-caption);
 }
+
 .log-charts__zoom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
   /* As high as the button, so that nothing moves when it appears. */
-  min-height: 28px;
+  min-height: 34px;
   font-size: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
+
 .log-chart {
   margin: 0;
 }
+
 .log-chart__caption {
   display: flex;
   flex-wrap: wrap;
@@ -95,14 +102,17 @@
   gap: var(--space-2) var(--space-16);
   margin-bottom: var(--space-4);
 }
+
 .log-chart__title {
-  font-weight: 600;
-  font-size: var(--text-body);
+  font-size: var(--text-headline);
+  font-weight: 650;
 }
+
 .log-chart__unit {
   color: var(--label-2);
-  font-weight: 500;
+  font-weight: 400;
 }
+
 .log-chart__readout {
   display: flex;
   align-items: baseline;
@@ -110,46 +120,59 @@
   font-size: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
+
 .log-chart__moment {
   color: var(--label-2);
 }
+
 .log-chart__value {
-  font-weight: 600;
+  font-weight: 650;
 }
+
 .log-chart__value .log-chart__swatch {
   margin-right: var(--space-4);
   vertical-align: middle;
 }
+
 .log-chart__delta {
   padding: 0 var(--space-8);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--fill-strong);
   font-size: var(--text-caption);
   font-weight: 600;
 }
+
+/* The plot follows the width of the page a moment later and must not make it wider until then. */
 .log-chart__plot {
+  overflow: clip;
   border-radius: var(--radius-s);
 }
+
 .log-chart__plot .uplot {
   font-family: var(--font);
 }
+
 /* Up and down scrolls the page; everything else belongs to the chart. */
 .log-chart__plot .u-over {
   touch-action: pan-y;
   cursor: crosshair;
 }
+
 .log-chart__plot .u-cursor-x {
   border-right: 1px solid var(--label-2);
 }
+
 .log-chart__plot .u-select {
   background: var(--fill-strong);
 }
+
 .log-chart__swatch {
   display: inline-block;
   width: 14px;
   height: 3px;
   border-radius: var(--radius-pill);
 }
+
 /* This recording: every channel in its own colour. */
 .log-chart__swatch--own {
   background: linear-gradient(90deg, var(--chart-1) 33%, var(--chart-2) 33% 66%, var(--chart-3) 66%);
@@ -158,82 +181,90 @@
 /* Live page */
 .live-connect__options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-16);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-32) var(--space-48);
 }
+
 .live-connect__option {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-8);
-  padding: var(--space-16);
-  border-radius: var(--radius-m);
-  background: var(--fill);
+  gap: var(--space-12);
 }
-.live-connect__option h2 {
-  margin: 0;
-}
+
 .live-connect__option p {
   margin: 0;
 }
-.live-connect__note {
-  margin: 0;
-  font-size: var(--text-secondary);
-}
+
 .live-hint {
   font-size: var(--text-caption);
 }
+
 .gauge-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: var(--space-12);
+  gap: var(--space-32);
 }
+
 .gauge {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  padding: var(--space-16) var(--inset);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--hairline);
 }
+
 .gauge__value {
-  font-size: var(--text-large-title);
+  font-size: var(--text-figure);
   font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--label);
 }
+
 .gauge__unit {
-  font-size: var(--text-body);
-  font-weight: 500;
+  font-size: var(--text-headline);
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--label-2);
 }
+
 .gauge__track {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--fill-strong);
+  height: 7px;
   overflow: hidden;
+  border-radius: var(--radius-bar);
+  background: var(--fill-strong);
 }
+
 .gauge__fill {
   display: block;
   height: 100%;
-  border-radius: inherit;
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
+  transition: width var(--duration-base) var(--ease-out);
 }
+
 .gauge__limit {
   font-size: var(--text-caption);
   color: var(--label-2);
 }
+
 .gauge[data-warning] .gauge__limit {
   font-weight: 700;
-  color: color-mix(in srgb, var(--red) 82%, var(--label));
+  color: var(--red);
 }
+
 .gauge__dial {
   position: relative;
   max-width: 220px;
   width: 100%;
   margin: 0 auto;
 }
+
 .gauge__dial svg {
   display: block;
   width: 100%;
 }
+
 .gauge__dial .gauge__value {
   position: absolute;
   inset: 0;
@@ -241,13 +272,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.1;
 }
+
 .gauge__arc {
   fill: none;
   stroke: var(--fill-strong);
   stroke-width: 7;
 }
+
+.gauge__arc--value {
+  transition: stroke-dashoffset var(--duration-base) var(--ease-out);
+}
+
 .gauge__arc--limit {
   stroke: color-mix(in srgb, var(--red) 45%, transparent);
 }
@@ -261,7 +297,7 @@
   margin: 0;
   padding: var(--space-12) 0 0;
   border: 0;
-  border-top: 0.5px solid var(--hairline);
+  border-top: 1px solid var(--hairline);
 }
 
 /* Gauges over the whole screen. */
@@ -270,10 +306,12 @@
   inset: 0;
   z-index: 200;
 }
+
 .hud-frame,
 .hud {
   height: 100%;
 }
+
 .hud {
   display: flex;
   flex-direction: column;
@@ -282,6 +320,7 @@
   outline: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+
 .hud__gauges {
   flex: 1;
   min-height: 0;
@@ -290,59 +329,69 @@
   gap: var(--space-8);
   padding: var(--space-8);
 }
+
 .hud__gauges[data-mirrored] {
   transform: scaleX(-1);
 }
+
 .hud__gauges:is([data-count='4'], [data-count='5'], [data-count='6']) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
 @media (orientation: landscape) {
   .hud__gauges[data-count='2'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .hud__gauges:is([data-count='3'], [data-count='5'], [data-count='6']) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
 .hud__bar {
   display: flex;
   justify-content: center;
   gap: var(--space-12);
   padding: var(--space-8);
 }
+
 .hud .gauge {
   container-type: size;
   align-items: center;
   justify-content: center;
   padding: 0;
-  background: none;
   border: 0;
-  box-shadow: none;
 }
+
 .hud .label,
 .hud .gauge__limit {
   font-size: max(var(--text-caption), min(5cqi, 6cqb));
 }
+
 .hud .gauge__value {
   font-size: min(24cqi, 42cqb);
-  line-height: 1.1;
   white-space: nowrap;
 }
+
 .hud .gauge__unit {
   font-size: min(9cqi, 15cqb);
 }
+
 .hud .gauge__track {
   width: 90%;
   height: 10px;
 }
+
 /* As wide as the height allows. */
 .hud .gauge__dial {
   max-width: none;
   width: min(90cqi, 72cqb);
 }
+
 .hud .gauge__dial .gauge__value {
   font-size: min(17cqi, 14cqb);
 }
+
 .hud .gauge__dial .gauge__unit {
   font-size: min(7cqi, 6cqb);
 }
@@ -353,6 +402,7 @@
   align-items: center;
   gap: var(--space-12);
 }
+
 .live-record__dot {
   width: 12px;
   height: 12px;
@@ -360,13 +410,9 @@
   background: var(--orange);
   animation: rec-pulse var(--duration-entrance) ease-in-out infinite;
 }
+
 @keyframes rec-pulse {
   50% {
     opacity: 0.35;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-record__dot {
-    animation: none;
   }
 }

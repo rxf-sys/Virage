@@ -3,19 +3,25 @@
   display: grid;
   place-items: center;
   padding: max(var(--space-16), env(safe-area-inset-top)) var(--space-16) max(var(--space-16), env(safe-area-inset-bottom));
-  background: var(--bg-window);
+  background: var(--stage);
 }
 
 .login__card {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   display: grid;
   gap: var(--space-16);
-  padding: var(--space-24) var(--space-24);
+  padding: var(--space-32);
+  border-radius: var(--radius-l);
+  background: var(--bg-content);
 }
 
 .login__card h1 {
-  font-size: var(--text-title);
+  font-size: var(--text-large-title);
+}
+
+.login__card p {
+  margin: 0;
 }
 
 .login__code {
@@ -23,18 +29,15 @@
   gap: var(--space-12);
 }
 
+/* To copy into a terminal. */
 .login__command {
   display: block;
-  padding: var(--space-12) var(--space-12);
-  border-radius: var(--radius-s);
+  padding: var(--space-12);
+  border-radius: var(--radius-m);
   background: var(--fill);
   font-size: var(--text-caption);
   overflow-wrap: anywhere;
   user-select: all;
-}
-
-.disclosure .login__code {
-  margin-top: var(--space-8);
 }
 
 .access__add {
@@ -42,7 +45,6 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-12);
-  margin-block: var(--space-16);
 }
 
 .access__add .field {
@@ -53,6 +55,4 @@
 .notice--new {
   flex-direction: column;
   align-items: stretch;
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-content));
-  border: 0.5px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }

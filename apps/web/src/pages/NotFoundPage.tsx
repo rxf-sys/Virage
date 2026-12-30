@@ -1,20 +1,16 @@
 import { Link } from 'react-router';
-import { EmptyState } from '../components/EmptyState';
+import { PageHeader } from '../components/PageHeader';
 
 export function NotFoundPage() {
   return (
     <div className="page">
-      <EmptyState
-        icon="unknown"
-        title="Diese Seite gibt es nicht"
-        action={
-          <Link to="/" className="btn btn--primary">
-            Zur Garage
-          </Link>
-        }
-      >
-        Der Link ist veraltet oder falsch geschrieben.
-      </EmptyState>
+      <PageHeader title="Diese Seite gibt es nicht" />
+      <section className="empty">
+        <p>Der Link ist veraltet oder falsch geschrieben.</p>
+        <Link to="/" className="btn btn--primary">
+          Zur Garage
+        </Link>
+      </section>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
@@ -115,7 +114,7 @@ export function LivePage() {
       {saveError && <ErrorNotice error={saveError} />}
 
       {live.status !== 'connected' && (
-        <section className="card section live-connect" aria-label="Verbinden">
+        <section className="section live-connect" aria-label="Verbinden">
           <div className="live-connect__options">
             <div className="live-connect__option">
               <h2>Bluetooth-Adapter</h2>
@@ -151,7 +150,7 @@ export function LivePage() {
 
       {live.status === 'connected' && (
         <>
-          <section className="card log-controls" aria-label="Anzeige">
+          <section className="log-controls" aria-label="Anzeige">
             <div className="actions">
               {dashboards.data && dashboards.data.length > 0 && (
                 <label className="select">
@@ -200,57 +199,55 @@ export function LivePage() {
             </Hud>
           )}
 
-          <section className="card section live-record" aria-label="Aufnahme">
-            <AnimatePresence mode="wait" initial={false}>
-              {live.recording ? (
-                <motion.div key="rec" className="live-record__row" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <span className="live-record__dot" aria-hidden="true" />
-                  <span>
-                    Aufnahme läuft · {formatSeconds(Math.max(0, latestT - live.recording.startT))} · {live.recording.samples} Werte
-                  </span>
-                  <button type="button" className="btn btn--primary" disabled={saving || !targetVehicle} onClick={() => void stopAndSave()}>
-                    Stoppen und speichern
-                  </button>
-                  <button type="button" className="btn" disabled={saving} onClick={() => live.stopRecording()}>
-                    Verwerfen
-                  </button>
-                </motion.div>
-              ) : (
-                <motion.div key="idle" className="live-record__row" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <section className="section live-record" aria-label="Aufnahme">
+            {live.recording ? (
+              <div key="rec" className="live-record__row appears">
+                <span className="live-record__dot" aria-hidden="true" />
+                <span>
+                  Aufnahme läuft · {formatSeconds(Math.max(0, latestT - live.recording.startT))} · {live.recording.samples} Werte
+                </span>
+                <button type="button" className="btn btn--primary" disabled={saving || !targetVehicle} onClick={() => void stopAndSave()}>
+                  Stoppen und speichern
+                </button>
+                <button type="button" className="btn" disabled={saving} onClick={() => live.stopRecording()}>
+                  Verwerfen
+                </button>
+              </div>
+            ) : (
+              <div key="idle" className="live-record__row">
+                <label className="select">
+                  <span className="visually-hidden">Fahrzeug</span>
+                  <select value={targetVehicle} onChange={(e) => setVehicleId(e.target.value)}>
+                    {vehicles.data?.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {vehicleTitle(v)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {(versions.data?.length ?? 0) > 0 && (
                   <label className="select">
-                    <span className="visually-hidden">Fahrzeug</span>
-                    <select value={targetVehicle} onChange={(e) => setVehicleId(e.target.value)}>
-                      {vehicles.data?.map((v) => (
+                    <span className="visually-hidden">Version</span>
+                    <select value={versionId} onChange={(e) => setVersionId(e.target.value)}>
+                      <option value="">Ohne Version</option>
+                      {versions.data?.map((v) => (
                         <option key={v.id} value={v.id}>
-                          {vehicleTitle(v)}
+                          V{v.number} · {v.label}
                         </option>
                       ))}
                     </select>
                   </label>
-                  {(versions.data?.length ?? 0) > 0 && (
-                    <label className="select">
-                      <span className="visually-hidden">Version</span>
-                      <select value={versionId} onChange={(e) => setVersionId(e.target.value)}>
-                        <option value="">Ohne Version</option>
-                        {versions.data?.map((v) => (
-                          <option key={v.id} value={v.id}>
-                            V{v.number} · {v.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <button type="button" className="btn btn--primary" disabled={!targetVehicle} onClick={live.startRecording}>
-                    Aufnahme starten
-                  </button>
-                  {vehicles.data?.length === 0 && (
-                    <span className="muted">
-                      Zum Speichern zuerst ein <Link to="/vehicles/new">Fahrzeug anlegen</Link>.
-                    </span>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+                )}
+                <button type="button" className="btn btn--primary" disabled={!targetVehicle} onClick={live.startRecording}>
+                  Aufnahme starten
+                </button>
+                {vehicles.data?.length === 0 && (
+                  <span className="muted">
+                    Zum Speichern zuerst ein <Link to="/vehicles/new">Fahrzeug anlegen</Link>.
+                  </span>
+                )}
+              </div>
+            )}
           </section>
 
           <FaultPanel

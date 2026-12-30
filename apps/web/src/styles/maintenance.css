@@ -1,24 +1,35 @@
 /* Maintenance: reminders, service book and costs. */
 
 .disclosure summary {
+  width: fit-content;
+  font-weight: 600;
   cursor: pointer;
-  color: var(--label-2);
-  font-size: var(--text-secondary);
+}
+
+.disclosure[open] > summary {
   margin-bottom: var(--space-12);
 }
 
 .service-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-16);
+  gap: var(--gap-section) var(--space-48);
   align-items: start;
+}
+
+/* With the sidebar next to them, two columns would be too narrow for both. */
+@media (max-width: 1160px) {
+  .service-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .costs {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: var(--space-24);
 }
+
 .cost-years {
   margin: 0;
   padding: 0;
@@ -27,45 +38,43 @@
   flex-direction: column;
   gap: var(--space-8);
 }
+
 .cost-year {
   display: grid;
   grid-template-columns: 44px 1fr auto;
   align-items: center;
   gap: var(--space-8);
-  font-size: var(--text-secondary);
-}
-.cost-year__label {
-  color: var(--label-2);
-  font-variant-numeric: tabular-nums;
-}
-.cost-year__bar {
-  display: flex;
-  height: 10px;
-  border-radius: var(--radius-pill);
-  background: var(--fill-strong);
-  overflow: hidden;
-}
-.cost-year__service {
-  background: var(--green);
-}
-.cost-year__parts {
-  background: color-mix(in srgb, var(--accent) 50%, transparent);
-}
-.cost-year__fixed {
-  background: var(--chart-1);
-}
-.cost-year__fuel {
-  background: var(--chart-2);
-}
-.cost-year__value {
-  font-weight: 600;
-  white-space: nowrap;
 }
 
-@media (max-width: 960px) {
-  .service-layout {
-    grid-template-columns: 1fr;
+.cost-year__label {
+  color: var(--label-2);
+}
+
+.cost-year__bar {
+  display: flex;
+  gap: var(--space-2);
+  height: 14px;
+  animation: bar-in var(--duration-slow) var(--ease-out) calc(var(--index) * var(--stagger)) both;
+}
+
+.cost-year__bar > :last-child {
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
+}
+
+@keyframes bar-in {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.cost-year__value {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* Photo of a receipt at the top of a form. */
@@ -75,6 +84,7 @@
   align-items: flex-start;
   gap: var(--space-8);
 }
+
 .receipt .notice {
   align-self: stretch;
 }

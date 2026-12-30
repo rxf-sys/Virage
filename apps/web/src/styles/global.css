@@ -12,66 +12,54 @@ body,
   min-height: 100%;
 }
 
-/* Keeps what gets the focus clear of the bars above and below the content. */
-html {
-  scroll-padding-block: 72px var(--space-24);
-}
-
-html:has(.shell--compact) {
-  scroll-padding-block: calc(var(--touch-target) + env(safe-area-inset-top) + var(--space-8)) calc(var(--tabbar-height) + var(--space-8));
-}
-
 body {
   margin: 0;
-  background: var(--bg-window);
+  background: var(--bg-content);
   color: var(--label);
   font-family: var(--font);
   font-size: var(--text-body);
-  line-height: 1.4;
+  line-height: 1.42;
   -webkit-font-smoothing: antialiased;
 }
 
+/* A link is known by its line, so it needs no colour of its own. */
 a {
-  color: var(--accent);
-  text-decoration: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 a:hover {
-  text-decoration: underline;
+  text-decoration-color: currentcolor;
 }
 
 h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
 }
 
 h1 {
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 1px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
 }
 
-/* Section and field captions: title case, never shouting capitals. */
+/* The name of a group of controls or of a figure. */
 .label {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--label-2);
-}
-
-.card {
-  background: var(--bg-group);
-  border: 0.5px solid var(--hairline);
-  border-radius: var(--radius-m);
-  transition:
-    transform var(--duration-base) var(--ease-out),
-    box-shadow var(--duration-base);
 }
 
 .btn {
@@ -79,26 +67,24 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  min-height: 32px;
+  min-height: 38px;
   padding: 0 var(--space-16);
+  border: 1.5px solid var(--hairline-strong);
   border-radius: var(--radius-control);
-  border: 0.5px solid var(--hairline);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-control);
+  background: transparent;
   color: var(--label);
-  font: 500 var(--text-secondary) var(--font);
+  font: 600 var(--text-secondary) var(--font);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--duration-base),
+    background var(--duration-fast),
+    border-color var(--duration-fast),
     transform var(--duration-fast);
 }
 
 .btn:hover {
-  background: var(--fill-strong);
-  color: var(--label);
-  text-decoration: none;
+  border-color: var(--label);
 }
 
 .btn:active {
@@ -110,44 +96,50 @@ h1 {
   cursor: not-allowed;
 }
 
-.btn--primary {
-  background: var(--accent);
+.btn--primary,
+.btn--danger {
   border-color: transparent;
-  color: var(--label-on-accent);
-  box-shadow:
-    0 1px 2px color-mix(in srgb, var(--accent) 40%, transparent),
-    var(--edge-on-accent);
+  background: var(--primary);
+  color: var(--label-on-primary);
 }
 
 .btn--primary:hover {
-  background: var(--accent-hover);
-  color: var(--label-on-accent);
+  border-color: transparent;
+  background: var(--primary-hover);
+}
+
+.btn--danger {
+  background: var(--red);
+  color: var(--label-on-red);
+}
+
+.btn--danger:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--red) 88%, var(--label));
+}
+
+.btn--small {
+  min-height: 34px;
+  padding: 0 var(--space-12);
 }
 
 /* A square button with only a symbol. */
 .btn--icon {
   flex: none;
-  width: 32px;
+  width: 38px;
   padding: 0;
 }
 
-/* Floating glass controls (toolbar groups, buttons over the 3D stage). */
-.glass {
-  background: var(--glass-strong);
-  border: 0.5px solid var(--glass-edge);
-  box-shadow:
-    var(--shadow-control),
-    inset 0 1px 0 var(--glass-highlight);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+/* On top of a photo or of the 3D view. */
+.btn--float {
+  border-color: transparent;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-overlay);
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  :root {
-    --glass: var(--bg-group);
-    --glass-bar: var(--bg-content);
-    --glass-strong: var(--bg-elevated);
-  }
+.btn--disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

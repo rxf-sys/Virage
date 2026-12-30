@@ -1,8 +1,45 @@
 /* Projects, parts, versions and comparison. */
 
-.notice--success {
-  background: color-mix(in srgb, var(--green) 10%, var(--bg-content));
-  border: 0.5px solid color-mix(in srgb, var(--green) 40%, transparent);
+/* What money went into: the same colours in every bar and its legend. */
+.cost--parts {
+  background: var(--cost-parts);
+}
+
+.cost--service {
+  background: var(--cost-service);
+}
+
+.cost--fuel {
+  background: var(--cost-fuel);
+}
+
+.cost--fixed {
+  background: var(--cost-fixed);
+}
+
+/* Not spent yet. */
+.cost--planned {
+  background: repeating-linear-gradient(135deg, var(--cost-parts) 0 2px, transparent 2px 5px);
+}
+
+.cost--over {
+  background: repeating-linear-gradient(135deg, var(--red) 0 2px, transparent 2px 5px);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-16);
+  font-size: var(--text-secondary);
+  color: var(--label-2);
+}
+
+.legend__mark {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: var(--space-8);
+  border-radius: var(--radius-bar);
 }
 
 /* Budget bar */
@@ -11,157 +48,106 @@
   flex-direction: column;
   gap: var(--space-8);
 }
+
 .budget__track {
-  position: relative;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--fill-strong);
-  overflow: hidden;
-}
-.budget__planned,
-.budget__spent {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  transition: width var(--duration-slow) var(--ease-out);
-}
-.budget__planned {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
-}
-.budget__spent {
-  background: var(--green);
-}
-.budget__track--over .budget__planned {
-  background: color-mix(in srgb, var(--red) 55%, transparent);
-}
-.budget__legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8) var(--space-16);
-  font-size: var(--text-caption);
-  color: var(--label-2);
-}
-.budget__dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: var(--space-4);
-  border-radius: 50%;
-}
-.budget__dot--spent {
-  background: var(--green);
-}
-.budget__dot--planned {
-  background: color-mix(in srgb, var(--accent) 50%, transparent);
-}
-.budget__dot--fixed {
-  background: var(--chart-1);
-}
-.budget__dot--fuel {
-  background: var(--chart-2);
+  gap: var(--space-2);
+  height: 7px;
+  overflow: hidden;
+  border-radius: var(--radius-bar);
+  background: var(--fill-strong);
 }
 
-/* Project list */
-.project-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
+.budget__track > * {
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
+  transition: width var(--duration-slow) var(--ease-out);
 }
-.project-group__title {
-  margin: 0;
-  font-size: var(--text-headline);
-  font-weight: 700;
-}
-.project-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-12);
-}
+
+/* Projects, one below the other in a list. */
 .project-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
-  height: 100%;
-  padding: var(--space-16) var(--inset);
-  color: inherit;
+  gap: var(--space-8);
+  padding-block: var(--space-12);
   text-decoration: none;
 }
+
 .project-card__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-12);
 }
-.project-card__vehicle {
-  font-size: var(--text-caption);
-  color: var(--label-2);
-}
-.project-card__title {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-headline);
-}
+
+.project-card__vehicle,
 .project-card__meta {
   margin: 0;
   font-size: var(--text-secondary);
   color: var(--label-2);
 }
 
+.project-card__title {
+  font-size: var(--text-headline);
+  font-weight: 650;
+}
+
 /* Project page */
 .project-overview__description {
   margin: 0;
+  max-width: 72ch;
   color: var(--label-2);
   white-space: pre-line;
 }
+
 .checkbox {
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
-  font-size: var(--text-body);
-  color: var(--label-2);
 }
+
 .checkbox input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--green);
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
 }
 
 /* Versions */
 .version__number {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--bg-content);
-  color: var(--accent);
+  display: block;
+  min-width: 2.2em;
+  font-size: var(--text-headline);
   font-weight: 700;
-  font-size: var(--text-body);
 }
+
 /* Comparison */
 .compare-picker {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-12);
-  padding: var(--space-16) var(--inset);
 }
+
 .compare-picker .select {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-4);
   min-width: 220px;
 }
+
 .compare-picker__arrow {
-  padding-bottom: var(--space-12);
-  color: var(--accent);
+  padding-bottom: var(--space-8);
+  color: var(--label-2);
   font-size: var(--text-title);
 }
+
 .compare {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: var(--gap-section);
 }
+
 .diff {
   display: flex;
   flex-wrap: wrap;
@@ -169,20 +155,26 @@
   gap: var(--space-4) var(--space-8);
   white-space: normal;
 }
+
 .diff__before {
   color: var(--label-2);
 }
+
 .diff__after {
-  color: var(--green);
-  font-weight: 600;
+  font-weight: 650;
 }
+
+/* In the colours that parts have which are installed or removed. */
 .diff-sign {
   font-size: var(--text-title);
   font-weight: 700;
+  line-height: 1;
 }
+
 .diff-sign--added {
   color: var(--green);
 }
+
 .diff-sign--removed {
-  color: var(--orange);
+  color: var(--label-2);
 }

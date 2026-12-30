@@ -62,7 +62,7 @@ export function createPlot(host: HTMLElement, width: number, height: number, ser
       series: [{}, ...series.map(({ color }): uPlot.Series => ({ stroke: token(color), width: 2, points: { size: 5 } }))],
       cursor: {
         y: false,
-        points: { size: 9, width: 2, stroke: token('--bg-group'), fill: (_, i) => token(series[i - 1]!.color) },
+        points: { size: 9, width: 2, stroke: token('--bg-content'), fill: (_, i) => token(series[i - 1]!.color) },
         // No point on a recording that has ended or has a gap here.
         hover: { prox: (u) => (sampleReach(source().range) / (source().range[1] - source().range[0])) * u.over.clientWidth },
         // The zoom belongs to all charts of the group, so it is not applied here.

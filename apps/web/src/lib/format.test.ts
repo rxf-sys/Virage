@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatBytes, formatDate, formatDateTime, kwToPs, parseInteger, vehicleTitle } from './format';
+import { formatBytes, formatDate, formatDateTime, kwToPs, parseInteger, vehicleName, vehicleTitle } from './format';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -28,6 +28,11 @@ describe('format', () => {
 
   it('joins make, model and variant', () => {
     expect(vehicleTitle({ make: 'VW', model: 'Golf', variant: null })).toBe('VW Golf');
+  });
+
+  it('has a short name without the make for where the owner knows it', () => {
+    expect(vehicleName({ model: 'Golf VII', variant: 'GTI' })).toBe('Golf VII GTI');
+    expect(vehicleName({ model: 'Golf VII', variant: null })).toBe('Golf VII');
   });
 });
 

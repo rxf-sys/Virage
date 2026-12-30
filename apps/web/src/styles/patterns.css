@@ -1,4 +1,37 @@
-/* The recurring patterns. Each has exactly one component: SegmentedControl, List and Table. */
+/* The recurring patterns. Each has exactly one component: Section, SegmentedControl, List and Table. */
+
+/* Section: a heading and what belongs to it, held together by distance instead of a box. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.section h2 {
+  min-width: 0;
+  font-size: var(--text-title);
+}
+
+.section__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+
+.section__subtitle {
+  font-size: var(--text-secondary);
+  color: var(--label-2);
+}
+
+.section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
 
 /* Segmented control */
 .segmented {
@@ -6,19 +39,18 @@
   align-self: flex-start;
   max-width: 100%;
   overflow-x: auto;
-  padding: var(--space-2);
-  border-radius: calc(var(--radius-control) + var(--space-2));
+  padding: var(--space-4);
+  border-radius: var(--radius-m);
   background: var(--fill);
-  border: 0.5px solid var(--hairline);
 }
 
 .segmented__item {
-  min-height: 28px;
+  min-height: 32px;
   padding: 0 var(--space-12);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-s);
   background: transparent;
-  color: var(--label);
+  color: var(--label-2);
   font: 400 var(--text-secondary) var(--font);
   white-space: nowrap;
   cursor: pointer;
@@ -33,7 +65,7 @@
 }
 
 .segmented__item:hover:not(:disabled) {
-  background: var(--fill);
+  color: var(--label);
 }
 
 .segmented__item:disabled {
@@ -41,58 +73,59 @@
 }
 
 .segmented__item[aria-checked='true'],
-.segmented__item[aria-selected='true'],
 .segmented__item[aria-pressed='true'] {
   background: var(--bg-selected);
-  font-weight: 600;
-  box-shadow:
-    var(--shadow-control),
-    inset 0 1px 0 var(--glass-highlight);
+  color: var(--label);
+  font-weight: 650;
+  box-shadow: var(--shadow-selected);
 }
 
 .segmented--small {
   display: flex;
-  align-self: stretch;
+  width: 100%;
+  max-width: 420px;
 }
 
 .segmented--small .segmented__item {
   flex: 1;
-  min-height: 22px;
+  min-height: 26px;
   padding: 0 var(--space-8);
   font-size: var(--text-caption);
 }
 
-/* List: rows with hairlines. Inside a card it reaches the edges, so its text lines up with the heading. */
+/* List: rows between hairlines, as wide as the column. */
 .list {
-  --list-inset: 0px;
-  --list-gap: var(--space-12);
+  --list-gap: var(--space-16);
 
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.section > .list {
-  --list-inset: var(--inset);
+.list__item {
+  border-top: 1px solid var(--hairline);
+}
 
-  margin-inline: calc(-1 * var(--inset));
+.list__item:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+/* A list inside of a row ends with that row. */
+.list .list {
+  margin-top: var(--space-8);
+}
+
+.list .list > .list__item:last-child {
+  border-bottom: 0;
 }
 
 /* Two lists in a row read as one. */
 .section > .list + .list {
-  margin-top: calc(-1 * var(--space-12));
+  margin-top: calc(-1 * var(--space-16));
 }
 
-.list__item {
-  position: relative;
-}
-
-.list__item + .list__item::before,
-.list + .list > .list__item:first-child::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto var(--list-inset);
-  border-top: 0.5px solid var(--hairline);
+.section > .list + .list > .list__item:first-child {
+  border-top: 0;
 }
 
 /* Leading and trailing content bring their own distance, so a row without them has no gap. */
@@ -101,15 +134,21 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   width: 100%;
-  padding: var(--space-12) var(--list-inset);
+  padding: var(--space-12) 0;
   border: 0;
   background: transparent;
   color: var(--label);
   font: inherit;
   text-align: left;
+  text-decoration: none;
 }
 
+/* Reaches a little beyond the hairlines, so that the text keeps a distance from the edge of the surface. */
 .list__row--action {
+  width: calc(100% + 2 * var(--space-12));
+  margin-inline: calc(-1 * var(--space-12));
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition: background var(--duration-fast);
 }
@@ -117,7 +156,6 @@
 .list__row--action:hover,
 .list__row--action[aria-pressed='true'] {
   background: var(--fill);
-  text-decoration: none;
 }
 
 .list__leading {
@@ -129,27 +167,25 @@
   grid-column: 2;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.list__overline {
-  font-size: var(--text-caption);
-  color: var(--label-2);
-}
-
-.list__title {
-  font-weight: 600;
-}
-
+.list__overline,
 .list__text {
   font-size: var(--text-secondary);
   color: var(--label-2);
 }
 
-.list__text a {
-  text-decoration: underline;
+/* Repeats itself in every row, so it is quieter than other links. */
+.list__overline a {
+  text-decoration-thickness: 1px;
+}
+
+.list__title {
+  font-size: var(--text-headline);
+  font-weight: 650;
+  line-height: 1.3;
 }
 
 .list__trailing {
@@ -162,10 +198,6 @@
   white-space: nowrap;
 }
 
-.list__value {
-  font-weight: 600;
-}
-
 .list__chevron {
   grid-column: 4;
   display: flex;
@@ -175,48 +207,54 @@
 
 .list__actions {
   grid-column: 4;
-  margin-left: var(--list-gap);
+  margin-left: var(--space-8);
 }
 
-/* A "…" in every row is quiet until it is needed. */
+/* A "…" in every row is quiet until it is needed. Its symbol ends where the hairline does. */
 .list__actions .btn--icon {
+  margin-right: calc(-1 * var(--space-8));
   border-color: transparent;
-  background: transparent;
-  box-shadow: none;
   color: var(--label-2);
 }
 
 .list__actions .btn--icon:hover {
   background: var(--fill-strong);
+  color: var(--label);
 }
 
 .list__more {
-  align-self: flex-start;
+  place-self: start;
   min-height: 28px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--accent);
-  font: 500 var(--text-secondary) var(--font);
+  color: var(--label);
+  font: 600 var(--text-secondary) var(--font);
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .list__more:hover {
-  text-decoration: underline;
+  text-decoration-color: currentcolor;
 }
 
 @media (max-width: 820px) {
-  /* The amount above the pill, so that the text keeps its width. */
+  /* The amount above the state, so that the text keeps its width. */
   .list__trailing {
     flex-direction: column-reverse;
     align-items: flex-end;
-    gap: var(--space-4);
+    gap: var(--space-2);
     margin-left: var(--space-12);
   }
 
-  /* The symbol ends where the amounts of other lists do; its touch area reaches into the gap before it. */
   .list__actions {
-    margin-left: calc(-1 * var(--space-8));
+    margin-left: 0;
+  }
+
+  .list__actions .btn--icon {
     margin-right: calc(-1 * var(--space-12));
   }
 }
@@ -234,15 +272,10 @@
 
 .table th,
 .table td {
-  padding: var(--space-8) var(--space-12);
-  border-bottom: 0.5px solid var(--hairline);
+  padding: var(--space-8) var(--space-16) var(--space-8) 0;
+  border-bottom: 1px solid var(--hairline);
   text-align: left;
   vertical-align: middle;
-}
-
-.table th:first-child,
-.table td:first-child {
-  padding-left: 0;
 }
 
 .table th:last-child,
@@ -250,14 +283,10 @@
   padding-right: 0;
 }
 
-.table tr:last-child > * {
-  border-bottom: 0;
-}
-
 .table thead th {
-  border-bottom: 0.5px solid var(--hairline);
+  border-bottom-color: var(--hairline-strong);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--label-2);
   white-space: nowrap;
 }
@@ -272,22 +301,24 @@
   white-space: nowrap;
 }
 
-/* Headline numbers side by side, divided by hairlines instead of boxes. */
+/* Headline numbers side by side, each above its name. */
 .metrics {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-  gap: var(--space-16) var(--space-12);
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  gap: var(--space-20) var(--space-24);
 }
 
 .metric {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding-left: var(--space-8);
-  border-left: 1px solid var(--hairline);
 }
 
 .metric dt {
-  font-size: var(--text-caption);
+  order: 1;
+  font-size: var(--text-secondary);
   color: var(--label-2);
 }
 
@@ -297,14 +328,22 @@
 
 .metric__value {
   font-size: var(--text-title);
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.25;
   letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
 }
 
 .metric__note {
+  order: 2;
   font-size: var(--text-caption);
   color: var(--label-2);
+}
+
+/* The whole figure can be pressed, not only the number. */
+.metric__link::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-8));
 }
 
 /* States. The colours belong to StatusPill.tsx, which picks one for each state. */
@@ -315,7 +354,7 @@
   --tone: var(--orange);
 }
 .tone--accent {
-  --tone: var(--accent);
+  --tone: var(--label);
 }
 .tone--green {
   --tone: var(--green);
@@ -324,50 +363,71 @@
   --tone: var(--label-2);
 }
 
+.status-pill,
+.status-text {
+  color: var(--tone);
+  font-weight: 600;
+}
+
 .status-pill {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
   width: fit-content;
-  padding: var(--space-2) var(--space-8);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--tone) 13%, transparent);
-  color: color-mix(in srgb, var(--tone) 82%, var(--label));
-  font-size: var(--text-caption);
-  font-weight: 600;
+  font-size: var(--text-secondary);
   white-space: nowrap;
 }
 
-.status-text {
-  color: var(--tone);
-  font-weight: 600;
-}
 .status-text svg {
   margin-right: var(--space-4);
-  vertical-align: -1px;
+  vertical-align: -2px;
 }
 
-.metric__link {
-  position: relative;
-  color: inherit;
+/* What appears while the page is open. */
+.appears {
+  animation: appears var(--duration-base) var(--ease-out);
 }
 
-/* The whole figure can be pressed, not only the number. */
-.metric__link::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--space-20)) calc(-1 * var(--space-8));
+@keyframes appears {
+  from {
+    opacity: 0;
+  }
 }
 
-/* Above the page while the server is missing. */
-.connection {
-  display: grid;
-  padding-bottom: var(--space-12);
+/* A message about the page or about what was just done. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-12);
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-m);
+  background: var(--fill);
 }
 
+.notice--error {
+  background: var(--red-fill);
+}
+
+.notice--success {
+  background: var(--green-fill);
+}
+
+/* On the sand above the header. */
 .notice--offline {
   background: var(--bg-content);
-  border: 0.5px solid var(--hairline);
+}
+
+/* Belongs to what follows, not to a section of its own. */
+.page > .notice {
+  margin-bottom: calc(var(--space-24) - var(--gap-section));
+}
+
+.backup-notice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
 }

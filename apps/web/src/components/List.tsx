@@ -1,5 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { Children, type ReactNode, useState } from 'react';
+import { Children, type ReactElement, type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { Icon } from './Icon';
 
@@ -16,12 +15,19 @@ interface ListProps {
 export function List({ label, ordered = false, limit = Infinity, children }: ListProps) {
   const [expanded, setExpanded] = useState(false);
   const Tag = ordered ? 'ol' : 'ul';
-  const rows = Children.toArray(children);
+  const rows = Children.toArray(children) as ReactElement[];
   const cut = !expanded && rows.length > limit;
+  const shown = cut ? rows.slice(0, limit) : rows;
+  // Rows that come later fade in, which shows what is new.
+  const [first] = useState(() => new Set(shown.map((row) => row.key)));
   return (
     <>
       <Tag className="list" aria-label={label}>
-        <AnimatePresence initial={false}>{cut ? rows.slice(0, limit) : rows}</AnimatePresence>
+        {shown.map((row) => (
+          <li key={row.key} className={`list__item${first.has(row.key) ? '' : ' appears'}`}>
+            {row}
+          </li>
+        ))}
       </Tag>
       {cut && <ShowAllButton count={rows.length} onPress={() => setExpanded(true)} />}
     </>
@@ -55,6 +61,7 @@ interface ListRowProps {
   pressed?: boolean;
 }
 
+/** One entry of a `List`. */
 export function ListRow({ leading, overline, title, children, trailing, actions, to, onPress, pressed }: ListRowProps) {
   // A button may only hold text-level elements.
   const Box = onPress ? 'span' : 'div';
@@ -74,23 +81,25 @@ export function ListRow({ leading, overline, title, children, trailing, actions,
       )}
     </>
   );
+  if (to) {
+    return (
+      <Link to={to} className="list__row list__row--action">
+        {content}
+      </Link>
+    );
+  }
+  if (onPress) {
+    return (
+      <button type="button" className="list__row list__row--action" aria-pressed={pressed} onClick={onPress}>
+        {content}
+      </button>
+    );
+  }
   return (
-    <motion.li className="list__item" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      {to ? (
-        <Link to={to} className="list__row list__row--action">
-          {content}
-        </Link>
-      ) : onPress ? (
-        <button type="button" className="list__row list__row--action" aria-pressed={pressed} onClick={onPress}>
-          {content}
-        </button>
-      ) : (
-        <div className="list__row">
-          {content}
-          {actions && <div className="list__actions">{actions}</div>}
-        </div>
-      )}
-    </motion.li>
+    <div className="list__row">
+      {content}
+      {actions && <div className="list__actions">{actions}</div>}
+    </div>
   );
 }
 

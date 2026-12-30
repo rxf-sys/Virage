@@ -23,7 +23,7 @@ import { VehicleValue } from '../components/vehicle/VehicleValue';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { VehicleWishlist } from '../components/vehicle/VehicleWishlist';
 import { api, ConnectionError } from '../lib/api';
-import { vehicleTitle } from '../lib/format';
+import { vehicleName } from '../lib/format';
 import { submitEntry } from '../lib/outbox';
 import { queries } from '../lib/queries';
 import { useAction } from '../lib/useAction';
@@ -64,8 +64,9 @@ export function VehiclePage() {
     <div className="page">
       <PageHeader
         back={{ to: '/', label: 'Garage' }}
-        title={vehicleTitle(v)}
-        description={[v.engineCode, v.gearbox, v.colorName, v.licensePlate].filter(Boolean).join(' · ') || undefined}
+        title={vehicleName(v)}
+        description={[v.make, v.engineCode, v.gearbox, v.colorName, v.licensePlate].filter(Boolean).join(' · ')}
+        tabs={<SegmentedControl kind="tabs" label="Bereiche" options={VEHICLE_TABS} value={tab} onChange={selectTab} panelId="vehicle-panel" />}
         menu={{
           label: 'Aktionen für das Fahrzeug',
           disabled: busy,
@@ -105,8 +106,6 @@ export function VehiclePage() {
 
       {error && <ErrorNotice error={error} />}
       <QueryError query={files} />
-
-      <SegmentedControl kind="tabs" label="Bereiche" options={VEHICLE_TABS} value={tab} onChange={selectTab} panelId="vehicle-panel" />
 
       <div id="vehicle-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="page">
         {tab === 'overview' && <VehicleOverview vehicle={v} files={allFiles} />}

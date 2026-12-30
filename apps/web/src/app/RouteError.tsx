@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouteError } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { PageHeader } from '../components/PageHeader';
 import { ChunkLoadError, mayReload } from '../lib/chunks';
 
 /** Shown in place of a page that crashed or could not be loaded. */
@@ -16,7 +17,7 @@ export function RouteError() {
   if (reloading) return <p className="muted">Lade die neue Version …</p>;
   return (
     <div className="page">
-      <h1>Hier ist etwas schiefgegangen</h1>
+      <PageHeader title="Hier ist etwas schiefgegangen" />
       <ErrorNotice error={error instanceof Error ? error : new Error('Unbekannter Fehler')} onRetry={() => window.location.reload()} />
     </div>
   );

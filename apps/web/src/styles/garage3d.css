@@ -1,7 +1,7 @@
 .garage3d__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(260px, 22%, 360px);
-  gap: var(--space-16);
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 360px);
+  gap: var(--space-24);
 }
 
 .garage3d__stage {
@@ -13,11 +13,11 @@
   border-radius: var(--radius-m);
   overflow: hidden;
   background: var(--stage);
-  border: 0.5px solid var(--hairline);
 }
 
 .garage3d__stage--placing {
-  border-color: var(--accent);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .scene-canvas {
@@ -36,7 +36,7 @@
   height: 100%;
   margin: 0;
   padding: var(--space-24);
-  color: var(--label-2);
+  color: var(--label-on-stage);
   text-align: center;
 }
 
@@ -44,22 +44,25 @@
   margin: 0;
 }
 
-.garage3d__hint {
+/* On top of the scene: what to do next, and the name of a marker. */
+.garage3d__hint,
+.hotspot-marker__label {
   position: absolute;
+  border-radius: var(--radius-control);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-overlay);
+  color: var(--label);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.garage3d__hint {
   left: 50%;
   bottom: 14px;
   translate: -50% 0;
   margin: 0;
   padding: var(--space-8) var(--space-16);
-  border-radius: var(--radius-pill);
-  background: var(--overlay);
-  border: 0.5px solid var(--glass-edge);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  color: var(--label);
   font-size: var(--text-secondary);
-  white-space: nowrap;
-  pointer-events: none;
 }
 
 .garage3d__panel {
@@ -75,6 +78,8 @@
 }
 
 .hotspot-marker {
+  --marker: var(--accent);
+
   position: relative;
   display: grid;
   place-items: center;
@@ -83,7 +88,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: color-mix(in srgb, var(--marker) 25%, transparent);
   cursor: pointer;
 }
 
@@ -91,8 +96,8 @@
   content: '';
   position: absolute;
   inset: 0;
+  border: 1.5px solid var(--marker);
   border-radius: 50%;
-  border: 1.5px solid var(--accent);
   animation: hotspot-pulse var(--duration-pulse) var(--ease-out) infinite;
 }
 
@@ -100,7 +105,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--marker);
   box-shadow: 0 0 0 2px var(--bg-content);
   transition: transform var(--duration-base) var(--ease-out);
 }
@@ -110,35 +115,17 @@
   transform: scale(1.35);
 }
 
-.hotspot-marker--active {
-  background: color-mix(in srgb, var(--green) 30%, transparent);
-}
-
-.hotspot-marker--active::before,
-.hotspot-marker--draft::before {
-  border-color: var(--green);
-}
-
-.hotspot-marker--active .hotspot-marker__dot,
-.hotspot-marker--draft .hotspot-marker__dot {
-  background: var(--green);
+.hotspot-marker--active,
+.hotspot-marker--draft {
+  --marker: var(--label);
 }
 
 .hotspot-marker__label {
-  position: absolute;
   left: 32px;
   top: 50%;
   translate: 0 -50%;
   padding: var(--space-4) var(--space-12);
-  border-radius: var(--radius-pill);
-  background: var(--overlay);
-  border: 0.5px solid var(--glass-edge);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  color: var(--label);
   font: 600 var(--text-caption) var(--font);
-  white-space: nowrap;
-  pointer-events: none;
 }
 
 @keyframes hotspot-pulse {
@@ -156,8 +143,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  padding-top: var(--space-12);
-  border-top: 0.5px solid var(--hairline);
 }
 
 .hotspot-detail__header {
@@ -168,7 +153,6 @@
 }
 
 .hotspot-detail h3 {
-  margin: 0;
   font-size: var(--text-headline);
 }
 
@@ -190,31 +174,19 @@
 
 .hotspot-dot {
   display: block;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--accent);
 }
 
 .hotspot-dot--active {
-  background: var(--green);
+  background: var(--label);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .garage3d__layout {
     /* Not 1fr: the stage keeps its format, so in Safari a high content would widen the column. */
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 820px) {
-  .garage3d__panel:first-child > .btn {
-    align-self: stretch;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hotspot-marker::before {
-    animation: none;
   }
 }

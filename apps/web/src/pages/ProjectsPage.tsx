@@ -3,9 +3,11 @@ import { Link } from 'react-router';
 import { PARTS_ITEM } from '../app/navigation';
 import { AddLabel } from '../components/AddLabel';
 import { EmptyState } from '../components/EmptyState';
+import { List } from '../components/List';
 import { QueryError } from '../components/QueryError';
 import { PageHeader } from '../components/PageHeader';
 import { ProjectCard } from '../components/ProjectCard';
+import { Section } from '../components/Section';
 import { queries } from '../lib/queries';
 import { formatEuro } from '../lib/money';
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '../lib/types';
@@ -62,16 +64,13 @@ export function ProjectsPage() {
         const group = list.filter((p) => p.status === status);
         if (group.length === 0) return null;
         return (
-          <section key={status} className="project-group" aria-labelledby={`group-${status}`}>
-            <h2 id={`group-${status}`} className="project-group__title">
-              {PROJECT_STATUS_LABELS[status]} <span className="muted">{group.length}</span>
-            </h2>
-            <div className="project-grid">
+          <Section key={status} title={PROJECT_STATUS_LABELS[status]}>
+            <List>
               {group.map((project) => (
                 <ProjectCard key={project.id} project={project} />
               ))}
-            </div>
-          </section>
+            </List>
+          </Section>
         );
       })}
     </div>

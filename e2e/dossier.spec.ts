@@ -29,7 +29,7 @@ test('the record becomes one file that works without the server and keeps the pl
   await expect(opened.getByRole('heading', { level: 1 })).toContainText('Golf');
   const photo = opened.getByRole('img', { name: 'Foto 1' });
   expect(await photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBeGreaterThan(100);
-  expect(await opened.locator('.dossier__section h2').first().evaluate((heading) => getComputedStyle(heading).fontWeight)).toBe('600');
+  expect(await opened.locator('.dossier__section h2').first().evaluate((heading) => getComputedStyle(heading).fontWeight)).toBe('700');
   expect(await opened.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(requests.filter((url) => !url.startsWith('data:'))).toEqual([`file://${file}`]);
   expect(problems).toEqual([]);

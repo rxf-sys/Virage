@@ -13,11 +13,11 @@ interface SectionProps {
   children: ReactNode;
 }
 
-/** The one surface for a group of content. Lists inside it reach its edges instead of being boxes of their own. */
+/** A heading with what belongs to it. */
 export function Section({ title, actions, query, error, children }: SectionProps) {
   const id = useId();
   return (
-    <section className="card section" aria-labelledby={id}>
+    <section className="section" aria-labelledby={id}>
       <div className="section__header">
         <h2 id={id}>{title}</h2>
         {actions && <div className="section__actions">{actions}</div>}
