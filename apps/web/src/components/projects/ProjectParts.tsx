@@ -8,7 +8,7 @@ import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText, ListValue } from '../List';
 import { Section } from '../Section';
 import { SheetButton } from '../Sheet';
-import { StatusPill } from '../StatusPill';
+import { StatusPill, StatusText } from '../StatusPill';
 import { PartForm } from './PartForm';
 
 /** Parts of a project; their status decides what counts as spent and as installed. */
@@ -63,7 +63,11 @@ export function ProjectParts({ projectId, parts }: { projectId: string; parts: P
                   .filter(Boolean)
                   .join(' · ')}
               </ListText>
-              {part.needsApproval && <span className="part__approval">Eintragung nötig</span>}
+              {part.needsApproval && (
+                <ListText>
+                  <StatusText status="warning" label="Eintragung nötig" />
+                </ListText>
+              )}
             </ListRow>
           ))}
         </List>

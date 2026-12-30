@@ -1,10 +1,10 @@
 import type { GarageState, GarageStateDue } from '@virage/shared';
 import { asc, eq } from 'drizzle-orm';
+import { readCosts } from './costs.js';
 import type { Orm } from './db/client.js';
-import { fixedCosts, fuelEntries, parts, serviceEntries, stockItems, vehicles } from './db/schema.js';
+import { fuelEntries, stockItems, vehicles } from './db/schema.js';
 import { type DueItem, listDueItems } from './due.js';
 import { computeFuelStats } from './fuel.js';
-import { summarizeCosts } from './routes/maintenance.js';
 import { listShopping } from './routes/projects.js';
 import { vehicleLabel } from './routes/vehicles.js';
 
@@ -15,7 +15,7 @@ const countDue = (items: DueItem[], status: GarageStateDue['status']) => items.f
 export function garageState(orm: Orm, today: string): Omit<GarageState, 'version'> {
   const dueItems = listDueItems(orm, today);
   const shopping = listShopping(orm);
-  const year = today.slice(0, 4);
+  const year = Number(today.slice(0, 4));
 
   const states = orm
     .select()
@@ -23,19 +23,15 @@ export function garageState(orm: Orm, today: string): Omit<GarageState, 'version
     .orderBy(asc(vehicles.createdAt), asc(vehicles.id))
     .all()
     .map((vehicle) => {
-      const ofVehicle = <T extends typeof fuelEntries | typeof serviceEntries | typeof fixedCosts | typeof parts>(table: T) => eq(table.vehicleId, vehicle.id);
-      const fuel = orm.select().from(fuelEntries).where(ofVehicle(fuelEntries)).all();
-      const service = orm.select().from(serviceEntries).where(ofVehicle(serviceEntries)).all();
-      const fixed = orm.select().from(fixedCosts).where(ofVehicle(fixedCosts)).all();
-      const costs = summarizeCosts(service, orm.select().from(parts).where(ofVehicle(parts)).all(), fixed, today).byYear.find((entry) => String(entry.year) === year);
-      const fuelCents = fuel.filter((entry) => entry.date.startsWith(year)).reduce((sum, entry) => sum + entry.totalCents, 0);
+      const fuel = orm.select().from(fuelEntries).where(eq(fuelEntries.vehicleId, vehicle.id)).all();
+      const costs = readCosts(orm, today, vehicle.id).byYear.find((entry) => entry.year === year);
       const due = dueItems.filter((item) => item.vehicleId === vehicle.id);
       return {
         id: vehicle.id,
         name: vehicleLabel(vehicle),
         mileageKm: vehicle.mileageKm,
         litresPer100Km: computeFuelStats(fuel).avgLitresPer100Km,
-        costsThisYear: ((costs?.serviceCents ?? 0) + (costs?.partsCents ?? 0) + (costs?.fixedCents ?? 0) + fuelCents) / 100,
+        costsThisYear: (costs?.totalCents ?? 0) / 100,
         overdue: countDue(due, 'overdue'),
         dueSoon: countDue(due, 'soon'),
         next: due[0] ? toDue(due[0]) : null,

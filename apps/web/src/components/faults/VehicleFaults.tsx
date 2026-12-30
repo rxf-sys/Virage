@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queries } from '../../lib/queries';
-import { formatDate } from '../../lib/format';
+import { formatDateTime } from '../../lib/format';
 import { EmptyNote } from '../EmptyState';
 import { List, ListRow, ListText } from '../List';
 import { Section } from '../Section';
@@ -16,7 +16,7 @@ export function VehicleFaults({ vehicleId }: { vehicleId: string }) {
       {scans.data && scans.data.length > 0 && (
         <List ordered limit={3}>
           {scans.data.map((scan) => (
-            <ListRow key={scan.id} title={`${formatDate(scan.createdAt)} ${scan.createdAt.slice(11, 16)}`}>
+            <ListRow key={scan.id} title={formatDateTime(scan.createdAt)}>
               {scan.action === 'clear' ? (
                 <ListText>Fehlerspeicher gelöscht</ListText>
               ) : (

@@ -1,23 +1,5 @@
 /* Maintenance: reminders, service book and costs. */
 
-.status-pill--due-overdue {
-  background: color-mix(in srgb, var(--orange) 13%, transparent);
-  color: color-mix(in srgb, var(--orange) 82%, var(--label));
-}
-.status-pill--due-soon {
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  color: color-mix(in srgb, var(--accent) 82%, var(--label));
-}
-.status-pill--due-ok,
-.status-pill--due-done {
-  background: color-mix(in srgb, var(--green) 13%, transparent);
-  color: color-mix(in srgb, var(--green) 82%, var(--label));
-}
-.status-pill--due-unknown {
-  background: var(--fill-strong);
-  color: color-mix(in srgb, var(--label-2) 82%, var(--label));
-}
-
 .disclosure summary {
   cursor: pointer;
   color: var(--label-2);
@@ -71,6 +53,9 @@
 }
 .cost-year__fixed {
   background: var(--chart-1);
+}
+.cost-year__fuel {
+  background: var(--chart-2);
 }
 .cost-year__value {
   font-weight: 600;

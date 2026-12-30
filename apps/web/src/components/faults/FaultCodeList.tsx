@@ -1,5 +1,6 @@
 import { describeDtc } from '../../lib/obd/dtc';
 import { List, ListRow } from '../List';
+import { StatusPill } from '../StatusPill';
 
 interface FaultCodeListProps {
   stored: string[];
@@ -28,7 +29,7 @@ export function FaultCodeList({ stored, pending }: FaultCodeListProps) {
               </>
             }
           >
-            {isPending && <span className="fault__pending">Sporadisch</span>}
+            {isPending && <StatusPill status="warning" label="Sporadisch" />}
           </ListRow>
         );
       })}

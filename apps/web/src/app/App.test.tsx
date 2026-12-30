@@ -2,7 +2,7 @@ import type { CodingScan, ControlUnit, PerformanceSegment } from '@virage/shared
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
+import { EMPTY_COSTS, installMockApi, makeLog, makePart, makeProject, makeReminder, makeVehicle, makeVersion } from '../test/mockApi';
 import { App } from './App';
 import { RouteError } from './RouteError';
 import { preloadPages, routes } from './routes';
@@ -215,7 +215,7 @@ describe('Fixed costs', () => {
   it('suggests the tax from the data of the car and shows the costs per year and kilometre', async () => {
     const running = { from: '2026-01-01', to: '2026-12-01', distanceKm: 10_000, fuelCentsPerKm: 11, serviceCentsPerKm: 3, fixedCentsPerKm: 6 };
     const { calls } = installMockApi([makeVehicle({ fuelType: 'petrol', displacementCcm: 1984, co2GPerKm: 139 })], {
-      costs: { totalServiceCents: 30_000, totalPartsCents: 0, totalFixedCents: 60_000, byYear: [], byServiceType: [], running },
+      costs: { ...EMPTY_COSTS, totalServiceCents: 30_000, totalFixedCents: 60_000, totalCents: 90_000, running },
     });
     renderAt('/vehicles/v1?tab=service');
     expect(await screen.findByText(/^Kfz-Steuer nach den Fahrzeugdaten: 128,00\s€ im Jahr/)).toBeTruthy();
@@ -265,6 +265,22 @@ describe('Garage', () => {
     expect(await screen.findByRole('heading', { name: 'Volkswagen Golf VII GTI Performance' })).toBeTruthy();
     expect(screen.getByText('230 PS')).toBeTruthy();
     expect(screen.getByText('98.420')).toBeTruthy();
+  });
+
+  it('counts fuel among the expenses of the year and says how much it is', async () => {
+    const year = new Date().getFullYear();
+    const thisYear = { year, serviceCents: 14_900, partsCents: 0, fixedCents: 0, fuelCents: 7_250, totalCents: 22_150 };
+    installMockApi([makeVehicle()], { costs: { ...EMPTY_COSTS, totalFuelCents: 9_000, totalCents: 23_900, byYear: [thisYear] } });
+    renderAt('/');
+    const metric = (await screen.findByText(`Ausgaben ${year}`)).parentElement!;
+    await waitFor(() => expect(metric.textContent).toMatch(/221,50\s€davon 72,50\s€ Kraftstoff$/));
+  });
+
+  it('shows the expenses of all years in one without fuel', async () => {
+    installMockApi([makeVehicle()], { costs: { ...EMPTY_COSTS, totalServiceCents: 14_900, totalCents: 14_900 } });
+    renderAt('/');
+    const metric = (await screen.findByText(`Ausgaben ${new Date().getFullYear()}`)).parentElement!;
+    await waitFor(() => expect(metric.textContent).toMatch(/0,00\s€149,00\s€ insgesamt$/));
   });
 });
 
@@ -401,15 +417,20 @@ describe('Maintenance', () => {
     installMockApi([makeVehicle()], {
       reminders: [makeReminder(), makeReminder({ id: 'r2', title: 'HU / AU', due: { nextDate: '2028-05-01', nextKm: null, daysLeft: 500, kmLeft: null, status: 'ok' } })],
       costs: {
-        totalServiceCents: 14_900, totalPartsCents: 89_900, totalFixedCents: 0, running: null,
-        byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900, fixedCents: 0 }], byServiceType: [{ type: 'oil', cents: 14_900 }],
+        ...EMPTY_COSTS, totalServiceCents: 14_900, totalPartsCents: 89_900, totalFuelCents: 7_250, totalCents: 112_050,
+        byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900, fixedCents: 0, fuelCents: 7_250, totalCents: 112_050 }],
+        byServiceType: [{ type: 'oil', cents: 14_900 }],
       },
     });
     renderAt('/service');
     expect(await screen.findByText('1 Termin braucht Aufmerksamkeit.')).toBeTruthy();
     expect(screen.getByText(/seit 45 Tagen überfällig · noch 580 km/)).toBeTruthy();
     expect(screen.getByText('Weitere Erinnerungen (1)')).toBeTruthy();
-    expect((await screen.findAllByText(/1\.048,00/)).length).toBeGreaterThan(0);
+    const costs = await screen.findByRole('region', { name: 'Kosten' });
+    expect(within(costs).getByText('Gesamt').parentElement!.textContent).toMatch(/^Gesamt1\.120,50\s€$/);
+    expect(within(costs).getAllByText('Kraftstoff')[0]!.parentElement!.textContent).toMatch(/^Kraftstoff72,50\s€$/);
+    const [year] = within(within(costs).getByRole('list', { name: 'Kosten pro Jahr' })).getAllByRole('listitem');
+    expect(year!.textContent).toMatch(/^20261\.120,50\s€ \(Wartung 149,00\s€, Teile 899,00\s€, Fixkosten 0,00\s€, Kraftstoff 72,50\s€\)$/);
   });
 
   it('records a service entry for a vehicle with a default title', async () => {
@@ -732,6 +753,61 @@ describe('Export and backup', () => {
     renderAt('/');
     const link = await screen.findByRole('link', { name: 'Backup herunterladen' });
     expect(link.getAttribute('href')).toBe('/api/backup');
+  });
+});
+
+describe('Automatic backups', () => {
+  /** Three o'clock on a day in the past. */
+  const nightOf = (daysAgo: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() - daysAgo);
+    date.setHours(3, 0, 0, 0);
+    return date.toISOString();
+  };
+  const fine = { newestAt: nightOf(0), count: 7, failure: null };
+  const textOf = (element: Element) => element.textContent?.replace(/\u00a0/g, ' ');
+
+  it.each([
+    [fine, 'Gesichert heute um 03:00', '7 Sicherungen vorhanden'],
+    [{ ...fine, newestAt: nightOf(1), count: 1 }, 'Gesichert gestern um 03:00', '1 Sicherung vorhanden'],
+    [{ ...fine, newestAt: '2026-01-15T12:00:00.000Z' }, 'Gesichert am 15.01.2026', '7 Sicherungen vorhanden'],
+    [{ ...fine, newestAt: null, count: 0 }, 'Noch keine Sicherung', null],
+    [null, 'Tägliche Sicherung ist ausgeschaltet', null],
+  ])('are summed up in the sidebar: %#', async (daily, state, count) => {
+    installMockApi([makeVehicle()], { backup: { daily, copy: null } });
+    renderAt('/');
+    const sidebar = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
+    expect(await within(sidebar).findByText(state)).toBeTruthy();
+    expect(within(sidebar).queryAllByText(/vorhanden$/).map(textOf)).toEqual(count ? [count] : []);
+    expect(screen.queryByText(/fehlgeschlagen/)).toBeNull();
+  });
+
+  it('are an alert in the garage and the sidebar when they fail', async () => {
+    const failure = { since: '2026-01-16T02:00:00.000Z', problem: 'diskFull' as const };
+    installMockApi([], { backup: { daily: { newestAt: '2026-01-15T12:00:00.000Z', count: 7, failure }, copy: null } });
+    renderAt('/');
+    await waitFor(() => expect(screen.getAllByText('Sicherung fehlgeschlagen')).toHaveLength(2));
+    expect(screen.getAllByText('Auf dem Datenträger ist zu wenig Platz. Letzte Sicherung am 15.01.2026.')).toHaveLength(2);
+  });
+
+  it('are listed in the settings together with the second folder', async () => {
+    const copy = { newestAt: nightOf(3), count: 4, sameDisk: false, failure: { since: nightOf(2), problem: 'unreachable' as const } };
+    installMockApi([], { backup: { daily: fine, copy } });
+    renderAt('/settings');
+    const section = await screen.findByRole('region', { name: 'Sicherung' });
+    const [daily, second] = within(section).getAllByRole('listitem');
+    expect(textOf(daily!)).toBe('Tägliche SicherungZuletzt heute um 03:00 · 7 Sicherungen vorhandenAktuell');
+    expect(second!.textContent).toMatch(/^Kopie im zweiten OrdnerDer Ordner ist nicht erreichbar\. Letzte Kopie am \d{2}\.\d{2}\.\d{4}\.Fehlgeschlagen$/);
+  });
+
+  it('warn about a second folder on the same disk and tell how to get one', async () => {
+    installMockApi([], { backup: { daily: fine, copy: { ...fine, sameDisk: true } } });
+    renderAt('/settings');
+    expect(await screen.findByText('Liegt auf derselben Platte wie die Sicherungen. Ist das Netzlaufwerk eingebunden?')).toBeTruthy();
+    cleanup();
+    installMockApi([], { backup: { daily: fine, copy: null } });
+    renderAt('/settings');
+    expect(await screen.findByText(/BACKUP_COPY_DIR/)).toBeTruthy();
   });
 });
 

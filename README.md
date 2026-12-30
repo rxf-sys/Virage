@@ -77,7 +77,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/reminders` | All reminders with due status, most urgent first |
 | `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
 | `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
-| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part and fixed costs by year; per vehicle also the running costs per kilometre |
+| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part, fixed and fuel costs by year; per vehicle also the running costs per kilometre |
 | `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
 | `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
 | `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |
@@ -92,6 +92,7 @@ The Vite dev server proxies `/api` to the API server.
 | `POST` | `/api/push/devices` | Register a browser for notifications |
 | `DELETE` | `/api/push/devices/:id` | Remove a device; `POST …/:id/test` sends a test |
 | `GET` | `/api/backup` | Full backup as ZIP: database copy and all uploads |
+| `GET` | `/api/backup/status` | Time of the newest automatic backup, how many there are and whether they fail, for the backup folder and the second one |
 | `GET`, `POST` | `/api/vehicles/:id/fixed-costs` | Regular payments such as insurance and tax |
 | `PATCH`, `DELETE` | `/api/fixed-costs/:id` | Update or delete a regular payment |
 | `GET`, `POST` | `/api/vehicles/:id/fuel` | Fuel log with consumption stats, add a fill |
@@ -127,7 +128,7 @@ A read-out also contains what the control unit knows besides the codes, as far a
 
 ### 3D view
 
-Each vehicle page shows a stylised default car in an orbitable 3D view (three.js with React Three Fiber, loaded on demand). A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. The decoder for Draco-compressed models is part of the app.
+Each vehicle page opens an orbitable 3D view with a stylised default car in the colour of the vehicle (three.js with React Three Fiber). It weighs as much as the rest of the app and is only loaded once it is opened. A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. The decoder for Draco-compressed models is part of the app.
 
 ### Maintenance
 
@@ -279,7 +280,21 @@ With the login on, pages opened at any other address are redirected to `APP_ORIG
 
 *Backup herunterladen* on the garage page (or `GET /api/backup`) downloads a ZIP with a consistent copy of the database (`virage.db`), every upload (`uploads/…`) and a `backup.json` with the date. It is streamed, so its size is not limited by memory.
 
-The server also writes the same archive once a day to `DATA_DIR/backups` (`virage-auto-….zip`), at the first hourly check after 3 am server time or right after the start when one was missed, and keeps the newest seven. Each one is a full copy of all uploads, so plan disk space for that or lower `BACKUP_KEEP`. When the disk is too full the backup is skipped and the server logs an error. These backups are on the same disk as the data: point `BACKUP_DIR` to another disk or copy them elsewhere.
+The server also writes the same archive once a day to `DATA_DIR/backups` (`virage-auto-….zip`), at the first hourly check after 3 am server time or right after the start when one was missed, and keeps the newest seven. Each one is a full copy of all uploads, so plan disk space for that or lower `BACKUP_KEEP`. When the disk is too full the backup is skipped.
+
+These backups are on the same disk as the data. Set `BACKUP_COPY_DIR` to a folder on a second disk or a network drive to get every daily backup there as well; it keeps the same number. The folder has to exist and be writable for the user `node` (uid 1000) of the container. Virage does not create it, because a missing folder means that the drive is not there, and catches up once it is back. With Docker, a `docker-compose.override.yml` next to `docker-compose.yml` adds it:
+
+```yaml
+services:
+  virage:
+    environment:
+      BACKUP_COPY_DIR: /mnt/nas/virage
+    volumes:
+      # The folder above the mount point, with `rslave`, so that a drive that is mounted later shows up without a restart.
+      - /mnt:/mnt:rslave
+```
+
+The sidebar and *Einstellungen* show when the last backup was made and how many there are. When a backup or its copy fails, the garage page says why, and every device with notifications hears about it once and then every week until it works again. The server log has the details.
 
 Before a new version migrates the database, the server saves a copy of it as `virage-before-migration-….db` in the same folder and keeps the newest five.
 
@@ -307,9 +322,10 @@ It checks the whole archive before it changes anything and moves the replaced da
 | `APP_ORIGIN` | – | Address the app is opened with, e.g. `https://virage.example.ts.net`; turns on the passkey login |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | – | Turn on reading receipts, see [Reading receipts](#reading-receipts) |
 | `ALLOWED_HOSTS` | – | Comma-separated host names to accept while the login is off |
-| `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone of the daily backup |
+| `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone for the start of a day (due dates, costs) and the daily backup |
 | `BACKUP_DIR` | `DATA_DIR/backups` | Daily backups and database copies made before migrations |
 | `BACKUP_KEEP` | `7` | Number of daily backups to keep, `0` turns them off |
+| `BACKUP_COPY_DIR` | – | Second folder that gets every daily backup, see [Backup and restore](#backup-and-restore) |
 | `WEB_DIST` | `apps/web/dist` | Built web app to serve |
 
 ## Brand

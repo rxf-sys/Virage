@@ -2,12 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 
-/** A red box, compressed with Draco. The default car is blue. */
+/** A red box, compressed with Draco. The default car is blue unless the vehicle has a paint. */
 const MODEL = fs.readFileSync(path.join(import.meta.dirname, 'fixtures/draco-box.glb'));
 
-async function createVehicle(request: APIRequestContext) {
-  const res = await request.post('/api/vehicles', { data: { make: 'Test', model: '3D' } });
+async function createVehicle(request: APIRequestContext, colorName: string | null = null) {
+  const res = await request.post('/api/vehicles', { data: { make: 'Test', model: '3D', colorName } });
   return ((await res.json()) as { id: string }).id;
+}
+
+async function openScene(page: Page, vehicleId: string) {
+  await page.goto(`/vehicles/${vehicleId}`);
+  await page.getByRole('button', { name: '3D-Ansicht öffnen' }).click();
 }
 
 async function uploadModel(request: APIRequestContext, vehicleId: string) {
@@ -42,19 +47,35 @@ const expectDefaultCar = async (page: Page) => {
 const loseContext = (page: Page) =>
   page.evaluate(() => document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
 
+test('loads the 3D code only when the view is opened', async ({ page, request }) => {
+  const id = await createVehicle(request);
+  const loaded: string[] = [];
+  page.on('request', (r) => r.url().includes('/VehicleScene-') && loaded.push(r.url()));
+  await page.goto(`/vehicles/${id}`, { waitUntil: 'networkidle' });
+  expect(loaded).toEqual([]);
+  await page.getByRole('button', { name: '3D-Ansicht öffnen' }).click();
+  await expectDefaultCar(page);
+  expect(loaded).toHaveLength(1);
+});
+
+test('paints the default car in the colour of the vehicle', async ({ page, request }) => {
+  await openScene(page, await createVehicle(request, 'Tornadorot'));
+  await expect.poll(() => redShare(page), { timeout: 15_000 }).toBeGreaterThan(0.05);
+});
+
 test('shows a Draco compressed model without contacting other hosts', async ({ page, request, baseURL }) => {
   const id = await createVehicle(request);
   await uploadModel(request, id);
   const foreign: string[] = [];
   page.on('request', (r) => /^https?:/.test(r.url()) && !r.url().startsWith(baseURL!) && foreign.push(r.url()));
-  await page.goto(`/vehicles/${id}`);
+  await openScene(page, id);
   await expectModel(page);
   expect(foreign).toEqual([]);
 });
 
 test('shows a model uploaded elsewhere after returning to the open page', async ({ page, request }) => {
   const id = await createVehicle(request);
-  await page.goto(`/vehicles/${id}`);
+  await openScene(page, id);
   await expectDefaultCar(page);
   await uploadModel(request, id);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -66,7 +87,7 @@ for (const [what, url] of [['model', '**/api/files/*'], ['decoder', '**/*draco*'
     const id = await createVehicle(request);
     await uploadModel(request, id);
     await page.route(url, (route) => route.abort());
-    await page.goto(`/vehicles/${id}`);
+    await openScene(page, id);
     await expect(page.getByRole('alert')).toContainText('konnte nicht geladen werden');
     await page.unroute(url);
     await page.getByRole('button', { name: 'Erneut versuchen' }).click();
@@ -77,7 +98,7 @@ for (const [what, url] of [['model', '**/api/files/*'], ['decoder', '**/*draco*'
 test('rebuilds the scene after the browser drops the WebGL context', async ({ page, request }) => {
   const id = await createVehicle(request);
   await uploadModel(request, id);
-  await page.goto(`/vehicles/${id}`);
+  await openScene(page, id);
   await expectModel(page);
   await loseContext(page);
   await expectModel(page);

@@ -1,8 +1,8 @@
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { idParams, type LogDetail, type LogPerformance, type LogSummary, logUpdate, logUploadQuery, recordingCreate } from '@virage/shared';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { idParams, type LogDetail, type LogPerformance, type LogSummary, logUpdate, logUploadQuery, type PerformanceRun, recordingCreate } from '@virage/shared';
+import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { Orm } from '../db/client.js';
 import { type LogRow, logs, versions } from '../db/schema.js';
 import { badRequest, HttpError, notFound } from '../errors.js';
@@ -16,8 +16,13 @@ import { decodeLog, LogParseError, type ParsedLog, parseVcdsCsv, toVcdsCsv } fro
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const LOGGED_FIELDS = ['title', 'notes', 'versionId'];
 
-/** Everything but the (large) series data and the storage name. */
-export function toLogSummary(row: LogRow) {
+/** The measurements of a drive take a megabyte or more, so only what shows them reads them. */
+const { series: _series, ...summaryColumns } = getTableColumns(logs);
+type LogSummaryRow = Omit<LogRow, 'series'>;
+
+const newestFirst = desc(sql`coalesce(${logs.recordedAt}, ${logs.createdAt})`);
+
+function toLogSummary(row: LogSummaryRow): LogSummary {
   return {
     id: row.id,
     vehicleId: row.vehicleId,
@@ -74,7 +79,7 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
     buffer: Buffer;
     parsed: ParsedLog;
     source: string | null;
-  }): Promise<LogRow> {
+  }): Promise<LogSummaryRow> {
     const { vehicleId, parsed } = input;
     const id = newId();
     const storageName = `${id}.csv`;
@@ -102,7 +107,7 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
             series: parsed.series,
             markers: parsed.markers,
           })
-          .returning()
+          .returning(summaryColumns)
           .get();
         recordChange(tx, {
           vehicleId,
@@ -121,16 +126,26 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
     }
   }
 
-  app.get('/api/vehicles/:id/logs', { schema: { params: idParams } }, async (request): Promise<LogSummary[]> => {
-    const vehicle = requireVehicle(orm, request.params.id);
-    const rows = orm
-      .select()
-      .from(logs)
-      .where(eq(logs.vehicleId, vehicle.id))
-      .orderBy(desc(sql`coalesce(${logs.recordedAt}, ${logs.createdAt})`))
-      .all();
-    return rows.map(toLogSummary);
-  });
+  const findLog = (id: string): LogSummaryRow => {
+    const row = orm.select(summaryColumns).from(logs).where(eq(logs.id, id)).get();
+    if (!row) throw notFound('log');
+    return row;
+  };
+  const listLogs = (vehicleId: string): LogSummaryRow[] =>
+    orm.select(summaryColumns).from(logs).where(eq(logs.vehicleId, vehicleId)).orderBy(newestFirst).all();
+  const readSeries = (id: string) => orm.select({ series: logs.series }).from(logs).where(eq(logs.id, id)).get()!.series;
+
+  /** By log. The measurements never change, and finding the runs takes no time once they are read. */
+  const knownRuns = new Map<string, PerformanceRun[]>();
+  function runsOf({ id, channels }: LogSummaryRow): PerformanceRun[] {
+    const runs = knownRuns.get(id) ?? analysePerformance(channels, readSeries(id));
+    knownRuns.set(id, runs);
+    return runs;
+  }
+
+  app.get('/api/vehicles/:id/logs', { schema: { params: idParams } }, async (request): Promise<LogSummary[]> =>
+    listLogs(requireVehicle(orm, request.params.id).id).map(toLogSummary),
+  );
 
   app.post(
     '/api/vehicles/:id/logs',
@@ -194,34 +209,26 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
   );
 
   /** Acceleration runs of every log of a vehicle, for comparing versions. */
-  app.get('/api/vehicles/:id/performance', { schema: { params: idParams } }, async (request): Promise<LogPerformance[]> => {
-    const vehicle = requireVehicle(orm, request.params.id);
-    const rows = orm
-      .select()
-      .from(logs)
-      .where(eq(logs.vehicleId, vehicle.id))
-      .orderBy(desc(sql`coalesce(${logs.recordedAt}, ${logs.createdAt})`))
-      .all();
-    return rows
+  app.get('/api/vehicles/:id/performance', { schema: { params: idParams } }, async (request): Promise<LogPerformance[]> =>
+    listLogs(requireVehicle(orm, request.params.id).id)
       .map((row) => ({
         logId: row.id,
         title: row.title,
         versionId: row.versionId,
         recordedAt: row.recordedAt ?? row.createdAt,
-        runs: analysePerformance(row.channels, row.series),
+        runs: runsOf(row),
       }))
-      .filter((entry) => entry.runs.length > 0);
-  });
+      .filter((entry) => entry.runs.length > 0),
+  );
 
   app.get('/api/logs/:id', { schema: { params: idParams } }, async (request): Promise<LogDetail> => {
-    const row = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
-    if (!row) throw notFound('log');
-    return { ...toLogSummary(row), series: row.series, performance: analysePerformance(row.channels, row.series) };
+    const row = findLog(request.params.id);
+    const series = readSeries(row.id);
+    return { ...toLogSummary(row), series, performance: analysePerformance(row.channels, series) };
   });
 
   app.get('/api/logs/:id/file', { schema: { params: idParams } }, async (request, reply) => {
-    const row = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
-    if (!row) throw notFound('log');
+    const row = findLog(request.params.id);
     const safeName = row.originalName.replace(/[^\w.\- ]/g, '_');
     return reply
       .type('text/csv')
@@ -230,8 +237,7 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
   });
 
   app.patch('/api/logs/:id', { schema: { params: idParams, body: logUpdate } }, async (request): Promise<LogSummary> => {
-    const before = orm.select().from(logs).where(eq(logs.id, request.params.id)).get();
-    if (!before) throw notFound('log');
+    const before = findLog(request.params.id);
     const { title, notes, versionId } = request.body;
     if (!versionBelongs(before.vehicleId, versionId)) throw badRequest('versionId is not a version of this vehicle');
     const after = orm.transaction((tx) => {
@@ -244,7 +250,7 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
           updatedAt: now,
         })
         .where(eq(logs.id, before.id))
-        .returning()
+        .returning(summaryColumns)
         .get();
       recordChange(tx, {
         vehicleId: row.vehicleId,
@@ -261,7 +267,7 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
 
   app.delete('/api/logs/:id', { schema: { params: idParams } }, async (request, reply) => {
     const deleted = orm.transaction((tx) => {
-      const row = tx.delete(logs).where(eq(logs.id, request.params.id)).returning().get();
+      const row = tx.delete(logs).where(eq(logs.id, request.params.id)).returning(summaryColumns).get();
       if (row) {
         recordChange(tx, {
           vehicleId: row.vehicleId,
@@ -275,6 +281,7 @@ export async function logRoutes(app: App, { orm, uploadsDir }: LogRouteOptions) 
       return row;
     });
     if (!deleted) throw notFound('log');
+    knownRuns.delete(deleted.id);
     await fs.rm(storagePath(deleted), { force: true });
     return reply.code(204).send();
   });

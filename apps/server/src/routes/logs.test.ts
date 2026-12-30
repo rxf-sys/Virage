@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestContext, multipartFile, type TestContext } from '../test/context.js';
 
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), '../test/fixtures');
@@ -90,6 +90,37 @@ describe('logs API', () => {
       'log:update',
       'log:create',
     ]);
+  });
+});
+
+describe('large measurements', () => {
+  /** Calls the API and tells whether the measurements were read from the database for it. */
+  async function readsSeries(method: 'GET' | 'PATCH' | 'DELETE', url: string, payload?: object) {
+    const prepare = vi.spyOn(ctx.db.sqlite, 'prepare');
+    const res = await ctx.app.inject({ method, url, payload });
+    const statements = prepare.mock.calls.map(([sql]) => sql);
+    prepare.mockRestore();
+    expect(res.statusCode).toBeLessThan(300);
+    expect(statements.join()).toContain('"logs"');
+    return statements.some((sql) => sql.includes('"series"'));
+  }
+
+  it('are only read to show a log', async () => {
+    const log = (await upload('a.csv', UDS)).json<{ id: string; fileUrl: string }>();
+    expect(await readsSeries('GET', `/api/logs/${log.id}`)).toBe(true);
+    expect(await readsSeries('GET', `/api/vehicles/${vehicleId}/logs`)).toBe(false);
+    expect(await readsSeries('GET', log.fileUrl)).toBe(false);
+    expect(await readsSeries('PATCH', `/api/logs/${log.id}`, { title: 'Serie' })).toBe(false);
+    expect(await readsSeries('DELETE', `/api/logs/${log.id}`)).toBe(false);
+  });
+
+  it('are read once to find the runs', async () => {
+    await upload('a.csv', UDS);
+    const url = `/api/vehicles/${vehicleId}/performance`;
+    expect(await readsSeries('GET', url)).toBe(true);
+    expect(await readsSeries('GET', url)).toBe(false);
+    await upload('b.csv', UDS);
+    expect(await readsSeries('GET', url)).toBe(true);
   });
 });
 

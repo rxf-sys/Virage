@@ -5,22 +5,20 @@ import { DURATION, EASE_OUT, STAGGER } from '../../lib/motion';
 import { EmptyNote } from '../EmptyState';
 import { Metrics } from '../Metrics';
 
-const yearTotal = (y: CostSummary['byYear'][number]) => y.serviceCents + y.partsCents + y.fixedCents;
-
-/** Totals, a bar per year (service, parts and fixed costs) and the most expensive service types. */
+/** Totals, a bar per year (service, parts, fixed costs and fuel) and the most expensive service types. */
 export function CostOverview({ costs }: { costs: CostSummary }) {
   const reduceMotion = useReducedMotion();
-  const total = costs.totalServiceCents + costs.totalPartsCents + costs.totalFixedCents;
-  const max = Math.max(1, ...costs.byYear.map(yearTotal));
-  if (total === 0) return <EmptyNote icon="value">Noch keine Kosten erfasst.</EmptyNote>;
+  const max = Math.max(1, ...costs.byYear.map((y) => y.totalCents));
+  if (costs.totalCents === 0) return <EmptyNote icon="value">Noch keine Kosten erfasst.</EmptyNote>;
   return (
     <div className="costs">
       <Metrics
         items={[
-          { label: 'Gesamt', value: formatEuro(total), note: 'ohne Kraftstoff' },
+          { label: 'Gesamt', value: formatEuro(costs.totalCents) },
           { label: 'Wartung', value: formatEuro(costs.totalServiceCents) },
           { label: 'Teile', value: formatEuro(costs.totalPartsCents) },
           { label: 'Fixkosten', value: formatEuro(costs.totalFixedCents) },
+          { label: 'Kraftstoff', value: formatEuro(costs.totalFuelCents) },
         ]}
       />
       <ul className="cost-years" aria-label="Kosten pro Jahr">
@@ -46,12 +44,18 @@ export function CostOverview({ costs }: { costs: CostSummary }) {
                 animate={{ width: `${(y.fixedCents / max) * 100}%` }}
                 transition={{ duration: DURATION.slow, delay: index * STAGGER + DURATION.fast, ease: EASE_OUT }}
               />
+              <motion.span
+                className="cost-year__fuel"
+                initial={reduceMotion ? false : { width: 0 }}
+                animate={{ width: `${(y.fuelCents / max) * 100}%` }}
+                transition={{ duration: DURATION.slow, delay: index * STAGGER + DURATION.fast, ease: EASE_OUT }}
+              />
             </div>
             <span className="cost-year__value">
-              {formatEuro(yearTotal(y))}
+              {formatEuro(y.totalCents)}
               <span className="visually-hidden">
                 {' '}
-                (Wartung {formatEuro(y.serviceCents)}, Teile {formatEuro(y.partsCents)}, Fixkosten {formatEuro(y.fixedCents)})
+                (Wartung {formatEuro(y.serviceCents)}, Teile {formatEuro(y.partsCents)}, Fixkosten {formatEuro(y.fixedCents)}, Kraftstoff {formatEuro(y.fuelCents)})
               </span>
             </span>
           </li>
@@ -66,6 +70,9 @@ export function CostOverview({ costs }: { costs: CostSummary }) {
         </span>
         <span>
           <i className="budget__dot budget__dot--fixed" /> Fixkosten
+        </span>
+        <span>
+          <i className="budget__dot budget__dot--fuel" /> Kraftstoff
         </span>
         {costs.byServiceType.slice(0, 3).map((t) => (
           <span key={t.type}>

@@ -1,4 +1,4 @@
-import { createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream } from 'node:fs';
 import type { Dirent } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -14,10 +14,11 @@ export const MANIFEST_ENTRY = 'backup.json';
 export const UPLOADS_PREFIX = 'uploads/';
 
 const TEMP_PREFIX = '.tmp-';
+/** In a folder that others may use as well, so the name says whose file it is. */
+const COPY_PREFIX = '.virage-copy-';
 const AUTO_BACKUP = /^virage-auto-\d{4}-\d{2}-\d{2}-\d{6}\.zip$/;
 /** Automatic backups are due once a day from this hour (server time). */
 const DUE_HOUR = 3;
-const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 /** Space that must stay free on the disk after an automatic backup. */
 const RESERVED_BYTES = 256 * 1024 * 1024;
 
@@ -26,11 +27,6 @@ export interface BackupSource {
   uploadsDir: string;
   /** Automatic backups go here, as does the temporary database copy of a running backup. */
   backupsDir: string;
-}
-
-export interface BackupLog {
-  info: (details: object, message: string) => void;
-  error: (details: object, message: string) => void;
 }
 
 const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
@@ -116,12 +112,33 @@ function lastDue(now: Date): Date {
   return due;
 }
 
-async function listAutoBackups(backupsDir: string): Promise<string[]> {
-  const entries = await listDir(backupsDir);
-  return entries
+const autoBackupsIn = (entries: Dirent[]): string[] =>
+  entries
     .filter((entry) => entry.isFile() && AUTO_BACKUP.test(entry.name))
     .map((entry) => entry.name)
     .sort();
+
+/** Names of the automatic backups in a folder, oldest first. */
+export const listAutoBackups = async (dir: string): Promise<string[]> => autoBackupsIn(await listDir(dir));
+
+/** Removes automatic backups beyond the newest `keep`. */
+async function removeOld(dir: string, keep: number): Promise<void> {
+  for (const old of (await listAutoBackups(dir)).slice(0, -keep)) await fs.rm(path.join(dir, old), { force: true });
+}
+
+/** Removes what is left over when the server was killed during a backup. */
+export async function removePartialBackups(backupsDir: string): Promise<void> {
+  for (const entry of await listDir(backupsDir)) {
+    if (entry.name.startsWith(TEMP_PREFIX)) await fs.rm(path.join(backupsDir, entry.name), { force: true });
+  }
+}
+
+async function requireSpace(dir: string, needed: number): Promise<void> {
+  const disk = await fs.statfs(dir);
+  const free = disk.bavail * disk.bsize;
+  if (free < needed + RESERVED_BYTES) {
+    throw Object.assign(new Error(`not enough disk space for a backup: ${free} bytes free, up to ${needed} needed`), { code: 'ENOSPC' });
+  }
 }
 
 async function sourceSize({ sqlite, uploadsDir }: BackupSource): Promise<number> {
@@ -146,10 +163,7 @@ export async function runAutoBackup(source: BackupSource, keep: number, now = ne
   if (newest && newest >= `virage-auto-${fileTimestamp(lastDue(now))}.zip`) return undefined;
 
   await fs.mkdir(backupsDir, { recursive: true });
-  const needed = await sourceSize(source);
-  const disk = await fs.statfs(backupsDir);
-  const free = disk.bavail * disk.bsize;
-  if (free < needed + RESERVED_BYTES) throw new Error(`not enough disk space for a backup: ${free} bytes free, up to ${needed} needed`);
+  await requireSpace(backupsDir, await sourceSize(source));
 
   const name = `virage-auto-${fileTimestamp(now)}.zip`;
   const partial = path.join(backupsDir, `${TEMP_PREFIX}${newId()}.zip`);
@@ -161,42 +175,32 @@ export async function runAutoBackup(source: BackupSource, keep: number, now = ne
     throw error;
   }
 
-  for (const old of (await listAutoBackups(backupsDir)).slice(0, -keep)) {
-    await fs.rm(path.join(backupsDir, old), { force: true });
-  }
+  await removeOld(backupsDir, keep);
   return name;
 }
 
 /**
- * Runs the daily backup in the background; checking every hour also catches up after downtime.
- * Returns a function that stops the schedule and cancels a running backup.
+ * Puts the newest automatic backup into a second folder if it is not there yet, and keeps as many there. The folder has
+ * to exist: a missing one means that its disk or network drive is not there.
  */
-export async function startAutoBackup(source: BackupSource, keep: number, log: BackupLog): Promise<() => Promise<void>> {
-  // Left over when the server was killed during a backup.
-  for (const entry of await listDir(source.backupsDir)) {
-    if (entry.name.startsWith(TEMP_PREFIX)) await fs.rm(path.join(source.backupsDir, entry.name), { force: true });
+export async function copyAutoBackup(backupsDir: string, copyDir: string, keep: number, signal?: AbortSignal): Promise<string | undefined> {
+  const newest = (await listAutoBackups(backupsDir)).at(-1);
+  const present = await fs.readdir(copyDir, { withFileTypes: true });
+  if (newest === undefined || autoBackupsIn(present).includes(newest)) return undefined;
+  for (const { name } of present) {
+    if (name.startsWith(COPY_PREFIX)) await fs.rm(path.join(copyDir, name), { force: true });
   }
-  if (keep === 0) return async () => {};
 
-  const abort = new AbortController();
-  let running: Promise<void> | undefined;
-  const check = () => {
-    running ??= runAutoBackup(source, keep, new Date(), abort.signal)
-      .then((name) => {
-        if (name) log.info({ name }, 'automatic backup written');
-      })
-      .catch((error: unknown) => {
-        if (!abort.signal.aborted) log.error({ err: error }, 'automatic backup failed');
-      })
-      .finally(() => {
-        running = undefined;
-      });
-  };
-  check();
-  const timer = setInterval(check, CHECK_INTERVAL_MS);
-  return async () => {
-    clearInterval(timer);
-    abort.abort();
-    await running;
-  };
+  const original = path.join(backupsDir, newest);
+  await requireSpace(copyDir, (await fs.stat(original)).size);
+  const partial = path.join(copyDir, `${COPY_PREFIX}${newId()}.zip`);
+  try {
+    await pipeline(createReadStream(original), createWriteStream(partial, { flush: true }), { signal });
+    await fs.rename(partial, path.join(copyDir, newest));
+  } catch (error) {
+    await fs.rm(partial, { force: true });
+    throw error;
+  }
+  await removeOld(copyDir, keep);
+  return newest;
 }

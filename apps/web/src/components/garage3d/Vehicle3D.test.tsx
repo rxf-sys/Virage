@@ -8,8 +8,8 @@ import { Vehicle3D } from './Vehicle3D';
 
 // WebGL is not available in jsdom; the stub exposes the scene's callbacks instead.
 vi.mock('./VehicleScene', () => ({
-  default: ({ placing, hotspots, selectedId, modelUrl, modelAttempt, onPlace, onModelError }: VehicleSceneProps) => (
-    <div data-testid="scene" data-model={modelUrl ?? 'default'} data-attempt={modelAttempt} data-selected={selectedId ?? ''}>
+  default: ({ placing, hotspots, selectedId, modelUrl, modelAttempt, paint, onPlace, onModelError }: VehicleSceneProps) => (
+    <div data-testid="scene" data-model={modelUrl ?? 'default'} data-attempt={modelAttempt} data-selected={selectedId ?? ''} data-paint={paint}>
       {hotspots.length} Markierungen
       <button type="button" onClick={() => onModelError(new Error('Failed to fetch'))}>
         Ladefehler auslösen
@@ -29,15 +29,41 @@ afterEach(() => {
 });
 
 function renderSection(models = [] as Parameters<typeof Vehicle3D>[0]['models']) {
-  return render(<App router={createMemoryRouter([{ path: '/', element: <Vehicle3D vehicleId="v1" models={models} /> }])} />);
+  return render(<App router={createMemoryRouter([{ path: '/', element: <Vehicle3D vehicleId="v1" models={models} paint="#b3261e" /> }])} />);
+}
+
+/** Loads the scene, which takes a moment as it does in the browser. */
+async function openScene() {
+  fireEvent.click(await screen.findByRole('button', { name: '3D-Ansicht öffnen' }));
+  return screen.findByTestId('scene');
 }
 
 describe('3D view', () => {
+  it('loads the scene only when it is opened, with the car in its own paint', async () => {
+    installMockApi([makeVehicle()], { hotspots: [makeHotspot()] });
+    renderSection();
+    // The list works without the scene.
+    fireEvent.click((await screen.findByRole('list', { name: 'Markierungen' })).querySelector('button')!);
+    expect(screen.queryByTestId('scene')).toBeNull();
+
+    screen.getByRole('button', { name: '3D-Ansicht öffnen' }).focus();
+    const scene = await openScene();
+    expect(scene.dataset).toMatchObject({ model: 'default', paint: '#b3261e', selected: 'h1' });
+    expect(document.activeElement?.textContent).toBe('Markierung setzen');
+  });
+
+  it('shows a model right after it was uploaded', async () => {
+    installMockApi([makeVehicle()]);
+    renderSection();
+    fireEvent.change(await screen.findByLabelText('3D-Modell hochladen'), { target: { files: [new File(['glTF'], 'golf.glb', { type: 'model/gltf-binary' })] } });
+    expect(await screen.findByTestId('scene')).toBeTruthy();
+  });
+
   it('places a hotspot on the model and links it to a part', async () => {
     const { calls } = installMockApi([makeVehicle()], { parts: [makePart()] });
     renderSection();
     expect(await screen.findByText(/Markiere verbaute Teile/)).toBeTruthy();
-    expect(screen.getByTestId('scene').dataset.model).toBe('default');
+    await openScene();
 
     fireEvent.click(screen.getByRole('button', { name: 'Markierung setzen' }));
     expect(screen.getByRole('status').textContent).toContain('Klicke auf das Fahrzeug');
@@ -63,7 +89,8 @@ describe('3D view', () => {
   it('requires a label before saving', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderSection();
-    fireEvent.click(await screen.findByRole('button', { name: 'Markierung setzen' }));
+    await openScene();
+    fireEvent.click(screen.getByRole('button', { name: 'Markierung setzen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Modell anklicken' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
     expect(await screen.findByText('Bitte eine Bezeichnung eingeben.')).toBeTruthy();
@@ -75,7 +102,8 @@ describe('3D view', () => {
     renderSection([
       { id: 'm1', vehicleId: 'v1', kind: 'model', category: null, originalName: 'golf.glb', mimeType: 'model/gltf-binary', sizeBytes: 10, expiresOn: null, due: null, createdAt: '', url: '/api/files/m1' },
     ]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ladefehler auslösen' }));
+    await openScene();
+    fireEvent.click(screen.getByRole('button', { name: 'Ladefehler auslösen' }));
     expect(screen.getByRole('alert').textContent).toContain('konnte nicht geladen werden');
     expect(screen.getByTestId('scene').dataset.attempt).toBe('0');
 
@@ -89,7 +117,7 @@ describe('3D view', () => {
     renderSection([
       { id: 'm1', vehicleId: 'v1', kind: 'model', category: null, originalName: 'golf.glb', mimeType: 'model/gltf-binary', sizeBytes: 10, expiresOn: null, due: null, createdAt: '', url: '/api/files/m1' },
     ]);
-    expect(screen.getByTestId('scene').dataset.model).toBe('/api/files/m1');
+    expect((await openScene()).dataset.model).toBe('/api/files/m1');
     expect(screen.getByRole('button', { name: 'Aktionen für das 3D-Modell' })).toBeTruthy();
 
     const list = await screen.findByRole('list', { name: 'Markierungen' });

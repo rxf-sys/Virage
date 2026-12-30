@@ -1,6 +1,6 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { CreatedAccessKey, GarageState, Webhook } from '@virage/shared';
+import { type CreatedAccessKey, type GarageState, todayIso, type Webhook } from '@virage/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendDueNotices } from '../notices.js';
 import { createTestContext, type TestContext } from '../test/context.js';
@@ -27,7 +27,7 @@ afterEach(() => ctx.close());
 const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) => ctx.app.inject({ method, url, ...(payload ? { payload } : {}) });
 const readState = (secret?: string) => ctx.app.inject({ method: 'GET', url: '/api/integrations/state', headers: secret ? { authorization: `Bearer ${secret}` } : {} });
 const addVehicle = async () => (await call('POST', '/api/vehicles', { make: 'Audi', model: 'S3', licensePlate: 'M-XY 1', mileageKm: 98_000 })).json<{ id: string }>().id;
-const isoIn = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000));
 
 describe('state for other systems', () => {
   it('needs a key, which opens nothing else and can be withdrawn', async () => {
@@ -119,7 +119,7 @@ describe('webhooks', () => {
 
   it('tells about due dates once, without any push device', async () => {
     const log = { info: vi.fn(), error: vi.fn() };
-    const check = () => sendDueNotices(ctx.db.orm, { sendPush: vi.fn(), sendWebhook }, new Date(2027, 0, 5, 12), log);
+    const check = () => sendDueNotices(ctx.db.orm, { sendPush: vi.fn(), sendWebhook }, new Date(new Date().setHours(12)), log);
     const vehicleId = await addVehicle();
     await call('POST', `/api/vehicles/${vehicleId}/reminders`, { type: 'hu', title: 'HU / AU', dueDate: isoIn(3) });
     await addHook(['due']);

@@ -1,9 +1,9 @@
+import { todayIso } from '@virage/shared';
 import type { Ref } from 'react';
 import { vehicleFacts } from '../../lib/facts';
 import { formatDate, formatNumber, vehicleTitle } from '../../lib/format';
 import { formatConsumption, formatLitres } from '../../lib/fuel';
 import { photoSources } from '../../lib/images';
-import { isoToday } from '../../lib/maintenance';
 import { formatEstimateDelta, formatEuro } from '../../lib/money';
 import { describeDtc } from '../../lib/obd/dtc';
 import type { Dossier } from '../../lib/queries';
@@ -47,7 +47,7 @@ export function DossierDocument({ dossier, options, ref }: DossierDocumentProps)
           <h1 id="dossier-title">{vehicleTitle(v)}</h1>
           <p className="muted">
             {[v.licensePlate, v.mileageKm !== null ? `${formatNumber(v.mileageKm)} km` : null].filter(Boolean).join(' · ')}
-            {' · '}Stand {formatDate(isoToday())}
+            {' · '}Stand {formatDate(todayIso())}
           </p>
         </div>
       </header>

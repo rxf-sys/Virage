@@ -11,6 +11,7 @@ import type { ServerStatus } from '../../lib/useServerHealth';
 import { ActionMenu } from '../ActionMenu';
 import { List, ListRow, ListText } from '../List';
 import { Section } from '../Section';
+import { StatusText } from '../StatusPill';
 
 const TITLES: Record<OutboxEntry['kind'], string> = { fuel: 'Tankfüllung', service: 'Wartung', mileage: 'Kilometerstand' };
 
@@ -89,7 +90,7 @@ function PendingEntries({ entries, vehicles }: { entries: OutboxEntry[]; vehicle
               <ListText>{describeEntry(entry)}</ListText>
               {entry.error && (
                 <ListText>
-                  <span className="metric__over">Vom Server abgelehnt: {entry.error}</span>
+                  <StatusText status="alert" label={`Vom Server abgelehnt: ${entry.error}`} />
                 </ListText>
               )}
             </ListRow>

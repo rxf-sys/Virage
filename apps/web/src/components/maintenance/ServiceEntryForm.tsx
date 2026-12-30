@@ -1,6 +1,6 @@
+import { todayIso } from '@virage/shared';
 import { useState } from 'react';
 import { parseInteger, vehicleTitle } from '../../lib/format';
-import { isoToday } from '../../lib/maintenance';
 import { centsToInput, parseEuro } from '../../lib/money';
 import {
   DOCUMENT_CATEGORY_LABELS,
@@ -32,7 +32,7 @@ export function ServiceEntryForm({ vehicles, documents = [], onSubmit }: Service
   const [vehicleId, setVehicleId] = useState(vehicles?.[0]?.id ?? '');
   const [type, setType] = useState<ServiceType>('oil');
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState(isoToday());
+  const [date, setDate] = useState(todayIso());
   const [mileage, setMileage] = useState('');
   const [cost, setCost] = useState('');
   const [workshop, setWorkshop] = useState('');

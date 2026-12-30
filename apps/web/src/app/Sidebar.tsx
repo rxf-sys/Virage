@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink } from 'react-router';
+import { BackupState } from '../components/backup/BackupState';
 import { Icon, type IconName } from '../components/Icon';
 import { LogoMark } from '../components/Logo';
 import { ServerState } from '../components/ServerState';
@@ -53,6 +54,7 @@ export function Sidebar({ theme, chooseTheme, serverStatus, openSearch }: ShellS
         <div className="sidebar__footer">
           <ThemePicker value={theme} onChange={chooseTheme} />
           <ServerState status={serverStatus} />
+          <BackupState />
         </div>
       </nav>
     </div>

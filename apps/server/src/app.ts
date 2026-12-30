@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import compress from '@fastify/compress';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
+import type { BackupStatus } from '@virage/shared';
 import Fastify from 'fastify';
 import { registerAuth } from './auth.js';
 import { type DatabaseHandle, isDatabaseHealthy } from './db/client.js';
@@ -46,6 +48,8 @@ export interface AppOptions {
   appOrigin?: string;
   /** Further host names the app may be opened with while the login is off. */
   allowedHosts?: string[];
+  /** How the automatic backups are doing. Left out, the app shows them as turned off. */
+  backupStatus?: () => BackupStatus;
   /** Replaces the push services in tests. */
   sendPush?: PushSender;
   /** Replaces the calls to other systems in tests. */
@@ -55,11 +59,14 @@ export interface AppOptions {
   logger?: boolean;
 }
 
+const ONE_YEAR_S = 365 * 24 * 60 * 60;
+
 const packageFile = new URL('../package.json', import.meta.url);
 export const APP_VERSION = (JSON.parse(fs.readFileSync(packageFile, 'utf8')) as { version: string }).version;
 
 export async function buildApp(options: AppOptions): Promise<App> {
   const { db, uploadsDir, cacheDir, backupsDir, webDist, appOrigin, allowedHosts = [], sendPush = sendWebPush, sendWebhook = postWebhook, readReceipt, logger = false } = options;
+  const { backupStatus = () => ({ daily: null, copy: null }) } = options;
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(zodValidator);
   registerErrorHandler(app);
@@ -70,6 +77,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await registerAuth(app, { orm: db.orm, appOrigin });
 
   await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 } });
+  // Only the answers of the API: files of the web app are compressed when it is built, photos and backups already are.
+  await app.register(compress, { customTypes: /^application\/json/, encodings: ['br', 'gzip'], globalDecompression: false });
 
   app.get('/api/health', { config: { public: true } }, async (_request, reply) => {
     let dbOk = false;
@@ -107,10 +116,21 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await app.register(receiptRoutes, { readReceipt });
   await app.register(dashboardRoutes, { orm: db.orm });
   await app.register(integrationRoutes, { orm: db.orm, sendWebhook, version: APP_VERSION });
-  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir });
+  await app.register(backupRoutes, { sqlite: db.sqlite, uploadsDir, backupsDir, status: backupStatus });
 
   if (serveWeb) {
-    await app.register(fastifyStatic, { root: webDist, wildcard: false });
+    const assetsDir = path.join(webDist, 'assets', path.sep);
+    await app.register(fastifyStatic, {
+      root: webDist,
+      wildcard: false,
+      // Sends the .br and .gz files next to the originals, see apps/web/build/precompress.ts.
+      preCompressed: true,
+      globIgnore: ['**/*.{br,gz}'],
+      // The names in assets/ contain a hash of the content. Everything else keeps its name and can change with an update.
+      setHeaders: (reply, file) => {
+        reply.header('cache-control', file.startsWith(assetsDir) ? `public, max-age=${ONE_YEAR_S}, immutable` : 'no-cache');
+      },
+    });
   }
 
   app.setNotFoundHandler((request, reply) => {

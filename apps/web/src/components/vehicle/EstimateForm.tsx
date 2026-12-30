@@ -1,12 +1,12 @@
+import { todayIso } from '@virage/shared';
 import { useState } from 'react';
-import { isoToday } from '../../lib/maintenance';
 import { parseEuro } from '../../lib/money';
 import type { EstimateCreate } from '../../lib/types';
 import { Field } from '../Field';
 import { SheetForm } from '../Sheet';
 
 export function EstimateForm({ onSubmit }: { onSubmit: (input: EstimateCreate) => Promise<unknown> }) {
-  const [date, setDate] = useState(isoToday);
+  const [date, setDate] = useState(todayIso());
   const [value, setValue] = useState('');
   const [source, setSource] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});

@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { todayIso } from '@virage/shared';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { describeTax, FIXED_COST_LABELS, hasEnded, INTERVAL_LABELS, isRunning, yearlyCents } from '../../lib/fixedCosts';
 import { formatDate } from '../../lib/format';
-import { isoToday } from '../../lib/maintenance';
 import { formatEuro } from '../../lib/money';
 import { queries } from '../../lib/queries';
 import type { FixedCost, Vehicle } from '../../lib/types';
@@ -23,7 +23,7 @@ export function VehicleFixedCosts({ vehicle }: { vehicle: Vehicle }) {
   // The entry stays in place while its sheet fades out.
   const [edited, setEdited] = useState<FixedCost>();
   const [editing, setEditing] = useState(false);
-  const today = isoToday();
+  const today = todayIso();
   const costs = query.data ?? [];
   const running = costs.filter((c) => isRunning(c, today));
   const perYear = running.reduce((sum, c) => sum + yearlyCents(c), 0);

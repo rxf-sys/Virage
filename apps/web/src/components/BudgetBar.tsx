@@ -1,4 +1,5 @@
 import { formatEuro } from '../lib/money';
+import { StatusText } from './StatusPill';
 
 interface BudgetBarProps {
   spentCents: number;
@@ -28,7 +29,8 @@ export function BudgetBar({ spentCents, totalCents, budgetCents }: BudgetBarProp
         <span>
           <i className="budget__dot budget__dot--planned" /> Geplant {formatEuro(totalCents)}
         </span>
-        {budgetCents !== null && <span className={over ? 'budget__over' : undefined}>Budget {formatEuro(budgetCents)}</span>}
+        {budgetCents !== null && <span>Budget {formatEuro(budgetCents)}</span>}
+        {over && <StatusText status="alert" label={`${formatEuro(totalCents - budgetCents)} drüber`} />}
       </div>
     </div>
   );

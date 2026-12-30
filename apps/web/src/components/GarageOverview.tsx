@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { todayIso } from '@virage/shared';
 import { Link } from 'react-router';
-import { isoToday, needsAttention } from '../lib/maintenance';
+import { needsAttention } from '../lib/maintenance';
 import { formatEuro } from '../lib/money';
 import { queries } from '../lib/queries';
 import { type Metric, Metrics } from './Metrics';
+import { StatusText } from './StatusPill';
 
 /** What matters across all vehicles, above the cards of the garage. */
 export function GarageOverview() {
@@ -16,7 +18,7 @@ export function GarageOverview() {
   const overdue = due?.filter((entry) => entry.due.status === 'overdue').length ?? 0;
   const active = projects.data?.filter((p) => p.status === 'active').length ?? 0;
   const planned = projects.data?.filter((p) => p.status === 'planned').length ?? 0;
-  const year = Number(isoToday().slice(0, 4));
+  const year = Number(todayIso().slice(0, 4));
   const spent = costs.data?.byYear.find((entry) => entry.year === year);
 
   const metrics: Metric[] = [
@@ -27,7 +29,15 @@ export function GarageOverview() {
           {!due ? '–' : due.length === 0 ? 'Nichts' : `${due.length} ${due.length === 1 ? 'Termin' : 'Termine'}`}
         </Link>
       ),
-      note: due && (overdue > 0 ? <span className="metric__over">{overdue} überfällig</span> : due.length > 0 ? 'in den nächsten 30 Tagen' : 'alles im Plan'),
+      note:
+        due &&
+        (overdue > 0 ? (
+          <StatusText status="overdue" label={`${overdue} überfällig`} />
+        ) : due.length > 0 ? (
+          <StatusText status="soon" label="in den nächsten 30 Tagen" />
+        ) : (
+          'alles im Plan'
+        )),
     },
     {
       label: 'Projekte in Arbeit',
@@ -42,10 +52,10 @@ export function GarageOverview() {
       label: `Ausgaben ${year}`,
       value: (
         <Link to="/service" className="metric__link">
-          {costs.data ? formatEuro(spent ? spent.serviceCents + spent.partsCents + spent.fixedCents : 0) : '–'}
+          {costs.data ? formatEuro(spent?.totalCents ?? 0) : '–'}
         </Link>
       ),
-      note: costs.data && `${formatEuro(costs.data.totalServiceCents + costs.data.totalPartsCents + costs.data.totalFixedCents)} insgesamt`,
+      note: costs.data && (spent?.fuelCents ? `davon ${formatEuro(spent.fuelCents)} Kraftstoff` : `${formatEuro(costs.data.totalCents)} insgesamt`),
     },
   ];
 

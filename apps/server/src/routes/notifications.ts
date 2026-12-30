@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { calendarParams, type CalendarFeed, idParams, type PushDevice, pushDeviceCreate, type PushStatus } from '@virage/shared';
+import { calendarParams, type CalendarFeed, idParams, type PushDevice, pushDeviceCreate, type PushStatus, todayIso } from '@virage/shared';
 import { asc, eq } from 'drizzle-orm';
 import { buildCalendar } from '../calendar.js';
 import type { Orm } from '../db/client.js';
@@ -7,7 +7,6 @@ import { type PushDeviceRow, pushDevices } from '../db/schema.js';
 import { listDueItems } from '../due.js';
 import { badRequest, failedElsewhere, HttpError, notFound } from '../errors.js';
 import { newId } from '../ids.js';
-import { todayIso } from '../maintenance.js';
 import { isPushService, pushKeys, type PushSender, pushTo } from '../push.js';
 import { readSetting, removeSetting, writeSetting } from '../settings.js';
 import type { App } from '../validation.js';

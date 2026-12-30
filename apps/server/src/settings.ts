@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { Orm } from './db/client.js';
 import { settings } from './db/schema.js';
 
-export type SettingKey = 'calendarToken' | 'pushKeys';
+export type SettingKey = (typeof settings.key.enumValues)[number];
 
 export const readSetting = (orm: Orm, key: SettingKey): string | undefined => orm.select().from(settings).where(eq(settings.key, key)).get()?.value;
 

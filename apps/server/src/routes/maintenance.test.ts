@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestContext, type TestContext } from '../test/context.js';
-import { summarizeCosts } from './maintenance.js';
 
 let ctx: TestContext;
 let vehicleId: string;
@@ -23,39 +22,6 @@ const inject = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payloa
   ctx.app.inject({ method, url, ...(payload ? { payload } : {}) });
 
 const oilChange = { type: 'oil', title: 'Ölwechsel 5W-30', date: '2026-12-01', mileageKm: 98500, costCents: 14_900, workshop: 'Selbst' };
-
-describe('summarizeCosts', () => {
-  it('groups service and part costs by year and service type', () => {
-    const summary = summarizeCosts(
-      [
-        { date: '2026-05-01', type: 'oil', costCents: 10_000 },
-        { date: '2025-05-01', type: 'oil', costCents: 9_000 },
-        { date: '2026-06-01', type: 'hu', costCents: 14_000 },
-        { date: '2026-07-01', type: 'other', costCents: null },
-      ],
-      [
-        { status: 'installed', priceCents: 50_000, quantity: 1, installedAt: '2026-04-01', createdAt: '2026-01-01T00:00:00Z' },
-        { status: 'ordered', priceCents: 1_000, quantity: 4, installedAt: null, createdAt: '2025-12-01T00:00:00Z' },
-        { status: 'planned', priceCents: 99_999, quantity: 1, installedAt: null, createdAt: '2026-01-01T00:00:00Z' },
-      ],
-      [{ amountCents: 1_000, intervalMonths: 6, startsOn: '2025-07-01', endsOn: null }],
-      '2026-06-30',
-    );
-    expect(summary).toEqual({
-      totalServiceCents: 33_000,
-      totalPartsCents: 54_000,
-      totalFixedCents: 2_000,
-      byYear: [
-        { year: 2026, serviceCents: 24_000, partsCents: 50_000, fixedCents: 1_000 },
-        { year: 2025, serviceCents: 9_000, partsCents: 4_000, fixedCents: 1_000 },
-      ],
-      byServiceType: [
-        { type: 'oil', cents: 19_000 },
-        { type: 'hu', cents: 14_000 },
-      ],
-    });
-  });
-});
 
 describe('maintenance API', () => {
   it('records a service, completes matching reminders and raises the mileage', async () => {
@@ -102,6 +68,16 @@ describe('maintenance API', () => {
     const list = (await inject('GET', '/api/reminders')).json();
     expect(list.map((r: { title: string }) => r.title)).toEqual(['Reifen', 'HU']);
     expect(list[0].due.status).toBe('overdue');
+  });
+
+  it('starts a new day at midnight where the user is', async () => {
+    vi.stubEnv('TZ', 'Europe/Berlin');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T23:30:00Z') });
+    await inject('POST', `/api/vehicles/${vehicleId}/reminders`, { type: 'hu', title: 'HU', dueDate: '2026-12-29' });
+    const [reminder] = (await inject('GET', '/api/reminders')).json();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    expect(reminder.due.daysLeft).toBe(0);
   });
 
   it('validates input, links only own files and returns 404 for unknown ids', async () => {

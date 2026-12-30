@@ -1,7 +1,7 @@
+import { todayIso } from '@virage/shared';
 import { useState } from 'react';
 import { parseInteger } from '../../lib/format';
 import { parseLitres } from '../../lib/fuel';
-import { isoToday } from '../../lib/maintenance';
 import { centsToInput, parseEuro } from '../../lib/money';
 import { numberInput } from '../../lib/number';
 import type { FuelCreate, FuelReceipt } from '../../lib/types';
@@ -12,7 +12,7 @@ import { SheetForm } from '../Sheet';
 const RECEIPT_LABELS = { date: 'Datum', mileageKm: 'Kilometerstand', volumeMl: 'Menge', totalCents: 'Betrag', station: 'Tankstelle' };
 
 export function FuelEntryForm({ onSubmit }: { onSubmit: (input: FuelCreate) => Promise<unknown> }) {
-  const [date, setDate] = useState(isoToday());
+  const [date, setDate] = useState(todayIso());
   const [mileage, setMileage] = useState('');
   const [volume, setVolume] = useState('');
   const [total, setTotal] = useState('');

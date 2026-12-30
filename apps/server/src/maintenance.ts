@@ -82,5 +82,3 @@ export function compareDue(a: DueInfo, b: DueInfo): number {
   if (byStatus !== 0) return byStatus;
   return (a.daysLeft ?? Number.POSITIVE_INFINITY) - (b.daysLeft ?? Number.POSITIVE_INFINITY);
 }
-
-export const todayIso = () => new Date().toISOString().slice(0, 10);

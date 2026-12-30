@@ -6,6 +6,7 @@ import type {
   AccessKey,
   Webhook,
   AuthStatus,
+  BackupStatus,
   CalendarFeed,
   Change,
   CodingScan,
@@ -194,13 +195,16 @@ export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
   };
 }
 
-const EMPTY_COSTS: VehicleCosts = { totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, byYear: [], byServiceType: [], running: null };
+export const EMPTY_COSTS: VehicleCosts = {
+  totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0, byYear: [], byServiceType: [], running: null,
+};
 
 export interface MockData {
   auth?: AuthStatus;
   passkeys?: Passkey[];
   calendar?: CalendarFeed;
   push?: PushStatus;
+  backup?: BackupStatus;
   logs?: LogDetail[];
   reminders?: Reminder[];
   service?: ServiceEntry[];
@@ -299,6 +303,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       item.amountMilli += body.changeMilli;
       return json(item);
     }
+    if (url === '/api/backup/status') return json(data.backup ?? { daily: null, copy: null });
     if (url === '/api/push') return json(data.push ?? { publicKey: 'AAAA', devices: [] });
     if (url === '/api/health') return json({ status: 'ok' });
     if (url === '/api/vehicles' && method === 'GET') return json(vehicles);
@@ -452,6 +457,13 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     if (partsMatch && method === 'POST') return json({ ...body, id: 'part-new', projectId: partsMatch[1] }, 201);
     const filesMatch = /^\/api\/vehicles\/([^/]+)\/files$/.exec(url);
     if (filesMatch && method === 'GET') return json(files.filter((f) => f.vehicleId === filesMatch[1]));
+    if (filesMatch && method === 'POST') {
+      const file = (init!.body as FormData).get('file') as File;
+      const id = `file${files.length + 1}`;
+      const kind = file.name.endsWith('.glb') ? 'model' : 'document';
+      files.push({ id, vehicleId: filesMatch[1]!, kind, category: null, originalName: file.name, mimeType: file.type, sizeBytes: file.size, expiresOn: null, due: null, createdAt: '', url: `/api/files/${id}` });
+      return json(files.at(-1), 201);
+    }
     const vehicleMatch = /^\/api\/vehicles\/([^/]+)$/.exec(url);
     if (vehicleMatch) {
       const found = vehicles.find((v) => v.id === vehicleMatch[1]);

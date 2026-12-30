@@ -69,6 +69,11 @@
   min-width: 0;
 }
 
+/* Without the scene next to it the panel is as wide as the section, which is too wide for a button. */
+.garage3d__panel:first-child > .btn {
+  align-self: flex-start;
+}
+
 .hotspot-marker {
   position: relative;
   display: grid;
@@ -195,25 +200,16 @@
   background: var(--green);
 }
 
-.status-pill--ordered {
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  color: color-mix(in srgb, var(--accent) 82%, var(--label));
-}
-
-.status-pill--installed {
-  background: color-mix(in srgb, var(--green) 13%, transparent);
-  color: color-mix(in srgb, var(--green) 82%, var(--label));
-}
-
-.status-pill--removed {
-  background: color-mix(in srgb, var(--gray) 13%, transparent);
-  color: color-mix(in srgb, var(--label-2) 82%, var(--label));
-}
-
 @media (max-width: 900px) {
   .garage3d__layout {
     /* Not 1fr: the stage keeps its format, so in Safari a high content would widen the column. */
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .garage3d__panel:first-child > .btn {
+    align-self: stretch;
   }
 }
 

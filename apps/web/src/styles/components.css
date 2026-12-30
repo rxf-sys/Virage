@@ -108,6 +108,12 @@
   font-size: var(--text-secondary);
 }
 
+.backup-notice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
 .notice--error {
   background: color-mix(in srgb, var(--red) 8%, var(--bg-content));
   border: 0.5px solid color-mix(in srgb, var(--red) 35%, transparent);

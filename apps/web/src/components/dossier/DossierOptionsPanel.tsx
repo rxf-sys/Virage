@@ -1,9 +1,9 @@
+import { todayIso } from '@virage/shared';
 import { type RefObject, useState } from 'react';
 import { type DossierFile, createDossierFile } from '../../lib/dossierFile';
 import { saveFile } from '../../lib/saveFile';
 import { formatBytes, vehicleTitle } from '../../lib/format';
 import { photoSources } from '../../lib/images';
-import { isoToday } from '../../lib/maintenance';
 import type { StoredFile, Vehicle } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { ErrorNotice } from '../ErrorNotice';
@@ -28,7 +28,7 @@ const fileNameOf = (vehicle: Vehicle) =>
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'virage'
-  }-${isoToday()}.html`;
+  }-${todayIso()}.html`;
 
 /** Decides what the record shows and makes a file of it. */
 export function DossierOptionsPanel({ vehicle, photos, options, onChange, article }: DossierOptionsPanelProps) {

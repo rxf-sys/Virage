@@ -49,7 +49,8 @@ function extrude(points: [number, number][], depth: number, bevel: number) {
   return geometry;
 }
 
-export const CAR_COLORS = {
+const CAR_COLORS = {
+  /** For a paint whose name does not tell its colour. */
   body: '#5d7a9c',
   glass: '#0d1b2a',
   tyre: '#141e2c',
@@ -58,15 +59,15 @@ export const CAR_COLORS = {
   rear: '#d99a7e',
 } as const;
 
-/** Stylised default car, shown until a glTF model of the real vehicle is uploaded. */
-export function CarModel() {
+/** Stylised default car in the colour of the vehicle, shown until a glTF model of the real one is uploaded. */
+export function CarModel({ paint = CAR_COLORS.body }: { paint?: string }) {
   const body = useMemo(() => extrude(BODY_PROFILE, BODY_WIDTH, BEVEL), []);
   const glass = useMemo(() => extrude(GLASS_PROFILE, BODY_WIDTH + 2 * BEVEL + 0.02, 0.02), []);
 
   return (
     <group name="default-car">
       <mesh geometry={body} castShadow receiveShadow>
-        <meshPhysicalMaterial color={CAR_COLORS.body} metalness={0.2} roughness={0.38} clearcoat={1} clearcoatRoughness={0.15} />
+        <meshPhysicalMaterial color={paint} metalness={0.2} roughness={0.38} clearcoat={1} clearcoatRoughness={0.15} />
       </mesh>
       <mesh geometry={glass}>
         <meshPhysicalMaterial color={CAR_COLORS.glass} metalness={0.2} roughness={0.08} clearcoat={1} />

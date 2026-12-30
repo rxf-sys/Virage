@@ -76,7 +76,7 @@ export function AccessPage() {
               <ListRow
                 key={passkey.id}
                 title={passkey.name}
-                trailing={passkey.current && <StatusPill status="due-ok" label="Aktuelle Anmeldung" />}
+                trailing={passkey.current && <StatusPill status="ok" label="Aktuelle Anmeldung" />}
                 actions={
                   !passkey.current &&
                   passkeys.length > 1 && (

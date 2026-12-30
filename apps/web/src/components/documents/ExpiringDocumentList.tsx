@@ -14,7 +14,7 @@ export function ExpiringDocumentList({ documents, showVehicle = true }: { docume
           key={doc.id}
           overline={showVehicle && <Link to={`/vehicles/${doc.vehicleId}?tab=data`}>{doc.vehicleLabel}</Link>}
           title={`${doc.category ? DOCUMENT_CATEGORY_LABELS[doc.category] : 'Dokument'}: ${doc.originalName}`}
-          trailing={<StatusPill status={`due-${doc.due.status}`} label={DUE_LABELS[doc.due.status]} />}
+          trailing={<StatusPill status={doc.due.status} label={DUE_LABELS[doc.due.status]} />}
         >
           <ListText>
             Gültig bis {formatDate(doc.expiresOn)} · {describeDue(doc.due)}

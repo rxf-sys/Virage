@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type BackupSource, createBackup, runAutoBackup, startAutoBackup } from './backup.js';
+import { type BackupSource, copyAutoBackup, createBackup, runAutoBackup } from './backup.js';
 import { createTestContext, type TestContext } from './test/context.js';
 import { readZip } from './test/zip.js';
 
@@ -63,30 +63,35 @@ describe('runAutoBackup', () => {
   });
 });
 
-describe('startAutoBackup', () => {
-  const log = { info: vi.fn(), error: vi.fn() };
-
-  it('cleans up after a crash and backs up right away when one is due', async () => {
-    fs.mkdirSync(ctx.backupsDir);
-    fs.writeFileSync(path.join(ctx.backupsDir, '.tmp-left-over.zip'), 'partial');
-    const stop = await startAutoBackup(source, 7, log);
-    await vi.waitFor(() => expect(log.info).toHaveBeenCalled());
-    await stop();
-    expect(stored()).toHaveLength(1);
-    expect(stored()[0]).toMatch(/^virage-auto-/);
-    expect(log.error).not.toHaveBeenCalled();
+describe('copyAutoBackup', () => {
+  let copyDir: string;
+  beforeEach(async () => {
+    copyDir = path.join(ctx.dir, 'nas');
+    fs.mkdirSync(copyDir);
+    await runAutoBackup(source, 7, new Date('2026-12-20T05:00:00'));
   });
 
-  it('cancels a running backup when stopped', async () => {
-    const stop = await startAutoBackup(source, 7, log);
-    await stop();
-    expect(fs.existsSync(ctx.backupsDir) ? stored() : []).toEqual([]);
-    expect(log.error).not.toHaveBeenCalled();
+  it('copies the newest backup once', async () => {
+    await runAutoBackup(source, 7, new Date('2026-12-21T05:00:00'));
+    expect(await copyAutoBackup(ctx.backupsDir, copyDir, 7)).toBe('virage-auto-2026-12-21-050000.zip');
+    expect(await copyAutoBackup(ctx.backupsDir, copyDir, 7)).toBeUndefined();
+    expect(fs.readdirSync(copyDir)).toEqual(['virage-auto-2026-12-21-050000.zip']);
   });
 
-  it('can be turned off', async () => {
-    const stop = await startAutoBackup(source, 0, log);
-    await stop();
-    expect(fs.existsSync(ctx.backupsDir)).toBe(false);
+  it('leaves nothing behind when it fails, and cleans up after a crash', async () => {
+    fs.writeFileSync(path.join(copyDir, '.virage-copy-left-over.zip'), 'partial');
+    fs.writeFileSync(path.join(copyDir, '.tmp-of-something-else'), 'not ours');
+    const rename = vi.spyOn(fs.promises, 'rename').mockRejectedValue(new Error('connection lost'));
+    await expect(copyAutoBackup(ctx.backupsDir, copyDir, 7)).rejects.toThrow('connection lost');
+    expect(fs.readdirSync(copyDir)).toEqual(['.tmp-of-something-else']);
+    rename.mockRestore();
+    expect(await copyAutoBackup(ctx.backupsDir, copyDir, 7)).toBe('virage-auto-2026-12-20-050000.zip');
+  });
+
+  it('does not fill up the disk', async () => {
+    const statfs = await fs.promises.statfs(ctx.dir);
+    vi.spyOn(fs.promises, 'statfs').mockResolvedValue({ ...statfs, bavail: 1000, bsize: 4096 });
+    await expect(copyAutoBackup(ctx.backupsDir, copyDir, 7)).rejects.toThrow('not enough disk space');
+    expect(fs.readdirSync(copyDir)).toEqual([]);
   });
 });

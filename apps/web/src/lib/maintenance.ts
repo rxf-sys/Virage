@@ -35,5 +35,3 @@ export const DUE_LABELS: Record<Reminder['due']['status'], string> = {
   done: 'Erledigt',
   unknown: 'Offen',
 };
-
-export const isoToday = () => new Date().toISOString().slice(0, 10);

@@ -365,7 +365,10 @@ export interface CostSummary {
   totalPartsCents: number;
   /** Payments that were due until today. */
   totalFixedCents: number;
-  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number }[];
+  totalFuelCents: number;
+  /** All four kinds together. */
+  totalCents: number;
+  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number; fuelCents: number; totalCents: number }[];
   byServiceType: { type: ServiceType; cents: number }[];
 }
 
@@ -652,4 +655,23 @@ export interface PushMessage {
   body: string;
   /** Page that opens on a tap. */
   path: string;
+}
+
+/** Why a backup did not work. */
+export type BackupProblem = 'diskFull' | 'notWritable' | 'unreachable' | 'stuck' | 'other';
+
+/** The automatic backups in one folder. */
+export interface BackupFolder {
+  /** When the newest one was made; null if there is none or the folder could not be read. */
+  newestAt: string | null;
+  count: number;
+  /** Set until a backup works again. */
+  failure: { since: string; problem: BackupProblem } | null;
+}
+
+export interface BackupStatus {
+  /** Null while daily backups are turned off. */
+  daily: BackupFolder | null;
+  /** Second folder, null without one. On the same disk it does not help when that breaks. */
+  copy: (BackupFolder & { sameDisk: boolean }) | null;
 }

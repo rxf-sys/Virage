@@ -1,7 +1,7 @@
-import type { CalendarFeed, PushDevice, PushMessage, PushStatus } from '@virage/shared';
+import { type BackupStatus, type CalendarFeed, type PushDevice, type PushMessage, type PushStatus, todayIso } from '@virage/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dueNotices } from '../db/schema.js';
-import { sendDueNotices } from '../notices.js';
+import { sendBackupNotice, sendDueNotices } from '../notices.js';
 import { isPushService, type PushSender } from '../push.js';
 import { createTestContext, type TestContext } from '../test/context.js';
 
@@ -21,7 +21,8 @@ const sendPush: PushSender = async (device, payload) => {
 const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) => ctx.app.inject({ method, url, payload });
 const addDevice = async (name = 'iPhone', endpoint = ENDPOINT) =>
   (await call('POST', '/api/push/devices', { name, endpoint, keys: { p256dh: 'p', auth: 'a' } })).json<PushDevice>();
-const isoIn = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/** Days after NOON. */
+const isoIn = (days: number) => todayIso(new Date(2027, 0, 5 + days, 12));
 
 async function addReminder(title: string, dueDate: string) {
   const vehicle = (await call('POST', '/api/vehicles', { make: 'Audi', model: 'S3' })).json<{ id: string }>();
@@ -140,5 +141,49 @@ describe('due notices', () => {
     expect(log.error).toHaveBeenCalledOnce();
     failure = undefined;
     expect(await check()).toBe(1);
+  });
+});
+
+describe('backup notice', () => {
+  const at = (day: number, hour = 12) => new Date(2027, 0, day, hour);
+  const daily = { newestAt: at(4, 3).toISOString(), count: 7, failure: null };
+  const broken = { ...daily, failure: { since: at(5, 3).toISOString(), problem: 'notWritable' as const } };
+  const check = (status: Partial<BackupStatus>, now = NOON) => sendBackupNotice(ctx.db.orm, sendPush, { daily, copy: null, ...status }, now, log);
+
+  it('tells every device once that backups fail, and again after a week', async () => {
+    const status = { daily: broken };
+    expect(await check(status)).toBe(false);
+    await addDevice('iPhone');
+    await addDevice('Mac', 'https://fcm.googleapis.com/x');
+    expect(await check(status)).toBe(true);
+    expect(sent.map((s) => s.device)).toEqual(['iPhone', 'Mac']);
+    expect(sent[0]!.message).toEqual({
+      title: 'Sicherung fehlgeschlagen',
+      body: 'Der Ordner lässt sich nicht beschreiben. Letzte Sicherung am 04.01.2027.',
+      path: '/settings',
+    });
+    expect(await check(status, at(5, 13))).toBe(false);
+    expect(await check(status, at(12, 11))).toBe(false);
+    expect(await check(status, at(12, 12))).toBe(true);
+  });
+
+  it('tells at once about the next failure, and which folder it is', async () => {
+    await addDevice();
+    await check({ daily: broken });
+    expect(await check({})).toBe(false);
+    expect(await check({ copy: { newestAt: null, count: 0, sameDisk: false, failure: { since: at(6, 3).toISOString(), problem: 'unreachable' } } }, at(6))).toBe(true);
+    expect(sent.at(-1)!.message).toMatchObject({ title: 'Kopie der Sicherung fehlgeschlagen', body: 'Der Ordner ist nicht erreichbar.' });
+  });
+
+  it('stays silent at night and tries again when no device could be reached', async () => {
+    await addDevice();
+    const status = { daily: broken };
+    expect(await check(status, at(5, 3))).toBe(false);
+    failure = new Error('offline');
+    expect(await check(status)).toBe(false);
+    expect(log.error).toHaveBeenCalledOnce();
+    expect(sent).toEqual([]);
+    failure = undefined;
+    expect(await check(status, at(5, 13))).toBe(true);
   });
 });

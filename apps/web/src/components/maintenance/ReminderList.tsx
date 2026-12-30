@@ -21,7 +21,7 @@ export function ReminderList({ reminders, showVehicle = false, busy, onDelete }:
           key={r.id}
           overline={showVehicle && <Link to={`/vehicles/${r.vehicleId}`}>{r.vehicleLabel}</Link>}
           title={r.title}
-          trailing={<StatusPill status={`due-${r.due.status}`} label={DUE_LABELS[r.due.status]} />}
+          trailing={<StatusPill status={r.due.status} label={DUE_LABELS[r.due.status]} />}
           actions={
             onDelete && (
               <ActionMenu
