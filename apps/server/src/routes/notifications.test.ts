@@ -1,4 +1,4 @@
-import type { CalendarFeed, PushDevice, PushMessage, PushStatus } from '@virage/shared';
+import { type CalendarFeed, type PushDevice, type PushMessage, type PushStatus, todayIso } from '@virage/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dueNotices } from '../db/schema.js';
 import { sendDueNotices } from '../notices.js';
@@ -21,7 +21,8 @@ const sendPush: PushSender = async (device, payload) => {
 const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, payload?: object) => ctx.app.inject({ method, url, payload });
 const addDevice = async (name = 'iPhone', endpoint = ENDPOINT) =>
   (await call('POST', '/api/push/devices', { name, endpoint, keys: { p256dh: 'p', auth: 'a' } })).json<PushDevice>();
-const isoIn = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+/** Days after NOON. */
+const isoIn = (days: number) => todayIso(new Date(2027, 0, 5 + days, 12));
 
 async function addReminder(title: string, dueDate: string) {
   const vehicle = (await call('POST', '/api/vehicles', { make: 'Audi', model: 'S3' })).json<{ id: string }>();

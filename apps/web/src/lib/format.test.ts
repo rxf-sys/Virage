@@ -1,10 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDate, kwToPs, parseInteger, vehicleTitle } from './format';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatBytes, formatDate, formatDateTime, kwToPs, parseInteger, vehicleTitle } from './format';
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('format', () => {
   it('formats ISO dates as TT.MM.JJJJ', () => {
     expect(formatDate('2017-03-14')).toBe('14.03.2017');
     expect(formatDate(null)).toBe('–');
+  });
+
+  it('shows timestamps of the server in the time of the user', () => {
+    vi.stubEnv('TZ', 'Europe/Berlin');
+    expect(formatDate('2026-12-31T23:30:00.000Z')).toBe('01.01.2027');
+    expect(formatDateTime('2026-07-04T10:05:00.000Z')).toBe('04.07.2026 12:05');
+    expect(formatDateTime('2026-07-04T10:05:00')).toBe('04.07.2026 10:05');
   });
 
   it('converts kW to PS', () => {

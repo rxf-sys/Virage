@@ -1,3 +1,4 @@
+import { localIso } from '@virage/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BluetoothTransport } from './bluetooth';
 import { type FaultReport, readFaults } from './diagnostics';
@@ -17,11 +18,6 @@ export interface Recording {
   startT: number;
   samples: number;
 }
-
-const localIso = (d: Date) => {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-};
 
 /** Connection, polling, rolling window and recording for the live page. Polls what is `wanted` and can be read. */
 export function useLiveObd(wanted: string[], custom: PidDefinition[]) {

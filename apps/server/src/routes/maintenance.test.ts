@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestContext, type TestContext } from '../test/context.js';
 import { summarizeCosts } from './maintenance.js';
 
@@ -102,6 +102,16 @@ describe('maintenance API', () => {
     const list = (await inject('GET', '/api/reminders')).json();
     expect(list.map((r: { title: string }) => r.title)).toEqual(['Reifen', 'HU']);
     expect(list[0].due.status).toBe('overdue');
+  });
+
+  it('starts a new day at midnight where the user is', async () => {
+    vi.stubEnv('TZ', 'Europe/Berlin');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T23:30:00Z') });
+    await inject('POST', `/api/vehicles/${vehicleId}/reminders`, { type: 'hu', title: 'HU', dueDate: '2026-12-29' });
+    const [reminder] = (await inject('GET', '/api/reminders')).json();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    expect(reminder.due.daysLeft).toBe(0);
   });
 
   it('validates input, links only own files and returns 404 for unknown ids', async () => {

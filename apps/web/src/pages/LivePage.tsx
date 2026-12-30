@@ -15,7 +15,7 @@ import { api } from '../lib/api';
 import { useChannelColors } from '../lib/channelColors';
 import { queries } from '../lib/queries';
 import { formatSeconds } from '../lib/chart';
-import { formatDate, vehicleTitle } from '../lib/format';
+import { formatDateTime, vehicleTitle } from '../lib/format';
 import { isBluetoothAvailable } from '../lib/obd/bluetooth';
 import { customDefinition, DEFAULT_PIDS, PIDS } from '../lib/obd/pids';
 import { useLiveObd, WINDOW_S } from '../lib/obd/useLiveObd';
@@ -59,7 +59,7 @@ export function LivePage() {
     setSaveError(undefined);
     try {
       const log = await api.saveRecording(targetVehicle, {
-        title: `Live ${formatDate(result.startedAt)} ${result.startedAt.slice(11, 16)}`,
+        title: `Live ${formatDateTime(result.startedAt)}`,
         versionId: versionId || null,
         recordedAt: result.startedAt,
         source: `Virage Live · ${live.adapter?.version || live.adapter?.name || 'OBD'}`,

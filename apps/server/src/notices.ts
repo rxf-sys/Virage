@@ -1,8 +1,7 @@
-import { describeDue, type DueInfo, type PushMessage } from '@virage/shared';
+import { describeDue, type DueInfo, type PushMessage, todayIso } from '@virage/shared';
 import type { Orm } from './db/client.js';
 import { dueNotices, pushDevices } from './db/schema.js';
 import { type DueItem, listDueItems } from './due.js';
-import { todayIso } from './maintenance.js';
 import { type PushSender, pushTo } from './push.js';
 import { callWebhook, type WebhookMessage, type WebhookSender, webhooksFor } from './webhooks.js';
 
@@ -68,7 +67,7 @@ export async function sendDueNotices(orm: Orm, { sendPush, sendWebhook }: Notice
   if (devices.length + hooks.length === 0 || now.getHours() < FIRST_HOUR || now.getHours() > LAST_HOUR) return 0;
 
   const known = new Map(orm.select().from(dueNotices).all().map((row) => [row.itemId, row.stage]));
-  const current = listDueItems(orm, todayIso()).flatMap((item) => {
+  const current = listDueItems(orm, todayIso(now)).flatMap((item) => {
     const stage = stageOf(item.due);
     return stage ? [{ item, stage }] : [];
   });

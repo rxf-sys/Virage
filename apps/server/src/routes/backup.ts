@@ -1,4 +1,5 @@
 import { Readable } from 'node:stream';
+import { todayIso } from '@virage/shared';
 import { type BackupSource, createBackup } from '../backup.js';
 import type { App } from '../validation.js';
 
@@ -6,7 +7,7 @@ import type { App } from '../validation.js';
 export async function backupRoutes(app: App, source: BackupSource) {
   app.get('/api/backup', async (_request, reply) => {
     const now = new Date();
-    const filename = `virage-backup-${now.toISOString().slice(0, 10)}.zip`;
+    const filename = `virage-backup-${todayIso(now)}.zip`;
     return reply
       .header('content-type', 'application/zip')
       .header('content-disposition', `attachment; filename="${filename}"`)

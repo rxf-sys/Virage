@@ -1,4 +1,4 @@
-import { type CodingScan, codingScanUpdate, codingUploadQuery, idParams } from '@virage/shared';
+import { type CodingScan, codingScanUpdate, codingUploadQuery, dayOf, idParams } from '@virage/shared';
 import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import { parseAutoScan } from '../autoScan.js';
 import type { Orm } from '../db/client.js';
@@ -15,7 +15,7 @@ const { text: _text, ...summary } = getTableColumns(codingScans);
 
 /** Label in the history, e.g. "Auto-Scan vom 13.12.2026". */
 function scanLabel({ scannedAt, createdAt }: Pick<CodingScan, 'scannedAt' | 'createdAt'>) {
-  const [year, month, day] = (scannedAt ?? createdAt).slice(0, 10).split('-');
+  const [year, month, day] = dayOf(scannedAt ?? createdAt).split('-');
   return `Auto-Scan vom ${day}.${month}.${year}`;
 }
 

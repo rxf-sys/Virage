@@ -11,6 +11,7 @@ import {
   serviceQuery,
   type ServiceType,
   serviceUpdate,
+  todayIso,
   type VehicleCosts,
 } from '@virage/shared';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
@@ -32,7 +33,7 @@ import { badRequest, conflict, notFound } from '../errors.js';
 import { computeRunningCosts, paymentDates } from '../fixedCosts.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
-import { compareDue, computeDue, todayIso } from '../maintenance.js';
+import { compareDue, computeDue } from '../maintenance.js';
 import type { App } from '../validation.js';
 import { raiseMileage, requireVehicle, vehicleLabel } from './vehicles.js';
 

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { todayIso } from '@virage/shared';
 import { Link } from 'react-router';
-import { isoToday, needsAttention } from '../lib/maintenance';
+import { needsAttention } from '../lib/maintenance';
 import { formatEuro } from '../lib/money';
 import { queries } from '../lib/queries';
 import { type Metric, Metrics } from './Metrics';
@@ -16,7 +17,7 @@ export function GarageOverview() {
   const overdue = due?.filter((entry) => entry.due.status === 'overdue').length ?? 0;
   const active = projects.data?.filter((p) => p.status === 'active').length ?? 0;
   const planned = projects.data?.filter((p) => p.status === 'planned').length ?? 0;
-  const year = Number(isoToday().slice(0, 4));
+  const year = Number(todayIso().slice(0, 4));
   const spent = costs.data?.byYear.find((entry) => entry.year === year);
 
   const metrics: Metric[] = [

@@ -307,7 +307,7 @@ It checks the whole archive before it changes anything and moves the replaced da
 | `APP_ORIGIN` | – | Address the app is opened with, e.g. `https://virage.example.ts.net`; turns on the passkey login |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | – | Turn on reading receipts, see [Reading receipts](#reading-receipts) |
 | `ALLOWED_HOSTS` | – | Comma-separated host names to accept while the login is off |
-| `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone of the daily backup |
+| `TZ` | `Europe/Berlin` in `docker-compose.yml` | Time zone for the start of a day (due dates, costs) and the daily backup |
 | `BACKUP_DIR` | `DATA_DIR/backups` | Daily backups and database copies made before migrations |
 | `BACKUP_KEEP` | `7` | Number of daily backups to keep, `0` turns them off |
 | `WEB_DIST` | `apps/web/dist` | Built web app to serve |

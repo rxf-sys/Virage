@@ -10,6 +10,7 @@ import {
   type ProjectSummary,
   projectUpdate,
   type ShoppingItem,
+  todayIso,
   type UpdatedProject,
 } from '@virage/shared';
 import { and, asc, desc, eq, ne, or, sql } from 'drizzle-orm';
@@ -59,8 +60,6 @@ export const listShopping = (orm: Orm): ShoppingItem[] =>
     .orderBy(asc(vehicles.createdAt), asc(projects.createdAt), asc(parts.createdAt), asc(parts.id))
     .all()
     .map(({ part, project, vehicle }) => ({ ...part, projectTitle: project.title, vehicleLabel: vehicleLabel(vehicle) }));
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
   const partsOf = (db: Db, projectId: string) =>
@@ -188,7 +187,7 @@ export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
         .values({
           ...input,
           name: input.name!,
-          installedAt: input.installedAt ?? (input.status === 'installed' ? today() : null),
+          installedAt: input.installedAt ?? (input.status === 'installed' ? todayIso() : null),
           id: newId(),
           projectId: project.id,
           vehicleId: project.vehicleId,
@@ -218,7 +217,7 @@ export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
       // Installing without a date uses today, so the timeline stays complete.
       const installedAt =
         input.status === 'installed' && before.status !== 'installed' && input.installedAt === undefined && !before.installedAt
-          ? { installedAt: today() }
+          ? { installedAt: todayIso() }
           : {};
       const after = tx
         .update(parts)

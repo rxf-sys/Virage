@@ -1,7 +1,6 @@
-import { FIXED_COST_KINDS, PAYMENT_INTERVALS, vehicleTax } from '@virage/shared';
+import { FIXED_COST_KINDS, PAYMENT_INTERVALS, todayIso, vehicleTax } from '@virage/shared';
 import { useState } from 'react';
 import { describeTax, FIXED_COST_LABELS, INTERVAL_LABELS } from '../../lib/fixedCosts';
-import { isoToday } from '../../lib/maintenance';
 import { centsToInput, parseEuro } from '../../lib/money';
 import type { FixedCost, FixedCostCreate, FixedCostKind, Vehicle } from '../../lib/types';
 import { Field } from '../Field';
@@ -22,14 +21,14 @@ export function FixedCostForm({ vehicle, cost, onSubmit }: FixedCostFormProps) {
   const [title, setTitle] = useState(cost?.title ?? '');
   const [amount, setAmount] = useState(() => centsToInput(cost?.amountCents ?? null));
   const [interval, setInterval] = useState(String(cost?.intervalMonths ?? 12));
-  const [startsOn, setStartsOn] = useState(cost?.startsOn ?? isoToday());
+  const [startsOn, setStartsOn] = useState(cost?.startsOn ?? todayIso());
   const [endsOn, setEndsOn] = useState(cost?.endsOn ?? '');
   const [notes, setNotes] = useState(cost?.notes ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   function chooseKind(next: FixedCostKind) {
     setKind(next);
-    const tax = vehicleTax(vehicle, isoToday());
+    const tax = vehicleTax(vehicle, todayIso());
     if (next !== 'tax' || amount !== '' || tax.status !== 'taxed') return;
     setAmount(centsToInput(tax.cents));
     setInterval('12');
@@ -57,7 +56,7 @@ export function FixedCostForm({ vehicle, cost, onSubmit }: FixedCostFormProps) {
 
   return (
     <SheetForm submitLabel={cost ? 'Speichern' : 'Eintragen'} onSubmit={submit} note="Ändert sich ein Beitrag, trage beim alten ein Ende ein und lege einen neuen an. So stimmen die Kosten früherer Jahre.">
-      <SelectField label="Art" options={FIXED_COST_KINDS.map((k) => [k, FIXED_COST_LABELS[k]] as const)} value={kind} onChange={chooseKind} hint={kind === 'tax' ? describeTax(vehicle, isoToday()) : undefined} wide />
+      <SelectField label="Art" options={FIXED_COST_KINDS.map((k) => [k, FIXED_COST_LABELS[k]] as const)} value={kind} onChange={chooseKind} hint={kind === 'tax' ? describeTax(vehicle, todayIso()) : undefined} wide />
       <Field label="Bezeichnung" value={title} onChange={setTitle} placeholder={FIXED_COST_LABELS[kind]} maxLength={120} className="field--wide" />
       <Field label="Betrag" value={amount} onChange={setAmount} error={errors.amount} hint="in Euro je Zahlung" inputMode="decimal" />
       <SelectField label="Zahlung" options={PAYMENT_INTERVALS.map((months) => [String(months), INTERVAL_LABELS[months]!] as const)} value={interval} onChange={setInterval} />
