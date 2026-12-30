@@ -194,7 +194,9 @@ export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
   };
 }
 
-const EMPTY_COSTS: VehicleCosts = { totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, byYear: [], byServiceType: [], running: null };
+export const EMPTY_COSTS: VehicleCosts = {
+  totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0, byYear: [], byServiceType: [], running: null,
+};
 
 export interface MockData {
   auth?: AuthStatus;

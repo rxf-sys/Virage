@@ -365,7 +365,10 @@ export interface CostSummary {
   totalPartsCents: number;
   /** Payments that were due until today. */
   totalFixedCents: number;
-  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number }[];
+  totalFuelCents: number;
+  /** All four kinds together. */
+  totalCents: number;
+  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number; fuelCents: number; totalCents: number }[];
   byServiceType: { type: ServiceType; cents: number }[];
 }
 

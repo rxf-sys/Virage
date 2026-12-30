@@ -72,6 +72,9 @@
 .cost-year__fixed {
   background: var(--chart-1);
 }
+.cost-year__fuel {
+  background: var(--chart-2);
+}
 .cost-year__value {
   font-weight: 600;
   white-space: nowrap;

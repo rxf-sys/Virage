@@ -78,6 +78,9 @@
 .budget__dot--fixed {
   background: var(--chart-1);
 }
+.budget__dot--fuel {
+  background: var(--chart-2);
+}
 .budget__over {
   color: var(--orange);
   font-weight: 700;

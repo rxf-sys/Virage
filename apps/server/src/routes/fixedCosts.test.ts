@@ -44,8 +44,8 @@ describe('fixed costs API', () => {
     const costs = (await inject('GET', `/api/vehicles/${vehicleId}/costs`)).json<VehicleCosts>();
     expect(costs.totalFixedCents).toBe(48_000);
     expect(costs.byYear).toEqual([
-      { year: 2026, serviceCents: 15_000, partsCents: 0, fixedCents: 0 },
-      { year: 2025, serviceCents: 10_000, partsCents: 0, fixedCents: 48_000 },
+      { year: 2026, serviceCents: 15_000, partsCents: 0, fixedCents: 0, fuelCents: 0, totalCents: 15_000 },
+      { year: 2025, serviceCents: 10_000, partsCents: 0, fixedCents: 48_000, fuelCents: 0, totalCents: 58_000 },
     ]);
     expect(costs.running).toMatchObject({ distanceKm: 10_000, fuelCentsPerKm: null, serviceCentsPerKm: 1.5 });
     expect(costs.running!.fixedCentsPerKm).toBeCloseTo(4.8, 1);
