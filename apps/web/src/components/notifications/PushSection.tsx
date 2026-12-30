@@ -46,7 +46,7 @@ export function PushSection() {
             <ListRow
               key={device.id}
               title={device.name}
-              trailing={device.endpoint === own.data?.endpoint && <StatusPill status="due-ok" label="Dieses Gerät" />}
+              trailing={device.endpoint === own.data?.endpoint && <StatusPill status="ok" label="Dieses Gerät" />}
               actions={
                 <ActionMenu
                   label={`Aktionen für das Gerät ${device.name}`}

@@ -53,7 +53,7 @@ export function StockList() {
                 title={[item.brand, item.name].filter(Boolean).join(' ')}
                 trailing={
                   <>
-                    {isLow(item) && <StatusPill status="due-soon" label="Knapp" />}
+                    {isLow(item) && <StatusPill status="warning" label="Knapp" />}
                     <ListValue>{formatAmount(item.amountMilli, item.unit)}</ListValue>
                   </>
                 }

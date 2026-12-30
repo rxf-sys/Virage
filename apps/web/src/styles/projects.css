@@ -1,26 +1,5 @@
 /* Projects, parts, versions and comparison. */
 
-.status-pill {
-  flex: none;
-  padding: var(--space-2) var(--space-8);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-caption);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.status-pill--planned {
-  background: color-mix(in srgb, var(--info) 13%, transparent);
-  color: color-mix(in srgb, var(--info) 82%, var(--label));
-}
-.status-pill--active {
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  color: color-mix(in srgb, var(--accent) 82%, var(--label));
-}
-.status-pill--done {
-  background: color-mix(in srgb, var(--green) 13%, transparent);
-  color: color-mix(in srgb, var(--green) 82%, var(--label));
-}
-
 .notice--success {
   background: color-mix(in srgb, var(--green) 10%, var(--bg-content));
   border: 0.5px solid color-mix(in srgb, var(--green) 40%, transparent);
@@ -53,7 +32,7 @@
   background: var(--green);
 }
 .budget__track--over .budget__planned {
-  background: color-mix(in srgb, var(--orange) 55%, transparent);
+  background: color-mix(in srgb, var(--red) 55%, transparent);
 }
 .budget__legend {
   display: flex;
@@ -80,10 +59,6 @@
 }
 .budget__dot--fuel {
   background: var(--chart-2);
-}
-.budget__over {
-  color: var(--orange);
-  font-weight: 700;
 }
 
 /* Project list */
@@ -136,11 +111,6 @@
   margin: 0;
   color: var(--label-2);
   white-space: pre-line;
-}
-.part__approval {
-  font-size: var(--text-caption);
-  font-weight: 600;
-  color: var(--orange);
 }
 .checkbox {
   display: inline-flex;

@@ -307,9 +307,45 @@
   color: var(--label-2);
 }
 
-.metric__over {
-  color: var(--red);
+/* States. The colours belong to StatusPill.tsx, which picks one for each state. */
+.tone--red {
+  --tone: var(--red);
+}
+.tone--orange {
+  --tone: var(--orange);
+}
+.tone--accent {
+  --tone: var(--accent);
+}
+.tone--green {
+  --tone: var(--green);
+}
+.tone--gray {
+  --tone: var(--label-2);
+}
+
+.status-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: fit-content;
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: color-mix(in srgb, var(--tone) 82%, var(--label));
+  font-size: var(--text-caption);
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-text {
+  color: var(--tone);
+  font-weight: 600;
+}
+.status-text svg {
+  margin-right: var(--space-4);
+  vertical-align: -1px;
 }
 
 .metric__link {

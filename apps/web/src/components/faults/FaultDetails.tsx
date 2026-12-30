@@ -3,6 +3,7 @@ import { describeMonitorTest } from '../../lib/obd/monitorTests';
 import type { FaultScan } from '../../lib/types';
 import { List, ListRow, ListText, ListValue } from '../List';
 import { Metrics } from '../Metrics';
+import { StatusText } from '../StatusPill';
 
 type Details = Pick<FaultScan, 'readiness' | 'freezeFrame' | 'monitorTests'>;
 
@@ -53,7 +54,7 @@ export function FaultDetails({ report: { readiness, freezeFrame, monitorTests } 
                 title={monitor}
                 trailing={
                   <>
-                    <ListText>{result === 'failed' ? <span className="metric__over">{RESULT_LABELS[result]}</span> : RESULT_LABELS[result]}</ListText>
+                    <ListText>{result === 'failed' ? <StatusText status="alert" label={RESULT_LABELS[result]} /> : RESULT_LABELS[result]}</ListText>
                     {result !== 'open' && <ListValue>{value}</ListValue>}
                   </>
                 }

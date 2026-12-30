@@ -15,7 +15,7 @@ import { StatusPill } from '../StatusPill';
 const EVENT_LABELS: Record<WebhookEvent, string> = { change: 'Änderungen', due: 'Fälligkeiten' };
 
 const stateOf = ({ lastSentAt, lastError }: Webhook) =>
-  lastSentAt && (lastError ? <StatusPill status="due-overdue" label="Fehlgeschlagen" /> : <StatusPill status="due-ok" label="Zugestellt" />);
+  lastSentAt && (lastError ? <StatusPill status="alert" label="Fehlgeschlagen" /> : <StatusPill status="ok" label="Zugestellt" />);
 
 export function WebhooksSection() {
   const webhooks = useQuery(queries.webhooks());

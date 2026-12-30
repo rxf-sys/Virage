@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api';
 import { formatEuro } from '../../lib/money';
 import { queries } from '../../lib/queries';
-import { PART_CATEGORY_LABELS, WISH_PRIORITY_LABELS, type WishItem, type Wishlist, type WishPriority } from '../../lib/types';
+import { PART_CATEGORY_LABELS, WISH_PRIORITY_LABELS, type WishItem, type Wishlist } from '../../lib/types';
 import { useAction } from '../../lib/useAction';
 import { type ActionItem, ActionMenu } from '../ActionMenu';
 import { EmptyNote } from '../EmptyState';
@@ -11,11 +11,9 @@ import { List, ListRow, ListText, ListValue } from '../List';
 import { type Metric, Metrics } from '../Metrics';
 import { Section } from '../Section';
 import { Sheet, SheetButton } from '../Sheet';
-import { StatusPill } from '../StatusPill';
+import { StatusPill, StatusText } from '../StatusPill';
 import { WishBudgetForm } from './WishBudgetForm';
 import { WishForm } from './WishForm';
-
-const PRIORITY_PILL: Record<WishPriority, string> = { high: 'due-overdue', medium: 'due-soon', low: 'due-ok' };
 
 function wishlistMetrics({ totalCents, unpricedCount, budgetCents }: Wishlist): Metric[] {
   const metrics: Metric[] = [{ label: 'Summe', value: formatEuro(totalCents), note: unpricedCount > 0 && `+ ${unpricedCount} ohne Preis` }];
@@ -24,7 +22,7 @@ function wishlistMetrics({ totalCents, unpricedCount, budgetCents }: Wishlist): 
     metrics.push({
       label: 'Budget',
       value: formatEuro(budgetCents),
-      note: rest < 0 ? <span className="metric__over">{formatEuro(-rest)} drüber</span> : `${formatEuro(rest)} übrig`,
+      note: rest < 0 ? <StatusText status="alert" label={`${formatEuro(-rest)} drüber`} /> : `${formatEuro(rest)} übrig`,
     });
   }
   return metrics;
@@ -79,7 +77,7 @@ export function VehicleWishlist({ vehicleId }: { vehicleId: string }) {
               title={item.name}
               trailing={
                 <>
-                  <StatusPill status={PRIORITY_PILL[item.priority]} label={WISH_PRIORITY_LABELS[item.priority]} />
+                  <StatusPill status={item.priority} label={WISH_PRIORITY_LABELS[item.priority]} />
                   <ListValue>{item.priceCents !== null ? formatEuro(item.priceCents * item.quantity) : '–'}</ListValue>
                 </>
               }

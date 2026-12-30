@@ -6,15 +6,6 @@
 .fault__hint {
   color: var(--label-2);
 }
-.fault__pending {
-  align-self: flex-start;
-  font-size: var(--text-caption);
-  font-weight: 600;
-  padding: var(--space-2) var(--space-8);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--orange) 13%, transparent);
-  color: color-mix(in srgb, var(--orange) 82%, var(--label));
-}
 .fault-summary {
   margin: 0 0 var(--space-12);
   color: var(--label-2);

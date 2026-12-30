@@ -32,7 +32,7 @@ export function DocumentList({ documents, busy, onExpiryChange, onDelete }: Docu
                 {doc.originalName}
               </a>
             }
-            trailing={doc.due && <StatusPill status={`due-${doc.due.status}`} label={DUE_LABELS[doc.due.status]} />}
+            trailing={doc.due && <StatusPill status={doc.due.status} label={DUE_LABELS[doc.due.status]} />}
             actions={
               <ActionMenu
                 label={`Aktionen für ${doc.originalName}`}

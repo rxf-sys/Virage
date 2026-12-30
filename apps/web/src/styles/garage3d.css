@@ -195,21 +195,6 @@
   background: var(--green);
 }
 
-.status-pill--ordered {
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  color: color-mix(in srgb, var(--accent) 82%, var(--label));
-}
-
-.status-pill--installed {
-  background: color-mix(in srgb, var(--green) 13%, transparent);
-  color: color-mix(in srgb, var(--green) 82%, var(--label));
-}
-
-.status-pill--removed {
-  background: color-mix(in srgb, var(--gray) 13%, transparent);
-  color: color-mix(in srgb, var(--label-2) 82%, var(--label));
-}
-
 @media (max-width: 900px) {
   .garage3d__layout {
     /* Not 1fr: the stage keeps its format, so in Safari a high content would widen the column. */

@@ -5,6 +5,7 @@ import { needsAttention } from '../lib/maintenance';
 import { formatEuro } from '../lib/money';
 import { queries } from '../lib/queries';
 import { type Metric, Metrics } from './Metrics';
+import { StatusText } from './StatusPill';
 
 /** What matters across all vehicles, above the cards of the garage. */
 export function GarageOverview() {
@@ -28,7 +29,15 @@ export function GarageOverview() {
           {!due ? '–' : due.length === 0 ? 'Nichts' : `${due.length} ${due.length === 1 ? 'Termin' : 'Termine'}`}
         </Link>
       ),
-      note: due && (overdue > 0 ? <span className="metric__over">{overdue} überfällig</span> : due.length > 0 ? 'in den nächsten 30 Tagen' : 'alles im Plan'),
+      note:
+        due &&
+        (overdue > 0 ? (
+          <StatusText status="overdue" label={`${overdue} überfällig`} />
+        ) : due.length > 0 ? (
+          <StatusText status="soon" label="in den nächsten 30 Tagen" />
+        ) : (
+          'alles im Plan'
+        )),
     },
     {
       label: 'Projekte in Arbeit',
