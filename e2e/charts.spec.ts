@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openScreen, SCREENS } from './screens';
+import { openScreen, readIds, SCREENS } from './screens';
 
 const plots = (page: Page) => page.getByRole('slider');
 const openLog = (page: Page) => openScreen(page, SCREENS.find((s) => s.name === 'log')!);
@@ -96,4 +96,23 @@ test('charts that are added have the right width from the start', async ({ page 
   await expect.poll(async () => (await read()).length).toBeGreaterThan(0);
   const widths = await read();
   expect(Math.max(...widths)).toBeLessThanOrEqual(393);
+});
+
+test('the labels of a chart are drawn again when the font arrives after them', async ({ page }) => {
+  let deliver = () => {};
+  const delivered = new Promise<void>((resolve) => {
+    deliver = resolve;
+  });
+  await page.route('**/*.woff2', async (route) => {
+    await delivered;
+    await route.continue();
+  });
+  await page.goto(SCREENS.find((s) => s.name === 'log')!.url(readIds()), { waitUntil: 'commit' });
+  const picture = () => page.locator('.uplot canvas').first().evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await expect(page.locator('.uplot canvas').first()).toBeVisible();
+  // Two pictures in a row that are the same: nothing else draws any more.
+  await expect.poll(async () => (await picture()) === (await picture())).toBe(true);
+  const before = await picture();
+  deliver();
+  await expect.poll(picture).not.toBe(before);
 });

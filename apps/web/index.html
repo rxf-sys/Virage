@@ -19,6 +19,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Otherwise the browser only learns of the font once the styles are there. -->
+    <link rel="preload" href="/src/assets/fonts/sofia-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>Virage</title>
   </head>
   <body>

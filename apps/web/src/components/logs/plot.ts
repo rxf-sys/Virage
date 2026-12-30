@@ -98,6 +98,8 @@ export function createPlot(host: HTMLElement, width: number, height: number, ser
   });
   followFingers(plot, source);
   followWheel(plot, source);
+  // Text on a canvas stays as it was drawn, also when its font arrives later.
+  if (!document.fonts.check(font)) void document.fonts.ready.then(() => plot.redraw(false));
   return plot;
 }
 

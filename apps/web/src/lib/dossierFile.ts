@@ -2,8 +2,8 @@ import { IMAGE_WIDTHS } from '@virage/shared';
 import { api, ApiError } from './api';
 
 const PHOTO_WIDTH = IMAGE_WIDTHS[1];
-/** The file shows pictures and styles that are inside of it and does nothing else. */
-const POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
+/** The file shows pictures, styles and fonts that are inside of it and does nothing else. */
+const POLICY = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
 
 const toDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -13,14 +13,28 @@ const toDataUrl = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
+async function loadFonts(): Promise<string> {
+  const { default: css } = await import('../styles/fonts.css?inline');
+  const urls = [...css.matchAll(/url\(["']?([^"')]+)/g)].map(([, url]) => url!);
+  const files = await Promise.all(
+    urls.map(async (url) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      return toDataUrl(await response.blob());
+    }),
+  );
+  return urls.reduce((text, url, i) => text.replace(url, files[i]!), css);
+}
+
 async function loadStyles(): Promise<string> {
-  const styles = await Promise.all([
+  const [fonts, ...styles] = await Promise.all([
+    loadFonts(),
     import('../styles/global.css?inline'),
     import('../styles/components.css?inline'),
     import('../styles/patterns.css?inline'),
     import('../styles/dossier.css?inline'),
   ]);
-  return styles.map((style) => style.default).join('\n');
+  return [fonts, ...styles.map((style) => style.default)].join('\n');
 }
 
 export interface DossierFile {

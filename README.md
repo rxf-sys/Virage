@@ -342,6 +342,8 @@ The mark (*Apex*) is a straight approach and a curved racing line meeting in a V
 
 The interface uses the colours of the logo: a navy navigation, a sand header and sand for the ground a car stands on, and white pages where hairlines separate the rows instead of boxes. The dark appearance has steps of its own. A state is red, orange or green and always comes with a symbol and a word. Parts, service, fuel and fixed costs keep their four colours wherever costs are shown. The appearance follows the system by default and can be switched in the sidebar.
 
+The font is Sofia Sans, one file for all weights that the app brings along (`apps/web/src/assets/fonts`, SIL Open Font License); letters outside of western European languages are in a second file that only loads when a page needs it.
+
 In narrow windows and on phones a tab bar at the bottom replaces the sidebar, and the appearance is on the settings page. `useCompactLayout` decides which of the two shells is shown. `PageHeader` renders the title, the areas of a page, the way back and the actions for both; it stays in view while the page moves.
 
 Sizes, distances, radii, colours and durations are tokens in `apps/web/src/styles/tokens.css`; Stylelint (part of `npm run lint`) rejects raw values elsewhere, and `tokens.test.ts` checks the contrast of every text colour in both appearances. Lists, tables and segmented controls each have one component (`List`, `Table`, `SegmentedControl`) with its styles in `apps/web/src/styles/patterns.css`. Animations are CSS only.
