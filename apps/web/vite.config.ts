@@ -2,6 +2,7 @@
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { precompress } from './build/precompress';
 
 export default defineConfig({
   plugins: [
@@ -19,6 +20,7 @@ export default defineConfig({
         globIgnores: ['assets/VehicleScene-*', 'assets/draco*'],
       },
     }),
+    precompress(),
   ],
   // Use the TypeScript source of @virage/shared instead of its build.
   resolve: { conditions: ['@virage/source', ...defaultClientConditions] },
