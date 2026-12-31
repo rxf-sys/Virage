@@ -30,16 +30,3 @@ export function describeAuthError(error: unknown, denied: string): string {
   }
   return 'Das hat nicht geklappt. Bitte prüfe die Verbindung und versuche es noch einmal.';
 }
-
-/** Suggested name for a passkey made in this browser. */
-export function deviceName(userAgent: string): string {
-  const devices: [RegExp, string][] = [
-    [/iPhone/, 'iPhone'],
-    [/iPad/, 'iPad'],
-    [/Android/, 'Android'],
-    [/Macintosh/, 'Mac'],
-    [/Windows/, 'Windows-PC'],
-    [/Linux/, 'Linux-PC'],
-  ];
-  return devices.find(([pattern]) => pattern.test(userAgent))?.[1] ?? 'Mein Gerät';
-}

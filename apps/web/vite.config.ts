@@ -35,6 +35,8 @@ export default defineConfig({
           groups: [
             { name: 'framework', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
             { name: 'overlays', test: /node_modules[\\/](react-aria|react-aria-components|react-stately|@react-aria|@react-stately|@internationalized)[\\/]/ },
+            // What most pages share, in one file: many small ones would be larger and need a request each.
+            { name: 'common', minShareCount: 8 },
           ],
         },
       },

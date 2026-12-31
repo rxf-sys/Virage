@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './api';
-import { ownEndpoint, pushSupport } from './push';
+import { ownSubscription, pushSupport } from './pushState';
 
 async function loadDossier(id: string) {
   const [vehicle, parts, versions, service, fuel, files, value, faultScans] = await Promise.all([
@@ -28,7 +28,7 @@ export const queries = {
   backup: () => queryOptions({ queryKey: ['backup'], queryFn: api.backupStatus }),
   push: () => queryOptions({ queryKey: ['push'], queryFn: api.push }),
   /** What this browser itself knows about its notifications. */
-  ownPush: () => queryOptions({ queryKey: ['own-push'], queryFn: async () => ({ support: await pushSupport(), endpoint: (await ownEndpoint()) ?? null }) }),
+  ownPush: () => queryOptions({ queryKey: ['own-push'], queryFn: async () => ({ support: await pushSupport(), endpoint: (await ownSubscription())?.endpoint ?? null }) }),
   passkeys: () => queryOptions({ queryKey: ['passkeys'], queryFn: api.listPasskeys }),
 
   vehicles: () => queryOptions({ queryKey: ['vehicles'], queryFn: api.listVehicles }),

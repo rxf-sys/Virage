@@ -10,7 +10,8 @@ import { StatusPill } from '../components/StatusPill';
 import { api } from '../lib/api';
 import { queries } from '../lib/queries';
 import { formatDate } from '../lib/format';
-import { createPasskey, describeAuthError, deviceName } from '../lib/passkey';
+import { deviceName } from '../lib/deviceName';
+import { createPasskey, describeAuthError } from '../lib/passkey';
 import type { Passkey } from '../lib/types';
 import { useCompactLayout } from '../lib/useMediaQuery';
 
