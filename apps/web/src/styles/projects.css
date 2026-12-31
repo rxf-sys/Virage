@@ -63,32 +63,116 @@
   transition: width var(--duration-slow) var(--ease-out);
 }
 
-/* Projects, one below the other in a list. */
-.project-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+/* A project in a list: what it is and what it costs, above the bar for both. */
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-16);
   padding-block: var(--space-12);
+  color: var(--label);
   text-decoration: none;
 }
 
-.project-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-12);
+.project__title {
+  font-size: var(--text-headline);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
-.project-card__vehicle,
-.project-card__meta {
-  margin: 0;
+.project__sum {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.project__sum strong {
+  font-weight: 650;
+}
+
+.project__state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-12);
   font-size: var(--text-secondary);
   color: var(--label-2);
 }
 
-.project-card__title {
-  font-size: var(--text-headline);
+.project__vehicle {
+  justify-self: end;
+  align-self: center;
+  font-size: var(--text-secondary);
+  color: var(--label-2);
+}
+
+.project .budget__track {
+  grid-column: 1 / -1;
+  margin-top: var(--space-8);
+}
+
+/* The tables of several projects below each other have the same columns. */
+.parts {
+  display: contents;
+}
+
+.parts th:nth-child(1) {
+  width: 30%;
+}
+
+.parts th:nth-child(2) {
+  width: 15%;
+}
+
+.parts th:nth-child(3) {
+  width: 24%;
+}
+
+.parts th:nth-child(4) {
+  width: 18%;
+}
+
+/* What a build has brought: the time before above the time after it. */
+.gains {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gain {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) 62px;
+  align-items: center;
+  column-gap: var(--space-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.gain > strong {
   font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gain__bars {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-caption);
+  line-height: 18px;
+}
+
+.gain__bars > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  white-space: nowrap;
+}
+
+.gain__bars i {
+  flex: none;
+  height: 11px;
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
 }
 
 /* Project page */

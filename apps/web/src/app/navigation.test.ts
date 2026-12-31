@@ -9,12 +9,12 @@ describe('ownsPath', () => {
     expect(owner('/vehicles/v1/edit')).toEqual(['Garage']);
     expect(owner('/logs/l1')).toEqual(['Garage']);
     expect(owner('/projects/p1')).toEqual(['Projekte']);
-    expect(owner('/service')).toEqual(['Wartung & Kosten']);
+    expect(owner('/costs')).toEqual(['Kosten']);
     expect(owner('/live')).toEqual(['Live-Daten']);
     expect(owner('/access')).toEqual(['Einstellungen']);
   });
 
   it('assigns unknown pages to none', () => {
-    expect(owner('/servicex')).toEqual([]);
+    expect(owner('/costsx')).toEqual([]);
   });
 });

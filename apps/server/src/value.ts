@@ -8,13 +8,36 @@ export interface InvestmentInput {
   service: { date: string; costCents: number | null }[];
 }
 
+interface Expense {
+  kind: 'purchaseCents' | 'partsCents' | 'serviceCents';
+  /** Null for a purchase on an unknown day. */
+  date: string | null;
+  cents: number;
+}
+
+function expensesOf({ purchasePriceCents, purchaseDate, parts, service }: InvestmentInput): Expense[] {
+  return [
+    { kind: 'purchaseCents' as const, date: purchaseDate, cents: purchasePriceCents ?? 0 },
+    ...parts
+      .filter(({ status }) => status === 'ordered' || status === 'installed')
+      .map((part) => ({ kind: 'partsCents' as const, date: dayOf(part.installedAt ?? part.createdAt), cents: (part.priceCents ?? 0) * part.quantity })),
+    ...service.map(({ date, costCents }) => ({ kind: 'serviceCents' as const, date, cents: costCents ?? 0 })),
+  ].filter(({ cents }) => cents > 0);
+}
+
 /** Sums the investment; with `until` only what was spent on or before that date counts. */
 export function investedUntil(input: InvestmentInput, until?: string): VehicleValue['invested'] {
-  const counts = (date: string | null) => until === undefined || date === null || dayOf(date) <= until;
-  const purchaseCents = counts(input.purchaseDate) ? (input.purchasePriceCents ?? 0) : 0;
-  const partsCents = input.parts
-    .filter((p) => (p.status === 'ordered' || p.status === 'installed') && counts(p.installedAt ?? p.createdAt))
-    .reduce((sum, p) => sum + (p.priceCents ?? 0) * p.quantity, 0);
-  const serviceCents = input.service.filter((s) => counts(s.date)).reduce((sum, s) => sum + (s.costCents ?? 0), 0);
-  return { purchaseCents, partsCents, serviceCents, totalCents: purchaseCents + partsCents + serviceCents };
+  const sums = { purchaseCents: 0, partsCents: 0, serviceCents: 0, totalCents: 0 };
+  for (const { kind, date, cents } of expensesOf(input)) {
+    if (until !== undefined && date !== null && date > until) continue;
+    sums[kind] += cents;
+    sums.totalCents += cents;
+  }
+  return sums;
+}
+
+/** The invested sum after each day on which something was spent. */
+export function investmentSteps(input: InvestmentInput): VehicleValue['investedByDay'] {
+  const days = [...new Set(expensesOf(input).flatMap(({ date }) => date ?? []))].sort();
+  return days.map((date) => ({ date, totalCents: investedUntil(input, date).totalCents }));
 }

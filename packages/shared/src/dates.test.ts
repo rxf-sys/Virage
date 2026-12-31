@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { dayOf, localIso, todayIso } from './dates.js';
+import { addDays, dayOf, localIso, todayIso } from './dates.js';
 
 beforeEach(() => {
   vi.stubEnv('TZ', 'Europe/Berlin');
@@ -28,4 +28,13 @@ it('reads the day of a timestamp where the user is, and leaves days and local ti
   expect(dayOf('2026-12-31T23:30:00.000Z')).toBe('2027-01-01');
   expect(dayOf('2026-12-31')).toBe('2026-12-31');
   expect(dayOf('2026-12-31T23:30:00')).toBe('2026-12-31');
+});
+
+it.each([
+  ['2026-12-31', 1, '2027-01-01'],
+  ['2027-03-27', 2, '2027-03-29'],
+  ['2028-03-01', -1, '2028-02-29'],
+  ['2026-12-31T23:30:00', 0, '2026-12-31'],
+])('counts days from %s on, also when the clocks change (%i)', (day, days, expected) => {
+  expect(addDays(day, days)).toBe(expected);
 });

@@ -13,7 +13,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Garage', icon: 'garage', owns: ['/vehicles', '/logs'] },
   { to: '/projects', label: 'Projekte', icon: 'projects', owns: ['/parts'] },
-  { to: '/service', label: 'Wartung & Kosten', shortLabel: 'Wartung', icon: 'service' },
+  { to: '/costs', label: 'Kosten', icon: 'costs' },
   { to: '/live', label: 'Live-Daten', shortLabel: 'Live', icon: 'live' },
 ];
 

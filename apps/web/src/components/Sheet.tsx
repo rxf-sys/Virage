@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useContext } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Modal, ModalOverlay, OverlayTriggerStateContext } from 'react-aria-components';
 import { useAction } from '../lib/useAction';
-import { AddLabel } from './AddLabel';
+import { ActionLabel } from './ActionLabel';
 import { ErrorNotice } from './ErrorNotice';
 import { Icon } from './Icon';
 
@@ -40,16 +40,18 @@ export function Sheet({ title, isOpen, onOpenChange, children }: SheetProps) {
 interface SheetButtonProps {
   /** Name of the button and title of the sheet. */
   label: string;
+  /** What it adds something to, where several of these buttons are on a page. */
+  about?: string;
   primary?: boolean;
   children: ReactNode;
 }
 
 /** A button that adds something, with the sheet it opens. */
-export function SheetButton({ label, primary = false, children }: SheetButtonProps) {
+export function SheetButton({ label, about, primary = false, children }: SheetButtonProps) {
   return (
     <DialogTrigger>
-      <Button className={`btn ${primary ? 'btn--primary' : 'btn--small'}`}>
-        <AddLabel>{label}</AddLabel>
+      <Button className={`btn ${primary ? 'btn--primary' : 'btn--small'}`} aria-label={about && `${label}: ${about}`}>
+        <ActionLabel>{label}</ActionLabel>
       </Button>
       <Sheet title={label}>{children}</Sheet>
     </DialogTrigger>

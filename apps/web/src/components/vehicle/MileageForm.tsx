@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatNumber, parseInteger } from '../../lib/format';
+import { formatKm, formatNumber, parseInteger } from '../../lib/format';
 import { Field } from '../Field';
 import { SheetForm } from '../Sheet';
 
@@ -18,7 +18,7 @@ export function MileageForm({ current, onSubmit }: MileageFormProps) {
       mileageKm == null
         ? 'Bitte den Kilometerstand als ganze Zahl eingeben.'
         : current !== null && mileageKm < current
-          ? `Bekannt sind schon ${formatNumber(current)} km. Eine Korrektur geht über „Bearbeiten“.`
+          ? `Bekannt sind schon ${formatKm(current)}. Eine Korrektur geht über „Bearbeiten“.`
           : undefined;
     setError(problem);
     if (mileageKm == null || problem) return undefined;

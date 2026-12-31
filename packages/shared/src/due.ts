@@ -1,5 +1,9 @@
 import type { DueInfo } from './types.js';
 
+/** Within these days or kilometres something is due soon. */
+export const SOON_DAYS = 30;
+export const SOON_KM = 1000;
+
 const formatNumber = (value: number) => value.toLocaleString('de-DE');
 
 /** Short German description of when something is due, e.g. "in 12 Tagen · noch 800 km". */

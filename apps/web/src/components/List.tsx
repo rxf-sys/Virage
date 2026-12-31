@@ -12,12 +12,9 @@ interface ListProps {
 }
 
 /** The one list of the app. Its children are `ListRow`s with a key. */
-export function List({ label, ordered = false, limit = Infinity, children }: ListProps) {
-  const [expanded, setExpanded] = useState(false);
+export function List({ label, ordered = false, limit, children }: ListProps) {
   const Tag = ordered ? 'ol' : 'ul';
-  const rows = Children.toArray(children) as ReactElement[];
-  const cut = !expanded && rows.length > limit;
-  const shown = cut ? rows.slice(0, limit) : rows;
+  const { shown, more } = useLimit(Children.toArray(children) as ReactElement[], limit);
   // Rows that come later fade in, which shows what is new.
   const [first] = useState(() => new Set(shown.map((row) => row.key)));
   return (
@@ -29,18 +26,23 @@ export function List({ label, ordered = false, limit = Infinity, children }: Lis
           </li>
         ))}
       </Tag>
-      {cut && <ShowAllButton count={rows.length} onPress={() => setExpanded(true)} />}
+      {more}
     </>
   );
 }
 
-/** Below a list that is cut off. */
-export function ShowAllButton({ count, onPress }: { count: number; onPress: () => void }) {
-  return (
-    <button type="button" className="list__more" onClick={onPress}>
-      Alle {count} anzeigen
-    </button>
-  );
+/** For tables and lists of their own kind: the first entries, and the button below them that shows the rest. */
+export function useLimit<T>(items: T[], limit = Infinity): { shown: T[]; more: ReactNode } {
+  const [expanded, setExpanded] = useState(false);
+  if (expanded || items.length <= limit) return { shown: items, more: null };
+  return {
+    shown: items.slice(0, limit),
+    more: (
+      <button type="button" className="list__more" onClick={() => setExpanded(true)}>
+        Alle {items.length} anzeigen
+      </button>
+    ),
+  };
 }
 
 interface ListRowProps {

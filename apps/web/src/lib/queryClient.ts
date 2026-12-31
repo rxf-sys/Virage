@@ -23,7 +23,8 @@ export const createQueryClient = () =>
       // The server is on the home network: failures show at once with a retry button,
       // and the browser's idea of being offline (no internet) does not matter.
       // Everything seen stays in memory, because it may be all there is once the connection is lost.
-      queries: { retry: false, networkMode: 'always', gcTime: Infinity },
+      // Parts of a page that appear one after the other share what the first of them has loaded.
+      queries: { retry: false, networkMode: 'always', gcTime: Infinity, staleTime: 2000, refetchOnWindowFocus: 'always' },
     },
   });
 

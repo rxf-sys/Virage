@@ -10,9 +10,12 @@ async function createVehicle(request: APIRequestContext, colorName: string | nul
   return ((await res.json()) as { id: string }).id;
 }
 
+/** One tap on phones, where the section is folded. */
+const unfoldScene = (page: Page) => page.locator('summary', { hasText: '3D-Ansicht' }).click();
+
 async function openScene(page: Page, vehicleId: string) {
   await page.goto(`/vehicles/${vehicleId}`);
-  await page.getByRole('button', { name: '3D-Ansicht öffnen' }).click();
+  await unfoldScene(page);
 }
 
 async function uploadModel(request: APIRequestContext, vehicleId: string) {
@@ -53,7 +56,7 @@ test('loads the 3D code only when the view is opened', async ({ page, request })
   page.on('request', (r) => r.url().includes('/VehicleScene-') && loaded.push(r.url()));
   await page.goto(`/vehicles/${id}`, { waitUntil: 'networkidle' });
   expect(loaded).toEqual([]);
-  await page.getByRole('button', { name: '3D-Ansicht öffnen' }).click();
+  await unfoldScene(page);
   await expectDefaultCar(page);
   expect(loaded).toHaveLength(1);
 });

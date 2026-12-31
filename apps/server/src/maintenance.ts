@@ -1,9 +1,5 @@
-import type { DueInfo, DueStatus } from '@virage/shared';
+import { type DueInfo, type DueStatus, SOON_DAYS, SOON_KM } from '@virage/shared';
 import type { ReminderRow } from './db/schema.js';
-
-/** Thresholds for "soon": within this many days or kilometres. */
-export const SOON_DAYS = 30;
-export const SOON_KM = 1000;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 

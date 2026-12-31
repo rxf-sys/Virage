@@ -35,6 +35,10 @@ describe('value API', () => {
       ['2026-12-01', 2_514_900],
     ]);
     expect(value.estimates[1].source).toBe('mobile.de');
+    expect(value.investedByDay).toEqual([
+      { date: '2024-03-01', totalCents: 2_500_000 },
+      { date: '2025-02-01', totalCents: 2_514_900 },
+    ]);
 
     const changes = (await inject('GET', `/api/vehicles/${vehicleId}/changes`)).json();
     expect(changes.some((c: { entity: string; label: string }) => c.entity === 'value' && c.label.startsWith('22.000,00'))).toBe(true);

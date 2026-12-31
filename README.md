@@ -71,19 +71,20 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/versions/:id` | A version with its full snapshot |
 | `GET` | `/api/vehicles/:id/compare?from=&to=` | Diff two versions (`to` defaults to `current`) |
 | `GET` | `/api/vehicles/:id/changes?limit=` | Change log, newest first |
+| `GET` | `/api/vehicles/:id/timeline` | Purchase, services, installed parts and measurements with their odometer readings, oldest first, and the kilometres per month |
 | `GET` | `/api/service?limit=` | Latest service entries of all vehicles |
-| `GET`, `POST` | `/api/vehicles/:id/service` | Service book of a vehicle, add an entry |
+| `GET`, `POST` | `/api/vehicles/:id/service` | Service book of a vehicle, add an entry; with `reminderId` it completes that reminder |
 | `PATCH`, `DELETE` | `/api/service/:id` | Update or delete a service entry |
 | `GET` | `/api/reminders` | All reminders with due status, most urgent first |
 | `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
 | `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
-| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part, fixed and fuel costs by year; per vehicle also the running costs per kilometre |
+| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part, fixed and fuel costs by year and by month for the last twelve months; for all vehicles also what each of them cost in these months, per vehicle also the running costs per kilometre |
 | `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
 | `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
 | `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |
 | `PATCH`, `DELETE` | `/api/wishlist/:id` | Update or delete a wish |
 | `POST` | `/api/wishlist/:id/move` | Turn a wish into a planned part of a project of the same vehicle |
-| `GET` | `/api/vehicles/:id/value` | Invested sum (purchase, parts, service) and value estimates with the sum invested by each date |
+| `GET` | `/api/vehicles/:id/value` | Invested sum (purchase, parts, service), how it grew day by day, and value estimates with the sum invested by each date |
 | `POST` | `/api/vehicles/:id/value-estimates` | Add a value estimate |
 | `DELETE` | `/api/value-estimates/:id` | Delete a value estimate |
 | `GET`, `POST`, `DELETE` | `/api/calendar` | Address of the calendar feed; create it or replace it with a new one, turn it off |
@@ -114,7 +115,7 @@ Every create, update and delete of a vehicle, project or part is written to an a
 
 ### Measuring logs
 
-VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification. Logs with a speed channel (km/h) are scanned for uninterrupted accelerations from 0 to 100, 80 to 120 and 100 to 200 km/h and over a quarter mile (the area below the speed curve); standing starts count from 1 km/h, crossings are interpolated between samples, and runs from logs sampled slower than every 0.5 s are flagged as rough. The measuring logs tab shows the best time per build version.
+VCDS has no API, so measuring values come in as the CSV files VCDS writes when logging (classic measuring blocks with one `TIME STAMP` per group, and advanced measuring values with `TIME`/`STAMP` and an optional marker column). Files re-saved by a German spreadsheet (`;` and decimal comma) work too. The original file is kept; channels, statistics and series are stored for the charts. A log can be linked to a build version, and two logs can be overlaid to compare before and after a modification. Logs with a speed channel (km/h) are scanned for uninterrupted accelerations from 0 to 100, 80 to 120 and 100 to 200 km/h and over a quarter mile (the area below the speed curve); standing starts count from 1 km/h, crossings are interpolated between samples, and runs from logs sampled slower than every 0.5 s are flagged as rough. The data tab shows the best time per build version.
 
 ### Live OBD
 
@@ -132,21 +133,29 @@ The garage shows all vehicles side by side and to one scale, each as a side view
 
 Vehicles are recognised by their license plate, also in lists across all of them. The seal on the plate has the colour of the year in which the next general inspection is due, as on the road; without a reminder for the inspection it stays empty.
 
+Below the cars stand what is due in the next 90 days (30 on phones), what was spent, and the open projects.
+
+### Odometer line
+
+On its page, a car stands on its own odometer. Below the ground hangs what has happened: services, installed parts and measurements at their mileage, the deeper the more expensive. In front of the car a road leads to what is due. Entries close to each other become one point, and pressing a point leads to the pages of its entries. On phones, the line goes on as two lists, *Voraus* and *Bisher*.
+
+Entries without a mileage get the one the odometer must have shown on their day, between the readings before and after it; such mileages are marked with *etwa*. Readings come from services, fuel stops, installed parts, scans and the master data. One that does not fit to the others is left out, because an odometer never goes back. As long as mileages are missing, the line follows the dates.
+
 ### 3D view
 
 Each vehicle page opens an orbitable 3D view with a stylised default car in the colour of the vehicle (three.js with React Three Fiber). It weighs as much as the rest of the app and is only loaded once it is opened. A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. The decoder for Draco-compressed models is part of the app.
 
 ### Maintenance
 
-Reminders are due by time interval, mileage interval or a fixed date (e.g. the HU sticker). Whichever comes first decides the status: overdue, due soon (within 30 days or 1,000 km) or on track. Recording a service entry resets reminders of the same type and raises the vehicle's mileage if the entry's mileage is higher. The reminder presets are typical VW group intervals and meant as editable suggestions.
+Reminders are due by time interval, mileage interval or a fixed date (e.g. the HU sticker). Whichever comes first decides the status: overdue, due soon (within 30 days or 1,000 km) or on track. For a due mileage the app also names the month in which it is likely to be reached, at the pace of the twelve months before the last odometer reading; that is a forecast and does not change the status. *Erledigt* next to a reminder opens a service entry for it. Recording a service entry any other way resets the reminders of the same type, except for *Reparatur* and *Sonstiges*. Both raise the vehicle's mileage if the entry's mileage is higher. The reminder presets are typical VW group intervals and meant as editable suggestions.
 
 ### Document expiry
 
-Documents (insurance, HU report, permits) can carry a *valid until* date. It uses the same due logic as reminders: due soon within 30 days, overdue after the date. Expiring documents of all vehicles appear under *Fällig* on the maintenance page.
+Documents (insurance, HU report, permits) can carry a *valid until* date. It uses the same due logic as reminders: due soon within 30 days, overdue after the date. They are listed under *Fällig* in the garage and on the maintenance tab of their vehicle.
 
 ### Notifications and calendar
 
-On the *Benachrichtigungen* page (from the settings, or the bell on the maintenance page) a browser can be registered for Web Push. The server checks reminders and documents once an hour and tells each device 30 days (or 1,000 km) and one week before something is due and once it is overdue, between 9 am and 9 pm server time. Needs:
+On the *Benachrichtigungen* page (from the settings, or the bell in the garage) a browser can be registered for Web Push. The server checks reminders and documents once an hour and tells each device 30 days (or 1,000 km) and one week before something is due and once it is overdue, between 9 am and 9 pm server time. Needs:
 
 - https (or localhost), because browsers only run service workers there.
 - On iPhones the app has to be on the Home Screen.
@@ -356,7 +365,7 @@ Sizes, distances, radii, colours and durations are tokens in `apps/web/src/style
 
 Forms open in a `Sheet`, further actions sit in an `ActionMenu` (a menu on large screens, an action sheet on phones), and whatever deletes something asks first with a `ConfirmDialog`. All three build on [React Aria Components](https://react-spectrum.adobe.com/react-aria/) for focus, keyboard and screen readers; their styles are in `apps/web/src/styles/overlays.css`. The library adds two small styles to the page, which the Content Security Policy allows by hash (`apps/server/src/security.ts`); `e2e/overlays.spec.ts` fails if an update changes them.
 
-Charts are drawn with [uPlot](https://github.com/leeoniya/uPlot) (`apps/web/src/components/logs`). All plots of a page share one time axis: the crosshair shows the values of the same moment in each of them, and dragging, pinching or `+`/`-` zooms them together. A channel keeps its colour while others are switched on and off; the six colours stay apart for every kind of colour vision, and a recording to compare with is gray. The usual English value names of VCDS are shown in German (`apps/web/src/lib/channelNames.ts`), names that are not known stay as they are.
+The charts of costs, consumption and value are plain SVG (`apps/web/src/components/charts`). They are operated by mouse, finger and keyboard, and each of them can be shown as a table instead. Recordings are drawn with [uPlot](https://github.com/leeoniya/uPlot) (`apps/web/src/components/logs`). All plots of a page share one time axis: the crosshair shows the values of the same moment in each of them, and dragging, pinching or `+`/`-` zooms them together. A channel keeps its colour while others are switched on and off; the six colours stay apart for every kind of colour vision, and a recording to compare with is gray. The usual English value names of VCDS are shown in German (`apps/web/src/lib/channelNames.ts`), names that are not known stay as they are.
 
 `⌘K` or `Ctrl+K` opens a search over vehicles and their tabs, projects, pages and actions; on phones it is in the "…" menu of the garage. The app can be installed (*Add to Home Screen* on iPhones, *Install* in Chrome and Edge). A service worker (`apps/web/src/sw.ts`, only over https or on localhost) keeps the app itself, so it opens without a connection. Changing pages uses the View Transitions API (`apps/web/src/app/createAppRouter.ts`), so nothing waits for an animation, and browsers without it simply switch.
 

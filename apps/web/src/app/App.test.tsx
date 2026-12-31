@@ -93,7 +93,7 @@ describe('App shell', () => {
     renderAt('/vehicles/v1');
     expect(await screen.findByRole('link', { name: 'Zurück zu Garage' })).toBeTruthy();
     const tabs = within(screen.getByRole('navigation', { name: 'Hauptnavigation' }));
-    expect(tabs.getAllByRole('link').map((link) => link.textContent)).toEqual(['Garage', 'Projekte', 'Wartung', 'Live', 'Einstellungen']);
+    expect(tabs.getAllByRole('link').map((link) => link.textContent)).toEqual(['Garage', 'Projekte', 'Kosten', 'Live', 'Einstellungen']);
     expect(tabs.getByRole('link', { name: 'Garage' }).getAttribute('aria-current')).toBe('true');
 
     await act(async () => {
@@ -135,7 +135,7 @@ describe('Without a connection', () => {
     });
 
     const waiting = await screen.findByRole('list', { name: 'Noch nicht übertragen' });
-    expect(waiting.textContent).toContain('98.400 km');
+    expect(waiting.textContent).toContain('98.400\u00a0km');
     expect(await screen.findByText(/^Keine Verbindung zum Server\./)).toBeTruthy();
     expect(vehicles[0]!.mileageKm).toBe(98_000);
 
@@ -143,7 +143,7 @@ describe('Without a connection', () => {
     await comeBack();
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Noch nicht übertragen' })).toBeNull());
     expect(calls.filter((c) => c.method === 'POST')).toEqual([{ method: 'POST', url: '/api/vehicles/v1/mileage', body: { mileageKm: 98_400 } }]);
-    expect(await screen.findByText('98.400 km')).toBeTruthy();
+    expect((await screen.findByText('98.400')).textContent).toBe('98.400 km');
     expect(screen.queryByText(/^Keine Verbindung zum Server\./)).toBeNull();
   });
 
@@ -158,6 +158,18 @@ describe('Without a connection', () => {
     expect(await screen.findByText(/^Keine Verbindung zum Server\. Du siehst den Stand vom \d\d\.\d\d\.\d{4}, \d\d:\d\d\.$/)).toBeTruthy();
     expect(await screen.findByRole('heading', { name: /Golf VII/ })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('asks the server again after a reload, even for what was seen a moment ago', async () => {
+    const { vehicles } = installMockApi([makeVehicle()]);
+    const { unmount } = renderAt('/');
+    await screen.findByRole('heading', { name: /Golf VII/ });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(localStorage.getItem('virage.snapshot')).toContain('Golf VII');
+    unmount();
+    vehicles[0]!.model = 'Golf VIII';
+    renderAt('/');
+    expect(await screen.findByRole('heading', { name: /Golf VIII/ })).toBeTruthy();
   });
 });
 
@@ -286,32 +298,18 @@ describe('Garage', () => {
     expect([...lineup.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([expect.stringContaining('f1')]);
     expect(lineup.querySelectorAll('svg.car')).toHaveLength(1);
   });
-
-  it('counts fuel among the expenses of the year and says how much it is', async () => {
-    const year = new Date().getFullYear();
-    const thisYear = { year, serviceCents: 14_900, partsCents: 0, fixedCents: 0, fuelCents: 7_250, totalCents: 22_150 };
-    installMockApi([makeVehicle()], { costs: { ...EMPTY_COSTS, totalFuelCents: 9_000, totalCents: 23_900, byYear: [thisYear] } });
-    renderAt('/');
-    const metric = (await screen.findByText(`Ausgaben ${year}`)).parentElement!;
-    await waitFor(() => expect(metric.textContent).toMatch(/221,50\s€davon 72,50\s€ Kraftstoff$/));
-  });
-
-  it('shows the expenses of all years in one without fuel', async () => {
-    installMockApi([makeVehicle()], { costs: { ...EMPTY_COSTS, totalServiceCents: 14_900, totalCents: 14_900 } });
-    renderAt('/');
-    const metric = (await screen.findByText(`Ausgaben ${new Date().getFullYear()}`)).parentElement!;
-    await waitFor(() => expect(metric.textContent).toMatch(/0,00\s€149,00\s€ insgesamt$/));
-  });
 });
 
 describe('License plates', () => {
   it('name the vehicle in lists across all of them, for screen readers together with its name', async () => {
     installMockApi([makeVehicle()], { reminders: [makeReminder(), makeReminder({ id: 'r2', title: 'Reifen', vehicleId: 'v2', vehicleLabel: 'Audi S3', vehiclePlate: null })] });
-    renderAt('/service');
-    const link = await screen.findByRole('link', { name: 'Kennzeichen XX-VG 123, Volkswagen Golf VII GTI Performance' });
-    expect(link.getAttribute('href')).toBe('/vehicles/v1');
+    renderAt('/');
+    const rowOf = async (title: string) => within((await screen.findByRole('link', { name: title })).closest('li')!);
+    const row = await rowOf('Ölwechsel');
+    expect(row.getByRole('img', { name: 'Kennzeichen XX-VG 123' })).toBeTruthy();
+    expect(row.getByText(', Volkswagen Golf VII GTI Performance').className).toBe('visually-hidden');
     // Without a plate, the name does it.
-    expect(screen.getByRole('link', { name: 'Audi S3' }).textContent).toBe('Audi S3');
+    expect((await rowOf('Reifen')).getByText('Audi S3')).toBeTruthy();
   });
 
   it('stand next to the name of a vehicle instead of among its facts', async () => {
@@ -351,20 +349,6 @@ describe('Vehicle form', () => {
 });
 
 describe('Projects', () => {
-  it('groups projects by status with their totals', async () => {
-    installMockApi([makeVehicle()], {
-      projects: [
-        makeProject({ partCount: 2, totalCents: 94_900, spentCents: 89_900 }),
-        makeProject({ id: 'p2', title: 'Fahrwerk', status: 'planned' }),
-      ],
-    });
-    renderAt('/projects');
-    expect(await screen.findByRole('heading', { name: 'Stage 1' })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: /In Arbeit/ })).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 2, name: /Geplant/ })).toBeTruthy();
-    expect(screen.getByText(/2 Teile · 949,00/)).toBeTruthy();
-  });
-
   it('creates a project for the preselected vehicle with a parsed budget', async () => {
     const { calls } = installMockApi([makeVehicle(), makeVehicle({ id: 'v2', model: 'Polo' })]);
     renderAt('/projects/new?vehicle=v2');
@@ -455,26 +439,6 @@ describe('Versions', () => {
 });
 
 describe('Maintenance', () => {
-  it('shows urgent reminders across vehicles and the costs', async () => {
-    installMockApi([makeVehicle()], {
-      reminders: [makeReminder(), makeReminder({ id: 'r2', title: 'HU / AU', due: { nextDate: '2028-05-01', nextKm: null, daysLeft: 500, kmLeft: null, status: 'ok' } })],
-      costs: {
-        ...EMPTY_COSTS, totalServiceCents: 14_900, totalPartsCents: 89_900, totalFuelCents: 7_250, totalCents: 112_050,
-        byYear: [{ year: 2026, serviceCents: 14_900, partsCents: 89_900, fixedCents: 0, fuelCents: 7_250, totalCents: 112_050 }],
-        byServiceType: [{ type: 'oil', cents: 14_900 }],
-      },
-    });
-    renderAt('/service');
-    expect(await screen.findByText('1 Termin braucht Aufmerksamkeit.')).toBeTruthy();
-    expect(screen.getByText(/seit 45 Tagen überfällig · noch 580 km/)).toBeTruthy();
-    expect(screen.getByText('Weitere Erinnerungen (1)')).toBeTruthy();
-    const costs = await screen.findByRole('region', { name: 'Kosten' });
-    expect(within(costs).getByText('Gesamt').parentElement!.textContent).toMatch(/^Gesamt1\.120,50\s€$/);
-    expect(within(costs).getAllByText('Kraftstoff')[0]!.parentElement!.textContent).toMatch(/^Kraftstoff72,50\s€$/);
-    const [year] = within(within(costs).getByRole('list', { name: 'Kosten pro Jahr' })).getAllByRole('listitem');
-    expect(year!.textContent).toMatch(/^20261\.120,50\s€ \(Teile 899,00\s€, Wartung 149,00\s€, Kraftstoff 72,50\s€, Fixkosten 0,00\s€\)$/);
-  });
-
   it('records a service entry for a vehicle with a default title', async () => {
     const { calls } = installMockApi([makeVehicle()]);
     renderAt('/vehicles/v1?tab=service');
@@ -531,29 +495,12 @@ describe('Document expiry', () => {
     expect(patch?.url).toBe('/api/files/d1');
     expect(patch?.body).toEqual({ expiresOn: '2027-03-31' });
   });
-
-  it('lists documents that expire soon under due items', async () => {
-    installMockApi([makeVehicle()], {
-      expiring: [
-        {
-          ...doc,
-          expiresOn: '2026-12-31',
-          vehicleLabel: 'Golf VII GTI',
-          vehiclePlate: null,
-          due: { nextDate: '2026-12-31', nextKm: null, daysLeft: 15, kmLeft: null, status: 'soon' },
-        },
-      ],
-    });
-    renderAt('/service');
-    expect(await screen.findByText('Versicherung: versicherung.pdf')).toBeTruthy();
-    expect(screen.getByText('1 Termin braucht Aufmerksamkeit.')).toBeTruthy();
-  });
 });
 
 describe('Performance runs', () => {
   const run = (segment: PerformanceSegment, seconds: number, maxGapS = 0.2) => ({ segment, seconds, startT: 12.4, endKmh: 100, maxGapS });
 
-  it('compares the best times per version on the measuring logs tab', async () => {
+  it('compares the best times per version on the data tab', async () => {
     installMockApi([makeVehicle()], {
       versions: [makeVersion()],
       logs: [
@@ -561,8 +508,8 @@ describe('Performance runs', () => {
         makeLog({ id: 'l2', title: 'Ohne', versionId: null, performance: [run('0-100', 5.91)] }),
       ],
     });
-    renderAt('/vehicles/v1?tab=logs');
-    const table = await screen.findByRole('table');
+    renderAt('/vehicles/v1?tab=data');
+    const table = await screen.findByRole('region', { name: 'Bestzeiten je Version' });
     const rows = within(table).getAllByRole('row');
     expect(rows[1]!.textContent).toMatch(/V1 · Serie6,42 s–15,80 s \(grob\)–/);
     expect(rows[2]!.textContent).toMatch(/Ohne Version5,91 s–––/);
@@ -607,11 +554,13 @@ describe('Codings', () => {
   it('lists the scans with the number of changed control units', async () => {
     installMockApi([makeVehicle()], { codingScans });
     renderAt('/vehicles/v1?tab=data');
-    const list = within(await screen.findByRole('list', { name: 'Auto-Scans' }));
-    expect(list.getByText('Auto-Scan vom 15.12.2026')).toBeTruthy();
-    expect(list.getByText('3 Steuergeräte geändert seit dem vorigen Scan')).toBeTruthy();
-    expect(list.getByText('Ein Steuergerät geändert seit dem vorigen Scan')).toBeTruthy();
-    expect(list.getByText('Erster Scan')).toBeTruthy();
+    await screen.findByText('Erster Scan mit 2 Steuergeräten');
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(0, 2).map((cell) => cell.textContent))).toEqual([
+      ['Auto-Scan3 Steuergeräte geändert seit dem vorigen Scan', '15.12.2026'],
+      ['Auto-ScanEin Steuergerät geändert seit dem vorigen Scan', '06.06.2026'],
+      ['Auto-ScanErster Scan mit 2 Steuergeräten', '02.01.2026'],
+    ]);
   });
 
   it('shows what has changed, byte by byte, since the scan before or another one', async () => {
@@ -691,6 +640,7 @@ describe('Value tracking', () => {
         purchasePriceCents: 2_500_000,
         purchaseDate: '2024-03-01',
         invested: { purchaseCents: 2_500_000, partsCents: 189_000, serviceCents: 14_900, totalCents: 2_703_900 },
+        investedByDay: [{ date: '2024-03-01', totalCents: 2_500_000 }, { date: '2025-05-01', totalCents: 2_703_900 }],
         estimates: [
           {
             id: 'e1',
@@ -774,6 +724,7 @@ describe('Export and backup', () => {
         purchasePriceCents: 2_500_000,
         purchaseDate: '2024-03-01',
         invested: { purchaseCents: 2_500_000, partsCents: 89_900, serviceCents: 14_900, totalCents: 2_604_800 },
+        investedByDay: [],
         estimates: [
           { id: 'e1', vehicleId: 'v1', date: '2026-12-01', valueCents: 2_200_000, source: 'DAT', notes: null, investedCents: 0, createdAt: '' },
         ],
@@ -934,7 +885,7 @@ describe('Fuel log', () => {
           avgLitresPer100Km: 6.5,
           centsPerKm: 11.38,
           avgCentsPerLitre: 175,
-          intervals: [{ entryId: 'f2', distanceKm: 800, volumeMl: 52_000, litresPer100Km: 6.5 }],
+          intervals: [{ entryId: 'f2', distanceKm: 800, volumeMl: 52_000, totalCents: 9_100, litresPer100Km: 6.5 }],
         },
       },
     });
@@ -973,10 +924,11 @@ describe('Fuel log', () => {
 describe('Measuring logs', () => {
   it('lists logs on the vehicle page with their version', async () => {
     installMockApi([makeVehicle()], { logs: [makeLog({ versionId: 'ver1' })], versions: [makeVersion()] });
+    // The tab had this name before; links to it may still be around.
     renderAt('/vehicles/v1?tab=logs');
-    const link = await screen.findByRole('link', { name: /Vollgas 3\. Gang/ });
+    const link = await screen.findByRole('link', { name: 'Vollgas 3. Gang' });
     expect(link.getAttribute('href')).toBe('/logs/l1');
-    expect(await screen.findByText(/1,5 s · 2 Messwerte · V1 · Serie/)).toBeTruthy();
+    expect(await screen.findByText('1,5 s · V1 · Serie · Motordrehzahl, Ladedruck Ist')).toBeTruthy();
   });
 
   it('charts the selected channels and overlays a comparison log', async () => {

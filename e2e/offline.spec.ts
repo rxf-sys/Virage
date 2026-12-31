@@ -44,7 +44,7 @@ test('a fill without a connection reaches the server later', async ({ page, cont
   await expect(waiting).toContainText('41,50 l');
 
   // The app was closed in the meantime.
-  await page.goto('/service');
+  await page.goto('/costs');
   await expect(waiting).toContainText('Polo');
 
   await context.setOffline(false);

@@ -4,6 +4,9 @@ const wholeEuro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 
 /** Euro cents to "1.299,90 €". */
 export const formatEuro = (cents: number) => euro.format(cents / 100);
 
+/** Where cents would only distract: "1.300 €". */
+export const formatWholeEuro = (cents: number) => wholeEuro.format(cents / 100);
+
 const sign = (amount: number) => (amount > 0 ? '+' : amount < 0 ? '−' : '±');
 
 /** Signed amount for deltas: "+1.299,90 €" / "−50,00 €". */
@@ -12,7 +15,7 @@ export const formatEuroDelta = (cents: number) => sign(cents) + formatEuro(Math.
 /** Difference to an estimate, where cents would only look precise: "−5.787 €". */
 export const formatEstimateDelta = (cents: number) => {
   const euros = Math.round(cents / 100);
-  return sign(euros) + wholeEuro.format(Math.abs(euros));
+  return sign(euros) + formatWholeEuro(Math.abs(cents));
 };
 
 /**

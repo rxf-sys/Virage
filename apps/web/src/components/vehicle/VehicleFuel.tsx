@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { formatNumber } from '../../lib/format';
+import { formatKm } from '../../lib/format';
 import { formatCentsPerKm, formatConsumption, formatLitres, formatPricePerLitre } from '../../lib/fuel';
 import { formatEuro } from '../../lib/money';
 import { submitEntry } from '../../lib/outbox';
@@ -15,7 +15,7 @@ import { Section } from '../Section';
 import { SheetButton } from '../Sheet';
 
 const fuelMetrics = (stats: FuelStats): Metric[] => [
-  { label: 'Durchschnitt', value: formatConsumption(stats.avgLitresPer100Km), note: `auf ${formatNumber(stats.distanceKm)} km` },
+  { label: 'Durchschnitt', value: formatConsumption(stats.avgLitresPer100Km), note: `auf ${formatKm(stats.distanceKm)}` },
   { label: 'Kosten pro km', value: formatCentsPerKm(stats.centsPerKm), note: `Ø ${formatPricePerLitre(stats.avgCentsPerLitre)}` },
   { label: 'Ausgegeben', value: formatEuro(stats.totalCents), note: `für ${formatLitres(stats.totalVolumeMl)}` },
 ];

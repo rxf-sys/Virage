@@ -10,7 +10,7 @@ export function NotificationsPage() {
   return (
     <div className="page page--narrow">
       <PageHeader
-        back={compact ? { to: '/settings', label: 'Einstellungen' } : { to: '/service', label: 'Wartung & Kosten' }}
+        back={compact ? { to: '/settings', label: 'Einstellungen' } : { to: '/', label: 'Garage' }}
         title="Benachrichtigungen"
         description="HU, Service und ablaufende Dokumente, auch wenn Virage nicht offen ist."
       />

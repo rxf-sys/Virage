@@ -43,7 +43,7 @@ export function composeNotice(items: DueItem[]): PushMessage {
   if (first && items.length === 1) return { title: headline(first), body: `${first.vehicleLabel} · ${describeDue(first.due)}`, path: first.path };
   const lines = items.slice(0, MAX_LINES).map((item) => `${item.title} · ${item.vehicleLabel} · ${describeDue(item.due)}`);
   const rest = items.length - lines.length;
-  return { title: `${items.length} Termine brauchen Aufmerksamkeit`, body: [...lines, ...(rest > 0 ? [`und ${rest} weitere`] : [])].join('\n'), path: '/service' };
+  return { title: `${items.length} Termine brauchen Aufmerksamkeit`, body: [...lines, ...(rest > 0 ? [`und ${rest} weitere`] : [])].join('\n'), path: '/' };
 }
 
 const composeDueEvent = (items: DueItem[]): WebhookMessage => ({

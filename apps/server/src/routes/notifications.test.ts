@@ -128,7 +128,7 @@ describe('due notices', () => {
     expect(await check(new Date(2027, 0, 5, 3))).toBe(0);
     expect(await check()).toBe(6);
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.message.title).toBe('6 Termine brauchen Aufmerksamkeit');
+    expect(sent[0]!.message).toMatchObject({ title: '6 Termine brauchen Aufmerksamkeit', path: '/' });
     expect(sent[0]!.message.body.split('\n')).toHaveLength(5);
     expect(sent[0]!.message.body).toMatch(/und 2 weitere$/);
   });

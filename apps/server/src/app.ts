@@ -20,6 +20,7 @@ import { maintenanceRoutes } from './routes/maintenance.js';
 import { projectRoutes } from './routes/projects.js';
 import { vehicleRoutes } from './routes/vehicles.js';
 import { backupRoutes } from './routes/backup.js';
+import { timelineRoutes } from './routes/timeline.js';
 import { valueRoutes } from './routes/value.js';
 import { versionRoutes } from './routes/versions.js';
 import type { ReceiptReader } from './receipts.js';
@@ -112,6 +113,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
   await app.register(stockRoutes, { orm: db.orm });
   await app.register(wishlistRoutes, { orm: db.orm });
   await app.register(valueRoutes, { orm: db.orm });
+  await app.register(timelineRoutes, { orm: db.orm });
   await app.register(notificationRoutes, { orm: db.orm, sendPush, appOrigin });
   await app.register(receiptRoutes, { readReceipt });
   await app.register(dashboardRoutes, { orm: db.orm });

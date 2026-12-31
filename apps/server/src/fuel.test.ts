@@ -39,8 +39,8 @@ describe('computeFuelStats', () => {
       fill('d', 11_500, 42_000, 7_350),
     ]);
     expect(stats.intervals).toEqual([
-      { entryId: 'c', distanceKm: 1000, volumeMl: 50_000, litresPer100Km: 5 },
-      { entryId: 'd', distanceKm: 500, volumeMl: 42_000, litresPer100Km: 8.4 },
+      { entryId: 'c', distanceKm: 1000, volumeMl: 50_000, totalCents: 9_000, litresPer100Km: 5 },
+      { entryId: 'd', distanceKm: 500, volumeMl: 42_000, totalCents: 7_350, litresPer100Km: 8.4 },
     ]);
     expect(stats.avgLitresPer100Km).toBe(6.13);
     expect(stats.distanceKm).toBe(1500);
@@ -56,6 +56,6 @@ describe('computeFuelStats', () => {
       fill('a2', 10_000, 1_000, 180, true, '2026-12-02'),
       fill('b', 10_600, 36_000, 6_300),
     ]);
-    expect(stats.intervals).toEqual([{ entryId: 'b', distanceKm: 600, volumeMl: 36_000, litresPer100Km: 6 }]);
+    expect(stats.intervals).toEqual([{ entryId: 'b', distanceKm: 600, volumeMl: 36_000, totalCents: 6_300, litresPer100Km: 6 }]);
   });
 });

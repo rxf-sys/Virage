@@ -1,4 +1,5 @@
 import { expect, type Request, test } from '@playwright/test';
+import { openScreen, SCREENS } from './screens';
 
 /**
  * What the app itself may weigh on a first visit: compressed files and answers, without photos. Headers are left out,
@@ -15,6 +16,16 @@ test('delivers the garage within its budget', async ({ page }) => {
   expect(requests.length).toBeGreaterThan(5);
   expect(total).toBeLessThan(GARAGE_BUDGET_BYTES);
 });
+
+for (const screen of SCREENS.filter(({ name }) => ['garage', 'vehicle overview', 'vehicle service', 'costs', 'projects'].includes(name))) {
+  test(`asks for nothing twice: ${screen.name}`, async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+    await openScreen(page, screen);
+    expect(asked.length).toBeGreaterThan(5);
+    expect(asked.filter((path, i) => asked.indexOf(path) !== i)).toEqual([]);
+  });
+}
 
 test('asks for the font right away and only once', async ({ page }) => {
   const fonts: string[] = [];

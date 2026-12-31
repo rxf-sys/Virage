@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { RouteObject } from 'react-router';
+import { redirect, type RouteObject } from 'react-router';
 import { loadChunk } from '../lib/chunks';
 import { AppLayout } from './AppLayout';
 import { AuthGate } from './AuthGate';
@@ -20,13 +20,16 @@ const PAGES: { path?: string; index?: true; load: () => Promise<ComponentType> }
   { path: 'projects/:id', load: async () => (await import('../pages/ProjectPage')).ProjectPage },
   { path: 'parts', load: async () => (await import('../pages/PartsPage')).PartsPage },
   { path: 'live', load: async () => (await import('../pages/LivePage')).LivePage },
-  { path: 'service', load: async () => (await import('../pages/ServicePage')).ServicePage },
+  { path: 'costs', load: async () => (await import('../pages/CostsPage')).CostsPage },
   { path: 'settings', load: async () => (await import('../pages/SettingsPage')).SettingsPage },
   { path: 'notifications', load: async () => (await import('../pages/NotificationsPage')).NotificationsPage },
   { path: 'integrations', load: async () => (await import('../pages/IntegrationsPage')).IntegrationsPage },
   { path: 'access', load: async () => (await import('../pages/AccessPage')).AccessPage },
   { path: '*', load: async () => (await import('../pages/NotFoundPage')).NotFoundPage },
 ];
+
+/** Maintenance and costs of all vehicles used to be one page; it may still be bookmarked. */
+const FORMER_SERVICE_PAGE: RouteObject = { path: 'service', loader: () => redirect('/costs') };
 
 const pageRoute = ({ path, index, load }: (typeof PAGES)[number]): RouteObject => {
   const lazy = async () => ({ Component: await loadChunk(load) });
@@ -45,7 +48,7 @@ export const routes: RouteObject[] = [
             // Inside the layout, so the navigation stays usable when a page fails.
             ErrorBoundary: RouteError,
             HydrateFallback: () => <p className="muted">Lade …</p>,
-            children: PAGES.map(pageRoute),
+            children: [...PAGES.map(pageRoute), FORMER_SERVICE_PAGE],
           },
         ],
       },

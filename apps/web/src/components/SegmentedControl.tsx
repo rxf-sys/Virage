@@ -14,12 +14,14 @@ interface SegmentedControlProps<T extends string> {
   panelId?: string;
   disabled?: boolean;
   small?: boolean;
+  /** As wide as the page. */
+  wide?: boolean;
 }
 
 const ROLES = { tabs: 'tablist', radio: 'radiogroup', buttons: 'group' } as const;
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 
-export function SegmentedControl<T extends string>({ label, options, value, onChange, kind, panelId, disabled, small }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ label, options, value, onChange, kind, panelId, disabled, small, wide }: SegmentedControlProps<T>) {
   const ref = useRef<HTMLDivElement>(null);
   const roving = kind !== 'buttons';
 
@@ -34,7 +36,13 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   }
 
   return (
-    <div ref={ref} className={kind === 'tabs' ? 'tabs' : `segmented${small ? ' segmented--small' : ''}`} role={ROLES[kind]} aria-label={label} onKeyDown={handleKey}>
+    <div
+      ref={ref}
+      className={kind === 'tabs' ? 'tabs' : `segmented${small ? ' segmented--small' : ''}${wide ? ' segmented--wide' : ''}`}
+      role={ROLES[kind]}
+      aria-label={label}
+      onKeyDown={handleKey}
+    >
       {options.map(([option, text]) => {
         const selected = option === value;
         return (

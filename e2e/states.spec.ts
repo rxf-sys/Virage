@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { readIds } from './screens';
 
 /** Hue in degrees and saturation in percent of the text, whatever way the colour is written. */
 const colorOf = (locator: Locator) =>
@@ -19,25 +20,38 @@ function nameOf({ hue, saturation }: { hue: number; saturation: number }) {
   return hue > 18 && hue < 45 ? 'orange' : `hue ${Math.round(hue)}`;
 }
 
-async function expectState(state: Locator, color: 'red' | 'orange' | 'gray') {
-  expect.soft(nameOf(await colorOf(state)), `colour of ${state}`).toBe(color);
+async function expectState(words: Locator, color: 'red' | 'orange' | 'gray', symbol = words.locator('svg')) {
+  expect.soft(nameOf(await colorOf(words)), `colour of ${words}`).toBe(color);
   // Nobody has to tell colours apart.
-  expect.soft(await state.locator('svg').count(), `symbol of ${state}`).toBe(1);
+  expect.soft(await symbol.count(), `symbol of ${words}`).toBe(1);
 }
 
 const pill = (page: Page, label: string) => page.locator('.status-pill', { hasText: label }).first();
 
+/** Something that is due has its symbol in front of the row. */
+async function expectDue(page: Page, title: string, when: RegExp, color: 'red' | 'orange' | 'gray') {
+  const row = page.locator('.upcoming').getByRole('listitem').filter({ hasText: title });
+  const symbol = row.locator('.upcoming__sign');
+  await expectState(row.getByText(when), color, symbol.locator('svg'));
+  expect.soft(nameOf(await colorOf(symbol)), `colour of ${symbol}`).toBe(color);
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`states look the same on every page, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
+    const { golf, project } = readIds();
     await page.goto('/');
-    await expectState(page.getByText('1 überfällig'), 'red');
+    await expectDue(page, 'Bremsflüssigkeit', /^seit \d+ Tagen überfällig$/, 'red');
+    await expectDue(page, 'Ölwechsel', /^in \d+ Tagen/, 'orange');
 
-    await page.goto('/service');
-    await expectState(pill(page, 'Überfällig'), 'red');
+    await page.goto(`/vehicles/${golf}?tab=service`);
+    await expectDue(page, 'Bremsflüssigkeit', /^seit \d+ Tagen überfällig$/, 'red');
+    await expectDue(page, 'HU/AU', /^\d\d\.\d\d\.\d{4}$/, 'gray');
+
+    await page.goto(`/vehicles/${golf}?tab=data`);
     await expectState(pill(page, 'Bald fällig'), 'orange');
 
-    await page.goto('/projects');
-    await expectState(pill(page, 'Geplant'), 'gray');
+    await page.goto(`/projects/${project}`);
+    await expectState(pill(page, 'Ausgebaut'), 'gray');
   });
 }

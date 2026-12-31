@@ -28,8 +28,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderSection(models = [] as Parameters<typeof Vehicle3D>[0]['models']) {
-  return render(<App router={createMemoryRouter([{ path: '/', element: <Vehicle3D vehicleId="v1" models={models} paint="#b3261e" /> }])} />);
+function renderSection(models = [] as Parameters<typeof Vehicle3D>[0]['models'], folded = false) {
+  return render(<App router={createMemoryRouter([{ path: '/', element: <Vehicle3D vehicleId="v1" models={models} paint="#b3261e" folded={folded} /> }])} />);
 }
 
 /** Loads the scene, which takes a moment as it does in the browser. */
@@ -50,6 +50,16 @@ describe('3D view', () => {
     const scene = await openScene();
     expect(scene.dataset).toMatchObject({ model: 'default', paint: '#b3261e', selected: 'h1' });
     expect(document.activeElement?.textContent).toBe('Markierung setzen');
+  });
+
+  it('opens the scene together with its section on phones', async () => {
+    installMockApi([makeVehicle()]);
+    renderSection([], true);
+    const heading = await screen.findByRole('heading', { name: '3D-Ansicht' });
+    expect(screen.queryByTestId('scene')).toBeNull();
+    fireEvent.click(heading);
+    expect(await screen.findByTestId('scene')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '3D-Ansicht öffnen' })).toBeNull();
   });
 
   it('shows a model right after it was uploaded', async () => {

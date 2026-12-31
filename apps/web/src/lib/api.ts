@@ -13,7 +13,6 @@ import type {
   Change,
   CodingScan,
   Comparison,
-  CostSummary,
   CreatedAccessKey,
   CustomPid,
   CustomPidInput,
@@ -35,6 +34,7 @@ import type {
   ReceiptStatus,
   FuelEntry,
   FuelLog,
+  GarageCosts,
   Hotspot,
   HotspotCreate,
   HotspotUpdate,
@@ -65,6 +65,7 @@ import type {
   StockMove,
   StockUpdate,
   StoredFile,
+  Timeline,
   UpdatedProject,
   ValueEstimate,
   Vehicle,
@@ -286,7 +287,7 @@ export const api = {
   createReminder: (vehicleId: string, input: ReminderCreate) =>
     request<Reminder>(`/api/vehicles/${encodeURIComponent(vehicleId)}/reminders`, json('POST', input)),
   deleteReminder: (id: string) => request<void>(`/api/reminders/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  costs: () => request<CostSummary>('/api/costs'),
+  costs: () => request<GarageCosts>('/api/costs'),
   listLogs: (vehicleId: string) => request<LogSummary[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/logs`),
   uploadLog: (vehicleId: string, file: File, options: { title?: string; versionId?: string } = {}) => {
     const body = new FormData();
@@ -318,6 +319,7 @@ export const api = {
   updateHotspot: (id: string, input: HotspotUpdate) => request<Hotspot>(`/api/hotspots/${encodeURIComponent(id)}`, json('PATCH', input)),
   deleteHotspot: (id: string) => request<void>(`/api/hotspots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   vehicleCosts: (vehicleId: string) => request<VehicleCosts>(`/api/vehicles/${encodeURIComponent(vehicleId)}/costs`),
+  getTimeline: (vehicleId: string) => request<Timeline>(`/api/vehicles/${encodeURIComponent(vehicleId)}/timeline`),
   listFixedCosts: (vehicleId: string) => request<FixedCost[]>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fixed-costs`),
   createFixedCost: (vehicleId: string, input: FixedCostCreate) => request<FixedCost>(`/api/vehicles/${encodeURIComponent(vehicleId)}/fixed-costs`, json('POST', input)),
   updateFixedCost: (id: string, input: FixedCostUpdate) => request<FixedCost>(`/api/fixed-costs/${encodeURIComponent(id)}`, json('PATCH', input)),

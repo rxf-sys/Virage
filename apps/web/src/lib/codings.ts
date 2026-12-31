@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from './format';
+import { formatDate, formatKm } from './format';
 import { versionLabel } from './logs';
 import type { CodedPart, CodingScan, ControlUnit, VersionSummary } from './types';
 
@@ -87,4 +87,4 @@ export function diffUnits(before: ControlUnit[], after: ControlUnit[]): UnitChan
 export const scanTitle = (scan: CodingScan) => `Auto-Scan vom ${formatDate(scan.scannedAt ?? scan.createdAt)}`;
 
 export const describeScan = (scan: CodingScan, versions: VersionSummary[] | undefined) =>
-  [versionLabel(versions, scan.versionId), scan.mileageKm !== null && `${formatNumber(scan.mileageKm)} km`, `${scan.units.length} Steuergeräte`].filter(Boolean).join(' · ');
+  [versionLabel(versions, scan.versionId), scan.mileageKm !== null && formatKm(scan.mileageKm), `${scan.units.length} Steuergeräte`].filter(Boolean).join(' · ');

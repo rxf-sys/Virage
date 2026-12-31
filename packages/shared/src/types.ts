@@ -277,6 +277,8 @@ export interface VersionSummary {
   note: string | null;
   projectId: string | null;
   createdAt: string;
+  /** The day the car became what the version describes; null if it has been like that from the beginning. */
+  since: string | null;
   partCount: number;
   partsValueCents: number;
 }
@@ -365,17 +367,64 @@ export interface Reminder extends VehicleTag {
   createdAt: string;
   updatedAt: string;
   due: DueInfo;
+  /** When the due mileage is likely reached at the pace of the last twelve months; null if that is unknown. */
+  expectedDate: string | null;
+}
+
+/** Something that happened to a vehicle. */
+export interface TimelineEntry {
+  /** Unique among the entries of one kind. */
+  id: string;
+  kind: 'purchase' | 'service' | 'part' | 'measurement';
+  title: string;
+  /** Workshop, or brand and part number. */
+  detail: string | null;
+  date: string;
+  /** Null if there are too few odometer readings to tell. */
+  mileageKm: number | null;
+  /** Set if the mileage was not written down but follows from the readings before and after that day. */
+  estimated: boolean;
+  costCents: number | null;
+  /** Page of the app that shows it. */
+  path: string;
+}
+
+/** The past of a vehicle along its odometer. */
+export interface Timeline {
+  /** Oldest first. */
+  entries: TimelineEntry[];
+  /** What the odometer showed on 1 January of the years since the first entry. */
+  years: { year: number; mileageKm: number }[];
+  /** Day of the last odometer reading. */
+  readingDate: string | null;
+  /** Pace of the twelve months before that; null if there are too few or only old readings. */
+  kmPerMonth: number | null;
+}
+
+/** What was spent in some time, by kind. */
+export interface Spending {
+  serviceCents: number;
+  partsCents: number;
+  /** Payments that were due until today. */
+  fixedCents: number;
+  fuelCents: number;
+  /** All four kinds together. */
+  totalCents: number;
 }
 
 export interface CostSummary {
   totalServiceCents: number;
   totalPartsCents: number;
-  /** Payments that were due until today. */
   totalFixedCents: number;
   totalFuelCents: number;
-  /** All four kinds together. */
   totalCents: number;
-  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number; fuelCents: number; totalCents: number }[];
+  /** Newest first, only years with costs. */
+  byYear: (Spending & { year: number })[];
+  /** The last twelve months including the current one, as "2026-03". Oldest first, also those without costs. */
+  byMonth: (Spending & { month: string })[];
+  /** These months together, and the twelve before them. */
+  lastTwelveMonths: Spending;
+  twelveMonthsBefore: Spending;
   byServiceType: { type: ServiceType; cents: number }[];
 }
 
@@ -393,6 +442,11 @@ export interface RunningCosts {
 
 export interface VehicleCosts extends CostSummary {
   running: RunningCosts | null;
+}
+
+/** Costs of all vehicles together, and in the last twelve months of each of them. */
+export interface GarageCosts extends CostSummary {
+  byVehicle: (Spending & VehicleTag & { vehicleId: string; running: RunningCosts | null })[];
 }
 
 /** An amount that is paid regularly. */
@@ -493,10 +547,12 @@ export interface FuelEntry {
   updatedAt: string;
 }
 
+/** From one full tank to the next one, which is the entry. */
 export interface FuelInterval {
   entryId: string;
   distanceKm: number;
   volumeMl: number;
+  totalCents: number;
   litresPer100Km: number;
 }
 
@@ -620,6 +676,8 @@ export interface VehicleValue {
   purchasePriceCents: number | null;
   purchaseDate: string | null;
   invested: { purchaseCents: number; partsCents: number; serviceCents: number; totalCents: number };
+  /** What had been invested in total by the end of each day on which something was spent, oldest first. */
+  investedByDay: { date: string; totalCents: number }[];
   /** Oldest first. */
   estimates: ValueEstimate[];
 }

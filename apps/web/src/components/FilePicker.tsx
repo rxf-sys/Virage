@@ -1,5 +1,5 @@
 import { type ChangeEvent, useId } from 'react';
-import { AddLabel } from './AddLabel';
+import { ActionLabel } from './ActionLabel';
 
 interface FilePickerProps {
   label: string;
@@ -23,7 +23,7 @@ export function FilePicker({ label, accept, multiple, disabled, keepWords, onFil
     <span className="file-picker">
       <input id={id} type="file" accept={accept} multiple={multiple} disabled={disabled} onChange={handleChange} className="file-picker__input" />
       <label htmlFor={id} className={`btn btn--small${disabled ? ' btn--disabled' : ''}`}>
-        {keepWords ? label : <AddLabel>{label}</AddLabel>}
+        {keepWords ? label : <ActionLabel>{label}</ActionLabel>}
       </label>
     </span>
   );

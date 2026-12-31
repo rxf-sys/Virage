@@ -80,7 +80,7 @@ export function ActionMenu({ label, items, disabled = false, overlay = false }: 
             </Modal>
           </ModalOverlay>
         ) : (
-          <Popover className="menu-popover" placement="bottom end" offset={4}>
+          <Popover className="popover" placement="bottom end" offset={4}>
             {menu}
           </Popover>
         )}

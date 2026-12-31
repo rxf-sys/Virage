@@ -59,6 +59,7 @@ export const queries = {
   vehicleService: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'service'], queryFn: () => api.listVehicleService(id) }),
   vehicleReminders: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'reminders'], queryFn: () => api.listVehicleReminders(id) }),
   vehicleCosts: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'costs'], queryFn: () => api.vehicleCosts(id) }),
+  vehicleTimeline: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'timeline'], queryFn: () => api.getTimeline(id) }),
   vehicleFixedCosts: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'fixed-costs'], queryFn: () => api.listFixedCosts(id) }),
   vehicleCodingScans: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'coding-scans'], queryFn: () => api.listCodingScans(id) }),
   vehicleLogs: (id: string) => queryOptions({ queryKey: ['vehicles', id, 'logs'], queryFn: () => api.listLogs(id) }),

@@ -15,6 +15,7 @@ import type {
   FaultScan,
   FixedCost,
   FuelLog,
+  GarageCosts,
   Hotspot,
   LogDetail,
   Part,
@@ -24,8 +25,11 @@ import type {
   Reminder,
   ServiceEntry,
   ShoppingItem,
+  Spending,
   StockItem,
   StoredFile,
+  Timeline,
+  TimelineEntry,
   Vehicle,
   VehicleCosts,
   VehicleValue,
@@ -98,6 +102,7 @@ export function makeVersion(patch: Partial<VersionSummary> = {}): VersionSummary
     note: null,
     projectId: null,
     createdAt: '2026-12-01T10:00:00.000Z',
+    since: null,
     partCount: 0,
     partsValueCents: 0,
     ...patch,
@@ -122,6 +127,7 @@ export function makeReminder(patch: Partial<Reminder> = {}): Reminder {
     createdAt: '2026-12-01T10:00:00.000Z',
     updatedAt: '2026-12-01T10:00:00.000Z',
     due: { nextDate: '2026-11-01', nextKm: 99000, daysLeft: -45, kmLeft: 580, status: 'overdue' },
+    expectedDate: null,
     ...patch,
   };
 }
@@ -199,9 +205,36 @@ export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
   };
 }
 
-export const EMPTY_COSTS: VehicleCosts = {
-  totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0, byYear: [], byServiceType: [], running: null,
+const NO_COSTS: Spending = { serviceCents: 0, partsCents: 0, fixedCents: 0, fuelCents: 0, totalCents: 0 };
+
+/** The twelve months up to the last one, as the server sends them, some of them with costs. */
+export const makeMonths = (last: string, costs: Record<string, Partial<Spending>> = {}): GarageCosts['byMonth'] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const month = new Date(Date.UTC(Number(last.slice(0, 4)), Number(last.slice(5)) - 12 + i)).toISOString().slice(0, 7);
+    return { month, ...NO_COSTS, ...costs[month] };
+  });
+
+export const EMPTY_COSTS: VehicleCosts & GarageCosts = {
+  totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0,
+  byYear: [], byMonth: makeMonths('2026-12'), lastTwelveMonths: NO_COSTS, twelveMonthsBefore: NO_COSTS, byServiceType: [], running: null, byVehicle: [],
 };
+
+export function makeEntry(patch: Partial<TimelineEntry> = {}): TimelineEntry {
+  return {
+    id: 't1',
+    kind: 'service',
+    title: 'Inspektion',
+    detail: null,
+    date: '2026-03-02',
+    mileageKm: 90_000,
+    estimated: false,
+    costCents: null,
+    path: '/vehicles/v1?tab=service',
+    ...patch,
+  };
+}
+
+export const EMPTY_TIMELINE: Timeline = { entries: [], years: [], readingDate: null, kmPerMonth: null };
 
 export interface MockData {
   auth?: AuthStatus;
@@ -212,7 +245,8 @@ export interface MockData {
   logs?: LogDetail[];
   reminders?: Reminder[];
   service?: ServiceEntry[];
-  costs?: VehicleCosts;
+  costs?: VehicleCosts & GarageCosts;
+  timeline?: Timeline;
   fixedCosts?: FixedCost[];
   codingScans?: CodingScan[];
   files?: StoredFile[];
@@ -338,6 +372,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
           purchasePriceCents: null,
           purchaseDate: null,
           invested: { purchaseCents: 0, partsCents: 0, serviceCents: 0, totalCents: 0 },
+          investedByDay: [],
           estimates: [],
         },
       );
@@ -386,7 +421,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     }
     const vehiclePartsMatch = /^\/api\/vehicles\/([^/]+)\/parts$/.exec(url);
     if (vehiclePartsMatch && method === 'GET') return json(vehicleParts.filter((p) => p.vehicleId === vehiclePartsMatch[1]));
-    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|fixed-costs|logs|fuel|fault-scans|coding-scans)/.exec(url);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|timeline|fixed-costs|logs|fuel|fault-scans|coding-scans)/.exec(url);
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
       service.push(created);
@@ -423,6 +458,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (kind === 'reminders') return json(reminders.filter((r) => r.vehicleId === vehicleId));
       if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
       if (kind === 'costs') return json(costs);
+      if (kind === 'timeline') return json(data.timeline ?? EMPTY_TIMELINE);
       if (kind === 'coding-scans') return json(data.codingScans ?? []);
       if (kind === 'fixed-costs') return json(fixedCosts);
       if (kind === 'fuel') return json(fuel);

@@ -16,7 +16,7 @@ const FUEL_OPTIONS = [['', 'Keine Angabe'], ...FUEL_TYPES.map((type) => [type, F
 
 export function VehicleFormPage() {
   const { id } = useParams();
-  const existing = useQuery({ ...queries.vehicle(id ?? ''), enabled: id !== undefined });
+  const existing = useQuery({ ...queries.vehicle(id ?? ''), enabled: id !== undefined, refetchOnMount: 'always' });
 
   if (id === undefined) return <VehicleForm />;
   if (existing.error && !existing.data) return <ErrorNotice error={existing.error} onRetry={existing.refetch} />;
