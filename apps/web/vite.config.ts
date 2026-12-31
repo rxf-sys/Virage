@@ -34,9 +34,10 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'framework', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
-            { name: 'overlays', test: /node_modules[\\/](react-aria|react-aria-components|react-stately|@react-aria|@react-stately|@internationalized)[\\/]/ },
-            // What most pages share, in one file: many small ones would be larger and need a request each.
-            { name: 'common', minShareCount: 8 },
+            // What only the search or a single page needs of it stays with them.
+            { name: 'overlays', test: /node_modules[\\/](react-aria|react-aria-components|react-stately|@react-aria|@react-stately|@internationalized)[\\/]/, minShareCount: 4 },
+            // What several pages share, in one file: many small ones would be larger and need a request each.
+            { name: 'common', minShareCount: 4 },
           ],
         },
       },

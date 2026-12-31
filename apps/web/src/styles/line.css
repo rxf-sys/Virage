@@ -1,0 +1,472 @@
+/* The vehicle page begins with the car on its odometer. What was lies on the ground behind it, what is due on the road ahead. */
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+/* From edge to edge. The component places everything in it and knows how high it is; only hints reach below it. */
+.line__stage {
+  position: relative;
+  margin: calc(-1 * var(--gap-top)) calc(50% - 50cqw) 0;
+  overflow-x: clip;
+  background: var(--stage);
+}
+
+/* The drawing of the line; the one of the car is further inside. */
+.line__stage > svg {
+  display: block;
+}
+
+.line__stage > svg path {
+  fill: none;
+}
+
+.line__stage > svg .line__page {
+  fill: var(--bg-content);
+}
+
+.line__year {
+  stroke: var(--hairline);
+}
+
+/* What it cost, in the colour of its kind. */
+.line__drop {
+  stroke: var(--event);
+  stroke-width: 3px;
+}
+
+/* From a date on the road to its name. */
+.line__leader {
+  stroke: var(--hairline-strong);
+  stroke-width: 1.5px;
+}
+
+.line__late {
+  stroke: var(--red);
+  stroke-width: 2px;
+}
+
+.line__track {
+  stroke: var(--label);
+  stroke-width: 5px;
+}
+
+.line__road {
+  stroke: var(--label);
+  stroke-width: 4px;
+  stroke-dasharray: 9 7;
+}
+
+.line__date,
+.line__today {
+  stroke: var(--bg-content);
+  stroke-width: 2.5px;
+}
+
+.line__date {
+  fill: var(--label);
+}
+
+.line__date--soon {
+  fill: var(--orange);
+}
+
+.line__today {
+  fill: var(--accent);
+  stroke-width: 3.5px;
+}
+
+.line__today--late {
+  fill: var(--red);
+}
+
+/* On the sand. */
+.line__head {
+  position: absolute;
+  top: var(--space-12);
+}
+
+.odometer {
+  --size: var(--text-odometer);
+
+  margin: 0;
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.028em;
+  white-space: nowrap;
+}
+
+.odometer__unit {
+  font-size: calc(var(--size) / 2);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.line__note {
+  margin: var(--space-8) 0 0;
+  color: var(--label-on-stage);
+}
+
+/* Numbers without room go to the next line, where nobody sees them. */
+.line__facts {
+  position: absolute;
+  top: var(--space-20);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-32);
+  height: 50px;
+  margin: 0;
+  overflow: hidden;
+}
+
+.line__fact {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+
+.line__fact dt {
+  order: 1;
+  font-size: var(--text-secondary);
+  line-height: 1.3;
+  color: var(--label-on-stage);
+}
+
+.line__fact dd {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.line__car {
+  position: absolute;
+}
+
+/* Everything in here is as far below the ground as its `top` says. */
+.line__ground {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+}
+
+/* What kind of entry it is, in the colours of its costs. A measurement is a ring, the purchase a square. */
+.event--service {
+  --event: var(--cost-service);
+}
+
+.event--part {
+  --event: var(--cost-parts);
+}
+
+.event--measurement,
+.event--purchase {
+  --event: var(--label);
+}
+
+.event {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--event);
+}
+
+.event--measurement {
+  background: var(--bg-content);
+  box-shadow: inset 0 0 0 2.5px var(--event);
+}
+
+.event--purchase {
+  border-radius: 0;
+}
+
+.line__mark {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
+.line__mark .event {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  outline: 2px solid var(--bg-content);
+  translate: -50% -50%;
+  transition: scale var(--duration-fast);
+}
+
+.line__mark[data-hovered],
+.line__mark[data-focus-visible] {
+  z-index: 1;
+}
+
+.line__mark[data-hovered] .event,
+.line__mark[data-focus-visible] .event,
+.line__mark[aria-expanded='true'] .event {
+  scale: 1.4;
+}
+
+/* On the side of the mark that has more room, which is half of the line at least. */
+.line__tip {
+  top: 0;
+  max-width: min(290px, calc(50cqw - var(--space-32)));
+  text-align: left;
+}
+
+.line__tip--right {
+  left: calc(100% + var(--space-4));
+}
+
+.line__tip--left {
+  right: calc(100% + var(--space-4));
+}
+
+/* The popover tells the same. */
+.line__mark[aria-expanded='true'] .line__tip {
+  display: none;
+}
+
+.line__entry {
+  display: grid;
+}
+
+.line__entry + .line__entry {
+  margin-top: var(--space-8);
+}
+
+.line__entry-title {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.line__sum {
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--hairline);
+}
+
+/* Names of the most expensive entries, of the years and of today. Lines may run through them, so they have a ground. */
+.line__label {
+  position: absolute;
+  font-size: var(--text-caption);
+  line-height: 18px;
+  background: var(--bg-content);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.line__label span,
+.line__year-name {
+  color: var(--label-2);
+}
+
+.line__year-name {
+  position: absolute;
+  display: grid;
+  font-size: var(--text-caption);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.line__year-name strong {
+  color: var(--label);
+  font-weight: 650;
+}
+
+.line__now {
+  position: absolute;
+  line-height: 20px;
+}
+
+.line__hint {
+  position: absolute;
+  top: var(--space-24);
+  margin: 0;
+  max-width: 320px;
+  font-size: var(--text-secondary);
+  color: var(--label-2);
+  text-wrap: pretty;
+}
+
+/* What is due: a name on the road that can be pressed. */
+.line__due {
+  position: absolute;
+  display: grid;
+  width: max-content;
+  padding: 0 var(--space-8) 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  line-height: 1.22;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.line__due > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line__due-title {
+  font-weight: 650;
+}
+
+.line__due--overdue .line__due-title {
+  color: var(--red);
+}
+
+.line__due[data-hovered] .line__due-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.line__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+
+.line__legend,
+.line__more {
+  font-size: var(--text-secondary);
+}
+
+.line__legend {
+  color: var(--label-2);
+}
+
+/* On phones, the line ends below the car and goes on downwards in two lists. */
+.shell--compact .line {
+  gap: var(--space-24);
+}
+
+.shell--compact .line__head {
+  inset-inline: var(--inset);
+  top: var(--space-8);
+}
+
+/* On narrow phones, the plate needs the room next to it. */
+.shell--compact .odometer {
+  --size: min(var(--text-odometer), 13cqw);
+}
+
+.shell--compact .line__head .plate {
+  position: absolute;
+  top: var(--space-12);
+  right: 0;
+}
+
+.shell--compact .line__note {
+  margin-top: var(--space-4);
+  font-size: var(--text-secondary);
+}
+
+.shell--compact .line__facts {
+  position: static;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-top: calc(-1 * var(--space-8));
+}
+
+.shell--compact .line .section {
+  gap: var(--space-8);
+}
+
+/* All kinds are on one line; the last ones may lie beyond the edge. */
+.shell--compact .line .chip-row {
+  flex-wrap: nowrap;
+  margin-inline: calc(-1 * var(--inset));
+  padding-inline: var(--inset);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shell--compact .line .chip {
+  flex: none;
+}
+
+/* A list along the line: the stops are on it, and it ends at the first and the last one. */
+.way .list {
+  --list-gap: var(--space-12);
+}
+
+.way .list__item {
+  position: relative;
+  border: 0;
+}
+
+.way .list__item::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 5.5px;
+  width: 3px;
+  background: var(--label);
+}
+
+/* Whole dashes only, so that they go on from one entry to the next. */
+.way--ahead .list__item::before {
+  background: linear-gradient(var(--label) 55%, transparent 0) 0 0 / 3px 11px no-repeat round;
+}
+
+.way .list__item:first-child::before {
+  top: 50%;
+}
+
+.way .list__item:last-child::before {
+  bottom: 50%;
+}
+
+.way .list__row {
+  position: relative;
+  padding-block: var(--space-8);
+}
+
+/* The buttons already keep the entries apart. */
+.way--ahead .list__row {
+  padding-block: var(--space-4);
+}
+
+.way .list__title {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.way__stop {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  outline: 3px solid var(--bg-content);
+  background: var(--event, var(--label));
+}
+
+.way__stop.event--measurement {
+  background: var(--bg-content);
+  box-shadow: inset 0 0 0 3px var(--event);
+}
+
+.way__stop.event--purchase {
+  border-radius: 0;
+}
+
+.way__stop.line__date--soon {
+  background: var(--orange);
+}
+
+.way__stop.line__date--overdue {
+  background: var(--red);
+}

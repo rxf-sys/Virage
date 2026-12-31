@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from '../../lib/format';
+import { formatDate, formatKm } from '../../lib/format';
 import { formatConsumption, formatLitres, formatPricePerLitre } from '../../lib/fuel';
 import { formatEuro } from '../../lib/money';
 import type { FuelEntry, FuelInterval } from '../../lib/types';
@@ -56,8 +56,8 @@ export function FuelList({ entries, intervals, busy, onDelete }: FuelListProps) 
             <ListText>
               {[
                 formatDate(e.date),
-                `${formatNumber(e.mileageKm)} km`,
-                interval ? `${formatConsumption(interval.litresPer100Km)} auf ${formatNumber(interval.distanceKm)} km` : null,
+                formatKm(e.mileageKm),
+                interval ? `${formatConsumption(interval.litresPer100Km)} auf ${formatKm(interval.distanceKm)}` : null,
                 e.station,
               ]
                 .filter(Boolean)

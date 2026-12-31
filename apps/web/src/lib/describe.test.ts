@@ -19,7 +19,7 @@ const change = (patch: Partial<Change>): Change => ({
 describe('formatFieldValue', () => {
   it('formats by field type', () => {
     expect(formatFieldValue('powerKw', 221)).toBe('221 kW');
-    expect(formatFieldValue('mileageKm', 98420)).toBe('98.420 km');
+    expect(formatFieldValue('mileageKm', 98420)).toBe('98.420\u00a0km');
     expect(nbsp(formatFieldValue('priceCents', 89_900))).toBe('899,00 €');
     expect(formatFieldValue('installedAt', '2026-05-01')).toBe('01.05.2026');
     expect(formatFieldValue('category', 'exhaust')).toBe('Abgasanlage');

@@ -1,7 +1,7 @@
 import { todayIso } from '@virage/shared';
 import type { Ref } from 'react';
 import { vehicleFacts } from '../../lib/facts';
-import { formatDate, formatNumber, vehicleTitle } from '../../lib/format';
+import { formatDate, formatKm, vehicleTitle } from '../../lib/format';
 import { formatConsumption, formatLitres } from '../../lib/fuel';
 import { photoSources } from '../../lib/images';
 import { formatEstimateDelta, formatEuro } from '../../lib/money';
@@ -46,7 +46,7 @@ export function DossierDocument({ dossier, options, ref }: DossierDocumentProps)
           <p className="dossier__eyebrow">Fahrzeugakte</p>
           <h1 id="dossier-title">{vehicleTitle(v)}</h1>
           <p className="muted">
-            {[v.licensePlate, v.mileageKm !== null ? `${formatNumber(v.mileageKm)} km` : null].filter(Boolean).join(' · ')}
+            {[v.licensePlate, v.mileageKm !== null ? formatKm(v.mileageKm) : null].filter(Boolean).join(' · ')}
             {' · '}Stand {formatDate(todayIso())}
           </p>
         </div>
@@ -145,7 +145,7 @@ export function DossierDocument({ dossier, options, ref }: DossierDocumentProps)
                     <td>{p.partNumber ?? '–'}</td>
                     <td>
                       {formatDate(p.installedAt)}
-                      {p.installedMileageKm !== null && ` · ${formatNumber(p.installedMileageKm)} km`}
+                      {p.installedMileageKm !== null && ` · ${formatKm(p.installedMileageKm)}`}
                     </td>
                     <td>{p.needsApproval ? 'nötig' : '–'}</td>
                     <td className="num">{p.priceCents !== null ? formatEuro(p.priceCents * p.quantity) : '–'}</td>
@@ -205,7 +205,7 @@ export function DossierDocument({ dossier, options, ref }: DossierDocumentProps)
                       {s.title}
                       {s.title !== SERVICE_TYPE_LABELS[s.type] && <span className="muted"> · {SERVICE_TYPE_LABELS[s.type]}</span>}
                     </td>
-                    <td>{s.mileageKm !== null ? `${formatNumber(s.mileageKm)} km` : '–'}</td>
+                    <td>{s.mileageKm !== null ? formatKm(s.mileageKm) : '–'}</td>
                     <td>{s.workshop ?? '–'}</td>
                     <td className="num">{s.costCents !== null ? formatEuro(s.costCents) : '–'}</td>
                   </tr>

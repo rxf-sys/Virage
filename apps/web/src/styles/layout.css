@@ -193,7 +193,7 @@ html:has(.shell--compact .tabs) {
 
 .shell--compact .content {
   min-height: 100dvh;
-  padding-bottom: calc(var(--tabbar-height) + var(--space-32));
+  padding-bottom: calc(var(--tabbar-height) + var(--space-20));
 }
 
 /* Long lines and wide charts are hard to read, so the content stops growing. */
@@ -242,7 +242,8 @@ html:has(.shell--compact .tabs) {
 .header__title {
   grid-area: title;
   display: grid;
-  grid-template-columns: minmax(0, auto) auto;
+  /* The last column takes what the line below is longer. */
+  grid-template-columns: minmax(0, auto) auto 1fr;
   justify-content: start;
   min-width: 0;
   padding-block: var(--space-4);

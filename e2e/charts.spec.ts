@@ -75,6 +75,32 @@ test('a comparison shows the difference next to the values', async ({ page }) =>
   expect(badge.y + badge.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
 });
 
+test('the tables behind the charts of a car show every column', async ({ page, isMobile }) => {
+  const { golf } = readIds();
+  await page.route(`**/api/vehicles/${golf}/value`, async (route) => {
+    const response = await route.fetch();
+    const value = (await response.json()) as { estimates: { source: string | null }[] };
+    for (const estimate of value.estimates) estimate.source = 'DAT-Gutachten beim Autohaus';
+    await route.fulfill({ response, json: value });
+  });
+  await page.goto(`/vehicles/${golf}`, { waitUntil: 'networkidle' });
+  const asTable = page.getByRole('button', { name: 'Als Tabelle' });
+  for (const [figure, name] of [
+    ['Kosten', 'Kosten nach Art'],
+    ['Verbrauch', 'Tankfüllungen'],
+    ['Wert', 'Schätzwerte'],
+  ] as const) {
+    // On phones, one chart at a time.
+    if (isMobile) await page.getByRole('radiogroup', { name: 'Auswertung' }).getByText(figure).click();
+    await asTable.first().click();
+    const table = page.getByRole('region', { name });
+    for (const width of isMobile ? [360, 393] : [1000, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect.soft(await table.evaluate((element) => element.scrollWidth - element.clientWidth), `${name} at ${width} px`).toBe(0);
+    }
+  }
+});
+
 test('charts that are added have the right width from the start', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto('/live');

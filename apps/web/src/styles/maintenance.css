@@ -1,4 +1,45 @@
-/* Maintenance: reminders, service book and costs. */
+/* Maintenance: what comes up next, what is folded away, and receipts. */
+
+/* Buttons of the same width below each other, also where a "…" is missing after one of them. */
+.upcoming {
+  --action: 104px;
+  --menu: 30px;
+}
+
+.shell--compact .upcoming {
+  --action: var(--touch-target);
+  --menu: 32px;
+}
+
+.upcoming__sign {
+  display: flex;
+  color: var(--tone);
+}
+
+.upcoming__note {
+  font-size: var(--text-secondary);
+  font-variant-numeric: normal;
+  color: var(--label-2);
+}
+
+.upcoming .list__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: var(--space-16);
+}
+
+.shell--compact .upcoming .list__actions {
+  margin-left: var(--space-12);
+}
+
+.upcoming--editable .list__actions {
+  min-width: calc(var(--action) + var(--space-4) + var(--menu));
+}
+
+.upcoming .btn--small {
+  min-width: var(--action);
+}
 
 .disclosure summary {
   width: fit-content;
@@ -8,73 +49,6 @@
 
 .disclosure[open] > summary {
   margin-bottom: var(--space-12);
-}
-
-.service-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--gap-section) var(--space-48);
-  align-items: start;
-}
-
-/* With the sidebar next to them, two columns would be too narrow for both. */
-@media (max-width: 1160px) {
-  .service-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.costs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-24);
-}
-
-.cost-years {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.cost-year {
-  display: grid;
-  grid-template-columns: 44px 1fr auto;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.cost-year__label {
-  color: var(--label-2);
-}
-
-.cost-year__bar {
-  display: flex;
-  gap: var(--space-2);
-  height: 14px;
-  animation: bar-in var(--duration-slow) var(--ease-out) calc(var(--index) * var(--stagger)) both;
-}
-
-.cost-year__bar > :last-child {
-  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
-}
-
-@keyframes bar-in {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
-.cost-year__value {
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
 }
 
 /* Photo of a receipt at the top of a form. */

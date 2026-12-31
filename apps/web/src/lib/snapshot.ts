@@ -33,6 +33,8 @@ export const snapshotTime = () => read()?.savedAt;
 
 export function restoreSnapshot(client: QueryClient) {
   for (const [key, data, updatedAt] of read()?.entries ?? []) client.setQueryData(key, data, { updatedAt });
+  // Something may have changed since, even if it was saved a moment ago.
+  void client.invalidateQueries({ refetchType: 'none' });
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Link, useViewTransitionState } from 'react-router';
 import { carSize } from '../lib/bodies';
-import { formatNumber, kwToPs, vehicleName } from '../lib/format';
+import { formatKm, kwToPs, vehicleName } from '../lib/format';
 import { arrange } from '../lib/lineup';
 import type { Vehicle } from '../lib/types';
 import { useElementWidth } from '../lib/useElementWidth';
@@ -18,7 +18,7 @@ function Slot({ vehicle, scale }: { vehicle: Vehicle; scale: number }) {
   const path = `/vehicles/${vehicle.id}`;
   const opening = useViewTransitionState(path);
   const inspection = useInspection(vehicle.id);
-  const facts = [vehicle.mileageKm !== null && `${formatNumber(vehicle.mileageKm)} km`, vehicle.powerKw !== null && `${kwToPs(vehicle.powerKw)} PS`];
+  const facts = [vehicle.mileageKm !== null && formatKm(vehicle.mileageKm), vehicle.powerKw !== null && `${kwToPs(vehicle.powerKw)} PS`];
   return (
     <li className="lineup__slot">
       <CarPicture vehicle={vehicle} scale={scale} moves={opening} />

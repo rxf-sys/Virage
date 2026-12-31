@@ -6,6 +6,7 @@ import {
   DOCUMENT_CATEGORY_LABELS,
   SERVICE_TYPES,
   SERVICE_TYPE_LABELS,
+  type Reminder,
   type ServiceCreate,
   type ServiceReceipt,
   type ServiceType,
@@ -22,16 +23,18 @@ const RECEIPT_LABELS = { type: 'Art', title: 'Bezeichnung', date: 'Datum', milea
 interface ServiceEntryFormProps {
   /** Vehicles to choose from; without them the entry belongs to the vehicle of the page. */
   vehicles?: Vehicle[];
+  /** The reminder that the entry completes. */
+  reminder?: Reminder;
   /** Documents that can be attached as invoice or report. */
   documents?: StoredFile[];
   /** `vehicleId` is empty without `vehicles`. */
   onSubmit: (vehicleId: string, input: ServiceCreate) => Promise<unknown>;
 }
 
-export function ServiceEntryForm({ vehicles, documents = [], onSubmit }: ServiceEntryFormProps) {
+export function ServiceEntryForm({ vehicles, reminder, documents = [], onSubmit }: ServiceEntryFormProps) {
   const [vehicleId, setVehicleId] = useState(vehicles?.[0]?.id ?? '');
-  const [type, setType] = useState<ServiceType>('oil');
-  const [title, setTitle] = useState('');
+  const [type, setType] = useState<ServiceType>(reminder?.type ?? 'oil');
+  const [title, setTitle] = useState(reminder?.title ?? '');
   const [date, setDate] = useState(todayIso());
   const [mileage, setMileage] = useState('');
   const [cost, setCost] = useState('');
@@ -47,6 +50,7 @@ export function ServiceEntryForm({ vehicles, documents = [], onSubmit }: Service
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) next.date = 'Bitte ein Datum wählen.';
     if (costCents === undefined) next.cost = 'Bitte einen Betrag wie 149,90 eingeben.';
     if (mileageKm === undefined) next.mileage = 'Bitte eine ganze Zahl eingeben.';
+    if (mileageKm === null && reminder?.intervalKm) next.mileage = 'Bitte den Kilometerstand eintragen. Davon hängt der nächste Termin ab.';
     if (vehicles && !vehicleId) next.vehicle = 'Bitte ein Fahrzeug wählen.';
     setErrors(next);
     if (Object.keys(next).length > 0) return undefined;
@@ -60,6 +64,7 @@ export function ServiceEntryForm({ vehicles, documents = [], onSubmit }: Service
         workshop: workshop.trim() || null,
         notes: notes.trim() || null,
         fileId: fileId || null,
+        ...(reminder && { reminderId: reminder.id }),
       });
   }
 
@@ -74,7 +79,7 @@ export function ServiceEntryForm({ vehicles, documents = [], onSubmit }: Service
   }
 
   return (
-    <SheetForm submitLabel="Eintragen" note="Passende Erinnerungen werden automatisch zurückgesetzt." onSubmit={submit}>
+    <SheetForm submitLabel="Eintragen" note={reminder ? undefined : 'Passende Erinnerungen werden automatisch zurückgesetzt.'} onSubmit={submit}>
       <ReceiptPhoto kind="service" labels={RECEIPT_LABELS} onRead={fill} />
       {vehicles && (
         <SelectField label="Fahrzeug" options={vehicles.map((v) => [v.id, vehicleTitle(v)] as const)} value={vehicleId} onChange={setVehicleId} error={errors.vehicle} />

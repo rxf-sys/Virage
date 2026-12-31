@@ -17,19 +17,6 @@ img.car {
   overflow: visible;
 }
 
-/* The ground of a single car: sand from the header down to a line. */
-.stage {
-  display: flex;
-  justify-content: center;
-  margin-top: calc(-1 * var(--gap-top));
-  padding-top: var(--space-32);
-  border-bottom: 5px solid var(--label);
-}
-
-.shell--compact .stage {
-  padding-top: var(--space-12);
-}
-
 /* Garage: all cars to one scale. The component knows the height of the sand, the names are below it on the page. */
 .lineup {
   display: flex;
@@ -176,9 +163,15 @@ img.car {
   font-size: var(--text-caption);
 }
 
+/* The names next to several of them begin on one line. */
+.plate-column {
+  display: inline-block;
+  min-width: 104px;
+  padding-right: var(--space-12);
+}
+
 /* Above the title of an entry. */
-.list__overline .plate,
-.project-card__vehicle .plate {
+.list__overline .plate {
   margin-bottom: var(--space-4);
 }
 

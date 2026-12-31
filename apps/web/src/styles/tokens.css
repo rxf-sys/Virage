@@ -84,6 +84,7 @@
   --radius-pill: 999px;
 
   /* Type scale. Components never set sizes of their own. */
+  --text-odometer: 60px;
   --text-figure: 36px;
   --text-large-title: 27px;
   --text-title: 21px;
@@ -188,6 +189,7 @@
 /* The same condition as in lib/useMediaQuery.ts. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   :root {
+    --text-odometer: 50px;
     --text-large-title: 23px;
     --inset: 18px;
     --gap-top: 26px;

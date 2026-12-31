@@ -13,12 +13,63 @@
   font-size: var(--text-title);
 }
 
+/* Leads to the page about it. */
+.section h2 > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.section h2 > a::after {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: var(--space-8);
+  border: solid var(--label-3);
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+  translate: 0 -2px;
+  transition: translate var(--duration-fast) var(--ease-out);
+}
+
+.section h2 > a:hover::after {
+  border-color: var(--accent);
+  translate: 2px -2px;
+}
+
 .section__header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-8) var(--space-16);
+}
+
+/* With a sentence below the heading, the controls stay next to the heading, or move below both. */
+.section__header:has(.section__lead) {
+  align-items: flex-start;
+}
+
+/* Rather two lines than controls on a line of their own. */
+.section__heading {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.section__heading:has(.section__lead) {
+  flex-basis: 220px;
+}
+
+.section__lead {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--label-2);
+  text-wrap: pretty;
+}
+
+.section__lead strong {
+  color: var(--label);
+  font-weight: 650;
 }
 
 .section__subtitle {
@@ -31,6 +82,99 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
+}
+
+/* A section that only shows its heading at first. Several of them below each other read as one list. */
+.fold {
+  border-top: 1px solid var(--hairline);
+}
+
+.fold:last-child,
+.fold:not(:has(+ .fold)) {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.fold + .fold {
+  margin-top: calc(-1 * var(--gap-section));
+}
+
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold summary h2 {
+  flex: 1;
+  font-size: var(--text-headline);
+}
+
+/* Turns with the section, like the arrow of a row that leads elsewhere. */
+.fold summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-4);
+  border: solid var(--label-3);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--duration-base) var(--ease-out);
+}
+
+.fold[open] > summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+.fold__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding-bottom: var(--space-20);
+}
+
+/* Two sections side by side, the first one a little wider. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--gap-section) var(--space-48);
+  align-items: start;
+}
+
+.columns--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.columns > .columns__all {
+  grid-column: 1 / -1;
+}
+
+/* Several sections below each other in one of the columns. */
+.columns__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-section);
+  min-width: 0;
+}
+
+/* The headings side by side are on one line, whatever else is in their row. */
+@container (min-width: 881px) {
+  .columns .section__header {
+    align-items: flex-start;
+  }
+}
+
+@container (max-width: 880px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Segmented control */
@@ -91,6 +235,16 @@
   min-height: 26px;
   padding: 0 var(--space-8);
   font-size: var(--text-caption);
+}
+
+/* As wide as the page, all parts alike. */
+.segmented--wide {
+  display: flex;
+  align-self: stretch;
+}
+
+.segmented--wide .segmented__item {
+  flex: 1;
 }
 
 /* List: rows between hairlines, as wide as the column. */
@@ -210,16 +364,22 @@
   margin-left: var(--space-8);
 }
 
-/* A "…" in every row is quiet until it is needed. Its symbol ends where the hairline does. */
-.list__actions .btn--icon {
-  margin-right: calc(-1 * var(--space-8));
+/* A "…" in every row is quiet until it is needed. */
+.list__actions .btn--icon,
+.table__actions .btn--icon {
   border-color: transparent;
   color: var(--label-2);
 }
 
-.list__actions .btn--icon:hover {
+.list__actions .btn--icon:hover,
+.table__actions .btn--icon:hover {
   background: var(--fill-strong);
   color: var(--label);
+}
+
+/* Its symbol ends where the hairline does. */
+.list__actions .btn--icon {
+  margin-right: calc(-1 * var(--space-8));
 }
 
 .list__more {
@@ -301,6 +461,46 @@
   white-space: nowrap;
 }
 
+/* What the row is about, and in a line below it what else there is to know. */
+.table .table__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.table__line {
+  display: block;
+  font-size: var(--text-secondary);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--label-2);
+}
+
+.table__note {
+  color: var(--label-2);
+}
+
+.table__date {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table .table__actions {
+  width: 1px;
+  padding-block: 0;
+}
+
+/* A number ends where the text after it would begin. */
+.table .num + :not(.num, .table__actions) {
+  padding-left: var(--space-16);
+}
+
+/* Columns that can be done without. */
+@container (max-width: 720px) {
+  .table__minor {
+    display: none;
+  }
+}
+
 /* Headline numbers side by side, each above its name. */
 .metrics {
   margin: 0;
@@ -310,7 +510,6 @@
 }
 
 .metric {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -339,13 +538,6 @@
   color: var(--label-2);
 }
 
-/* The whole figure can be pressed, not only the number. */
-.metric__link::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--space-8));
-}
-
 /* States. The colours belong to StatusPill.tsx, which picks one for each state. */
 .tone--red {
   --tone: var(--red);
@@ -369,14 +561,19 @@
   font-weight: 600;
 }
 
+/* Stands on the line of the text next to it. */
 .status-pill {
   flex: none;
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-4);
   width: fit-content;
   font-size: var(--text-secondary);
   white-space: nowrap;
+}
+
+.status-pill svg {
+  align-self: center;
 }
 
 .status-text svg {

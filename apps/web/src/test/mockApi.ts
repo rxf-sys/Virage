@@ -27,6 +27,8 @@ import type {
   ShoppingItem,
   StockItem,
   StoredFile,
+  Timeline,
+  TimelineEntry,
   Vehicle,
   VehicleCosts,
   VehicleValue,
@@ -207,6 +209,23 @@ export const EMPTY_COSTS: VehicleCosts & GarageCosts = {
   byYear: [], year: 2026, byMonth: [], byServiceType: [], running: null, byVehicle: [],
 };
 
+export function makeEntry(patch: Partial<TimelineEntry> = {}): TimelineEntry {
+  return {
+    id: 't1',
+    kind: 'service',
+    title: 'Inspektion',
+    detail: null,
+    date: '2026-03-02',
+    mileageKm: 90_000,
+    estimated: false,
+    costCents: null,
+    path: '/vehicles/v1?tab=service',
+    ...patch,
+  };
+}
+
+export const EMPTY_TIMELINE: Timeline = { entries: [], years: [], readingDate: null, kmPerMonth: null };
+
 export interface MockData {
   auth?: AuthStatus;
   passkeys?: Passkey[];
@@ -217,6 +236,7 @@ export interface MockData {
   reminders?: Reminder[];
   service?: ServiceEntry[];
   costs?: VehicleCosts & GarageCosts;
+  timeline?: Timeline;
   fixedCosts?: FixedCost[];
   codingScans?: CodingScan[];
   files?: StoredFile[];
@@ -391,7 +411,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
     }
     const vehiclePartsMatch = /^\/api\/vehicles\/([^/]+)\/parts$/.exec(url);
     if (vehiclePartsMatch && method === 'GET') return json(vehicleParts.filter((p) => p.vehicleId === vehiclePartsMatch[1]));
-    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|fixed-costs|logs|fuel|fault-scans|coding-scans)/.exec(url);
+    const sub = /^\/api\/vehicles\/([^/]+)\/(projects|versions|changes|compare|reminders|service|costs|timeline|fixed-costs|logs|fuel|fault-scans|coding-scans)/.exec(url);
     if (sub && method === 'POST' && sub[2] === 'service') {
       const created = { ...body, id: `s${service.length + 1}`, vehicleId: sub[1] };
       service.push(created);
@@ -428,6 +448,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
       if (kind === 'reminders') return json(reminders.filter((r) => r.vehicleId === vehicleId));
       if (kind === 'service') return json(service.filter((e) => e.vehicleId === vehicleId));
       if (kind === 'costs') return json(costs);
+      if (kind === 'timeline') return json(data.timeline ?? EMPTY_TIMELINE);
       if (kind === 'coding-scans') return json(data.codingScans ?? []);
       if (kind === 'fixed-costs') return json(fixedCosts);
       if (kind === 'fuel') return json(fuel);

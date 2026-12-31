@@ -10,16 +10,15 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { Sheet } from '../components/Sheet';
 import { MileageForm } from '../components/vehicle/MileageForm';
 import { ChangeLog } from '../components/vehicle/ChangeLog';
-import { VehicleCodings } from '../components/vehicle/VehicleCodings';
 import { VehicleCosts } from '../components/vehicle/VehicleCosts';
 import { VehicleDocuments } from '../components/vehicle/VehicleDocuments';
 import { VehicleFixedCosts } from '../components/vehicle/VehicleFixedCosts';
 import { VehicleFuel } from '../components/vehicle/VehicleFuel';
-import { VehicleLogs } from '../components/vehicle/VehicleLogs';
-import { VehicleReminders, VehicleServiceBook } from '../components/vehicle/VehicleMaintenance';
+import { VehicleServiceBook, VehicleUpcoming } from '../components/vehicle/VehicleMaintenance';
 import { VehicleOverview } from '../components/vehicle/VehicleOverview';
 import { VehiclePerformance } from '../components/vehicle/VehiclePerformance';
 import { VehicleProjects } from '../components/vehicle/VehicleProjects';
+import { VehicleRecordings } from '../components/vehicle/VehicleRecordings';
 import { VehicleValue } from '../components/vehicle/VehicleValue';
 import { VehicleVersions } from '../components/vehicle/VehicleVersions';
 import { VehicleWishlist } from '../components/vehicle/VehicleWishlist';
@@ -29,6 +28,7 @@ import { submitEntry } from '../lib/outbox';
 import { queries } from '../lib/queries';
 import { useAction } from '../lib/useAction';
 import { useInspection } from '../lib/useInspection';
+import { useCompactLayout } from '../lib/useMediaQuery';
 import { resolveTab, type VehicleTab, VEHICLE_TABS } from '../lib/vehicleTabs';
 
 export function VehiclePage() {
@@ -43,6 +43,8 @@ export function VehiclePage() {
   const v = vehicle.data ?? queryClient.getQueryData(queries.vehicles().queryKey)?.find((entry) => entry.id === id);
   const files = useQuery(queries.vehicleFiles(id));
   const inspection = useInspection(id);
+  // On phones, the overview begins with the plate itself and has the facts further down.
+  const introducesItself = useCompactLayout() && tab === 'overview';
   const { busy, error, run } = useAction();
   const [enteringMileage, setEnteringMileage] = useState(false);
 
@@ -68,8 +70,8 @@ export function VehiclePage() {
       <PageHeader
         back={{ to: '/', label: 'Garage' }}
         title={vehicleName(v)}
-        badge={v.licensePlate && <LicensePlate plate={v.licensePlate} inspection={inspection} />}
-        description={[v.make, v.engineCode, v.gearbox, v.colorName].filter(Boolean).join(' · ')}
+        badge={!introducesItself && v.licensePlate && <LicensePlate plate={v.licensePlate} inspection={inspection} />}
+        description={!introducesItself && [v.make, v.engineCode, v.gearbox, v.colorName].filter(Boolean).join(' · ')}
         tabs={<SegmentedControl kind="tabs" label="Bereiche" options={VEHICLE_TABS} value={tab} onChange={selectTab} panelId="vehicle-panel" />}
         menu={{
           label: 'Aktionen für das Fahrzeug',
@@ -112,7 +114,7 @@ export function VehiclePage() {
       <QueryError query={files} />
 
       <div id="vehicle-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="page">
-        {tab === 'overview' && <VehicleOverview vehicle={v} files={allFiles} />}
+        {tab === 'overview' && <VehicleOverview vehicle={v} files={allFiles} onEnterMileage={() => setEnteringMileage(true)} />}
         {tab === 'build' && (
           <>
             <VehicleProjects vehicleId={v.id} />
@@ -124,7 +126,7 @@ export function VehiclePage() {
         )}
         {tab === 'service' && (
           <>
-            <VehicleReminders vehicleId={v.id} />
+            <VehicleUpcoming vehicle={v} documents={documents} />
             <VehicleServiceBook vehicleId={v.id} documents={documents} />
             <VehicleFuel vehicleId={v.id} />
             <VehicleFixedCosts vehicle={v} />
@@ -133,10 +135,11 @@ export function VehiclePage() {
         )}
         {tab === 'data' && (
           <>
-            <VehicleLogs vehicleId={v.id} />
+            <div className="columns columns--even">
+              <VehicleFaults vehicleId={v.id} />
+              <VehicleRecordings vehicleId={v.id} />
+            </div>
             <VehiclePerformance vehicleId={v.id} />
-            <VehicleFaults vehicleId={v.id} />
-            <VehicleCodings vehicleId={v.id} />
             <VehicleDocuments vehicleId={v.id} documents={documents} />
           </>
         )}

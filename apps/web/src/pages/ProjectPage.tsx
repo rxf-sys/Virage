@@ -102,7 +102,7 @@ export function ProjectPage() {
         {p.status !== 'done' && <p className="muted">Beim Abschließen speichert Virage den Stand des Fahrzeugs als neue Version.</p>}
       </section>
 
-      <ProjectParts projectId={p.id} parts={p.parts} />
+      <ProjectParts project={p} parts={p.parts} />
     </div>
   );
 }

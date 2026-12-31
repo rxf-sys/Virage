@@ -14,9 +14,10 @@ interface VehiclePhotosProps {
   vehicleId: string;
   photos: StoredFile[];
   coverFileId: string | null;
+  folded?: boolean;
 }
 
-export function VehiclePhotos({ vehicleId, photos, coverFileId }: VehiclePhotosProps) {
+export function VehiclePhotos({ vehicleId, photos, coverFileId, folded }: VehiclePhotosProps) {
   const { busy, error, run } = useAction();
 
   const upload = (files: File[]) =>
@@ -27,6 +28,7 @@ export function VehiclePhotos({ vehicleId, photos, coverFileId }: VehiclePhotosP
   return (
     <Section
       title="Fotos"
+      folded={folded}
       error={error}
       // Without HEIC in the list, iPhones convert their photos to JPEG, which every browser can show.
       actions={<FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onFiles={upload} />}

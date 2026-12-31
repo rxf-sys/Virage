@@ -1,5 +1,5 @@
 import { FIXED_COST_LABELS } from './fixedCosts';
-import { formatDate, formatNumber } from './format';
+import { formatDate, formatKm, formatNumber } from './format';
 import { formatLitres } from './fuel';
 import { formatEuro } from './money';
 import {
@@ -92,7 +92,7 @@ export function formatFieldValue(field: string, value: unknown, entity?: Change[
     case 'lastDoneKm':
     case 'dueKm':
     case 'intervalKm':
-      return `${formatNumber(Number(value))} km`;
+      return formatKm(Number(value));
     case 'budgetCents':
     case 'priceCents':
     case 'costCents':

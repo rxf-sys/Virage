@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useShell } from '../app/shell';
-import { AddLabel } from '../components/AddLabel';
+import { ActionLabel } from '../components/ActionLabel';
 import { BackupNotice } from '../components/backup/BackupNotice';
 import { EmptyState } from '../components/EmptyState';
 import { GarageLineup } from '../components/GarageLineup';
@@ -26,7 +26,7 @@ export function GaragePage() {
         add={
           vehicles?.length ? (
             <Link to="/vehicles/new" className="btn btn--primary">
-              <AddLabel>Fahrzeug hinzufügen</AddLabel>
+              <ActionLabel>Fahrzeug hinzufügen</ActionLabel>
             </Link>
           ) : undefined
         }

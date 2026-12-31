@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { PARTS_ITEM } from '../app/navigation';
-import { AddLabel } from '../components/AddLabel';
+import { ActionLabel } from '../components/ActionLabel';
 import { EmptyState } from '../components/EmptyState';
-import { List } from '../components/List';
 import { QueryError } from '../components/QueryError';
 import { PageHeader } from '../components/PageHeader';
-import { ProjectCard } from '../components/ProjectCard';
+import { ProjectList } from '../components/projects/ProjectList';
 import { Section } from '../components/Section';
-import { queries } from '../lib/queries';
+import { vehicleName } from '../lib/format';
 import { formatEuro } from '../lib/money';
-import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from '../lib/types';
+import { queries } from '../lib/queries';
 
 export function ProjectsPage() {
   const projects = useQuery(queries.projects());
@@ -31,13 +30,14 @@ export function ProjectsPage() {
         add={
           hasVehicles && list.length > 0 ? (
             <Link to="/projects/new" className="btn btn--primary">
-              <AddLabel>Neues Projekt</AddLabel>
+              <ActionLabel>Neues Projekt</ActionLabel>
             </Link>
           ) : undefined
         }
         menu={{ label: 'Weitere Aktionen', items: [{ label: PARTS_ITEM.label, href: PARTS_ITEM.to, prominent: true }] }}
       />
       <QueryError query={projects} />
+      <QueryError query={vehicles} />
       {projects.isPending && <p className="muted">Lade Projekte …</p>}
       {projects.data && list.length === 0 && vehicles.data && (
         <EmptyState
@@ -60,16 +60,12 @@ export function ProjectsPage() {
             : 'Projekte gehören zu einem Fahrzeug. Lege zuerst ein Fahrzeug an.'}
         </EmptyState>
       )}
-      {PROJECT_STATUSES.map((status) => {
-        const group = list.filter((p) => p.status === status);
-        if (group.length === 0) return null;
+      {vehicles.data?.map((vehicle) => {
+        const own = list.filter(({ vehicleId }) => vehicleId === vehicle.id);
+        if (own.length === 0) return null;
         return (
-          <Section key={status} title={PROJECT_STATUS_LABELS[status]}>
-            <List>
-              {group.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
-            </List>
+          <Section key={vehicle.id} title={vehicleName(vehicle)} to={`/vehicles/${vehicle.id}?tab=build`}>
+            <ProjectList projects={own} />
           </Section>
         );
       })}

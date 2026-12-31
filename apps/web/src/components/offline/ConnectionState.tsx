@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { formatDate, formatNumber, vehicleTitle } from '../../lib/format';
+import { formatDate, formatKm, vehicleTitle } from '../../lib/format';
 import { formatLitres } from '../../lib/fuel';
 import { formatEuro } from '../../lib/money';
 import { discardEntry, flushOutbox, type OutboxEntry, useOutbox } from '../../lib/outbox';
@@ -22,7 +22,7 @@ function describeEntry(entry: OutboxEntry): string {
     case 'service':
       return [formatDate(entry.input.date), entry.input.title].join(' · ');
     case 'mileage':
-      return `${formatNumber(entry.input.mileageKm)} km`;
+      return formatKm(entry.input.mileageKm);
   }
 }
 

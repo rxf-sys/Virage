@@ -15,7 +15,7 @@ interface PageHeaderProps {
   tabs?: ReactNode;
   /** Something to press right away. */
   actions?: ReactNode;
-  /** The button that adds something to the page, with an `AddLabel`. */
+  /** The button that adds something to the page, with an `ActionLabel`. */
   add?: ReactNode;
   menu?: {
     label: string;

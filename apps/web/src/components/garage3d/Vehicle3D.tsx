@@ -26,11 +26,13 @@ interface Vehicle3DProps {
   models: StoredFile[];
   /** Colour of the default car. */
   paint?: string;
+  /** On phones, where opening the section also opens the scene. */
+  folded?: boolean;
 }
 
 type Form = { kind: 'create'; position: Vec3 } | { kind: 'edit'; hotspot: Hotspot };
 
-export function Vehicle3D({ vehicleId, models, paint }: Vehicle3DProps) {
+export function Vehicle3D({ vehicleId, models, paint, folded }: Vehicle3DProps) {
   const hotspots = useQuery(queries.vehicleHotspots(vehicleId));
   const parts = useQuery(queries.vehicleParts(vehicleId));
   const [opened, setOpened] = useState(false);
@@ -84,6 +86,8 @@ export function Vehicle3D({ vehicleId, models, paint }: Vehicle3DProps) {
   return (
     <Section
       title="3D-Ansicht"
+      folded={folded}
+      onUnfold={() => setOpened(true)}
       query={hotspots}
       error={error}
       actions={

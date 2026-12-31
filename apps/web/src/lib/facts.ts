@@ -1,4 +1,4 @@
-import { formatDate, formatNumber, kwToPs } from './format';
+import { formatDate, formatKm, formatNumber, kwToPs } from './format';
 import { BODY_TYPE_LABELS, FUEL_TYPE_LABELS, type Vehicle } from './types';
 
 /** What identifies and describes the car, on its overview below the key figures. */
@@ -19,6 +19,6 @@ export function masterData(v: Vehicle): [string, string][] {
 /** Everything about the car for the printed dossier. */
 export const vehicleFacts = (v: Vehicle): [string, string][] => [
   ['Leistung', v.powerKw ? `${v.powerKw} kW · ${kwToPs(v.powerKw)} PS` : '–'],
-  ['Kilometerstand', v.mileageKm !== null ? `${formatNumber(v.mileageKm)} km` : '–'],
+  ['Kilometerstand', v.mileageKm !== null ? formatKm(v.mileageKm) : '–'],
   ...masterData(v),
 ];

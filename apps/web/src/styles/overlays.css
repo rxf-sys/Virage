@@ -10,12 +10,12 @@
 }
 
 .overlay[data-entering],
-.menu-popover[data-entering] {
+.popover[data-entering] {
   animation: overlay-in var(--duration-base) var(--ease-out);
 }
 
 .overlay[data-exiting],
-.menu-popover[data-exiting] {
+.popover[data-exiting] {
   animation: overlay-in var(--duration-fast) reverse ease-in;
 }
 
@@ -150,14 +150,52 @@
   flex: 1;
 }
 
-/* Menu */
-.menu-popover {
+/* Next to what it belongs to: a menu, or more about an entry. */
+.popover {
   min-width: 200px;
   max-width: 340px;
   border-radius: var(--radius-m);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-overlay);
 }
+
+.popover__content {
+  display: grid;
+  gap: var(--space-4);
+  max-height: inherit;
+  padding: var(--space-12) var(--space-16);
+  overflow-y: auto;
+  outline: none;
+  font-size: var(--text-secondary);
+}
+
+.popover__content .btn {
+  justify-self: start;
+  margin-top: var(--space-8);
+}
+
+/* While something is being pointed at. */
+.tip {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  width: max-content;
+  max-width: min(290px, 100%);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-m);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-secondary);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.tip__note {
+  color: var(--label-2);
+}
+
+/* Menu */
 
 .menu {
   max-height: inherit;
@@ -434,8 +472,8 @@
     flex-direction: column-reverse;
   }
 
-  /* Buttons that add something are a plus sign here; their words stay for screen readers. */
-  .add-label__text {
+  /* Buttons that recur are only a symbol here; their words stay for screen readers. */
+  .action-label__text {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -443,18 +481,18 @@
     clip-path: inset(50%);
   }
 
-  .btn:has(.add-label) {
+  .btn:has(.action-label) {
     width: var(--touch-target);
     padding: 0;
   }
 }
 
-.add-label {
+.action-label {
   display: inline-flex;
 }
 
 @media (min-width: 821px) and (min-height: 501px), (min-width: 821px) and (pointer: fine) {
-  .add-label svg {
+  .action-label svg {
     display: none;
   }
 }
