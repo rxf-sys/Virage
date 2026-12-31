@@ -1,6 +1,6 @@
 # Virage – Upgrade-Plan v4
 
-Stand: 30.12.2026 · Status: Phase 6 und Teil 7a umgesetzt und abgenommen, 7b in Arbeit. Phase 8 bis 11 warten auf Freigabe. Plan v3 ist vollständig umgesetzt (PRs #20 bis #25), die Phasen zählen deshalb ab 6 weiter.
+Stand: 31.12.2026 · Status: Phase 6 sowie die Teile 7a und 7b umgesetzt und abgenommen, 7c in Arbeit. Phase 8 bis 11 warten auf Freigabe. Plan v3 ist vollständig umgesetzt (PRs #20 bis #25), die Phasen zählen deshalb ab 6 weiter.
 
 Umfang: S = eine Stelle, M = ein Bereich mit mehreren Dateien, L = Server, Web und Datenbank zusammen.
 
@@ -87,6 +87,15 @@ Leitidee: **Das Auto steht auf seinem eigenen Kilometerzähler.** Unter dem Bode
 | Fahrzeugseite, übertragen | 258 kB | 262 kB |
 | Fahrzeugseite, Höhe | 2.138 px | 1.836 px |
 | Fahrzeug, Tab „Daten“, Höhe | 2.865 px | 2.418 px |
+
+- *Ergebnis 7b (30.12.2026):* umgesetzt. Neun Karosserien, in der Garage im selben Maßstab nebeneinander. Fehlt die Karosserie, schätzt die App sie aus dem Namen, fehlt die Länge, gilt die übliche der Karosserie. Das Kennzeichen steht am Fahrzeug und an den Einträgen in „Wartung & Kosten“ und „Projekte“. Die Migration ergänzt zwei leere Spalten; an einer Kopie der Beispieldaten blieben alle 257 Zeilen gleich, der Schnappschuss lag vorher da. axe ohne Verstöße hell und dunkel, 20 Seiten bei 16 Breiten ohne Überlauf, in der Garage auch beim Ziehen am Fensterrand. Was die meisten Seiten gemeinsam brauchen, liegt jetzt in einer Datei statt in 16 kleinen, deshalb lädt die App trotz der Zeichnungen etwas weniger als vorher. Gemessen am Handyprofil mit drei Fahrzeugen:
+
+| | nach 7a | nach 7b |
+|---|---|---|
+| Garage, übertragen | 227 kB in 41 Anfragen | 226 kB in 33 Anfragen |
+| Fahrzeugseite, übertragen | 262 kB in 57 Anfragen | 258 kB in 46 Anfragen |
+| Garage, Höhe | 1.422 px | 852 px, passt auf einen Bildschirm |
+| Fahrzeugseite, Höhe | 1.836 px | 1.753 px |
 
 ### Phase 8 – Schnell erfassen (M)
 - Ein Formular für Tanken, Wartung, Stand und Beleg, erreichbar von jeder Seite: Taste N, „+“ in der Tab-Leiste, am Mac zusätzlich über das Dock-Symbol. iPhones zeigen solche Kurzbefehle für Web-Apps nicht an, dort hilft eine feste Adresse für die App „Kurzbefehle“, sie öffnet sich in Safari.
