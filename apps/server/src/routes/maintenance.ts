@@ -42,7 +42,7 @@ const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 const SERVICE_LOGGED_FIELDS = Object.keys(serviceFields.shape);
 const REMINDER_LOGGED_FIELDS = Object.keys(reminderFields.shape);
 
-/** Reminders that a service of this type completes. Generic types never complete a reminder. */
+/** Whether a service of this type completes all reminders of the same type. Generic types only complete the one they were entered for. */
 const COMPLETES_REMINDERS = (type: string) => type !== 'repair' && type !== 'other';
 
 export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
@@ -77,13 +77,13 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
       .where(and(eq(files.id, fileId), eq(files.vehicleId, vehicleId)))
       .get() !== undefined;
 
-  /** Applies a service entry: completes matching reminders and raises the vehicle mileage. */
-  function applyService(tx: Db, entry: ServiceEntryRow) {
-    if (COMPLETES_REMINDERS(entry.type)) {
+  /** Applies a service entry: completes the reminder it was entered for, else those of its type, and raises the vehicle mileage. */
+  function applyService(tx: Db, entry: ServiceEntryRow, reminderId?: string) {
+    if (reminderId || COMPLETES_REMINDERS(entry.type)) {
       const matching = tx
         .select()
         .from(reminders)
-        .where(and(eq(reminders.vehicleId, entry.vehicleId), eq(reminders.type, entry.type)))
+        .where(and(eq(reminders.vehicleId, entry.vehicleId), reminderId ? eq(reminders.id, reminderId) : eq(reminders.type, entry.type)))
         .all();
       for (const reminder of matching) {
         if (reminder.lastDoneDate && reminder.lastDoneDate > entry.date) continue;
@@ -133,7 +133,7 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
     '/api/vehicles/:id/service',
     { schema: { params: idParams, body: serviceCreate } },
     async (request, reply): Promise<ServiceEntry> => {
-      const input = request.body;
+      const { reminderId, ...input } = request.body;
       const vehicleId = request.params.id;
       requireVehicle(orm, vehicleId);
       const known = input.id && orm.select().from(serviceEntries).where(eq(serviceEntries.id, input.id)).get();
@@ -156,7 +156,7 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
           label: row.title,
           diff: diffFields(null, row, SERVICE_LOGGED_FIELDS),
         });
-        applyService(tx, row);
+        applyService(tx, row, reminderId);
         return row;
       });
       reply.code(201);

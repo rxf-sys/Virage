@@ -62,6 +62,27 @@ describe('maintenance API', () => {
     expect((await inject('GET', `/api/vehicles/${vehicleId}`)).json().mileageKm).toBe(98000);
   });
 
+  it('completes only the reminder that a service was entered for, whatever its type is', async () => {
+    const add = async (type: string, title: string) =>
+      (await inject('POST', `/api/vehicles/${vehicleId}/reminders`, { type, title, intervalMonths: 12, dueDate: '2026-01-01' })).json().id;
+    const [air, pollen, wash] = [await add('filters', 'Luftfilter'), await add('filters', 'Pollenfilter'), await add('other', 'Unterbodenwäsche')];
+    const service = (type: string, reminderId: string) =>
+      inject('POST', `/api/vehicles/${vehicleId}/service`, { type, title: 'Erledigt', date: '2026-02-01', mileageKm: 95_000, reminderId });
+    const lastDone = async () => {
+      const list = (await inject('GET', `/api/vehicles/${vehicleId}/reminders`)).json<{ id: string; lastDoneDate: string | null }[]>();
+      return [air, pollen, wash].map((id) => list.find((r) => r.id === id)?.lastDoneDate);
+    };
+
+    await service('filters', air);
+    expect(await lastDone()).toEqual(['2026-02-01', null, null]);
+    const entry = await service('other', wash);
+    expect(await lastDone()).toEqual(['2026-02-01', null, '2026-02-01']);
+    expect(entry.json()).not.toHaveProperty('reminderId');
+    // Entered without a connection, and the reminder was deleted until it could be sent.
+    await inject('DELETE', `/api/reminders/${pollen}`);
+    expect((await service('filters', pollen)).statusCode).toBe(201);
+  });
+
   it('lists reminders across vehicles by urgency', async () => {
     await inject('POST', `/api/vehicles/${vehicleId}/reminders`, { type: 'hu', title: 'HU', dueDate: '2099-01-01' });
     await inject('POST', `/api/vehicles/${vehicleId}/reminders`, { type: 'tires', title: 'Reifen', dueDate: '2000-01-01' });

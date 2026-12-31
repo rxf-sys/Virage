@@ -217,7 +217,11 @@ export const serviceFields = z.object({
 });
 /** Entries made offline bring their id along, so that a repeated request does not store them twice. */
 const clientId = { id: z.uuid().optional() };
-export const serviceCreate = serviceFields.partial().required({ type: true, title: true, date: true }).extend(clientId);
+export const serviceCreate = serviceFields.partial().required({ type: true, title: true, date: true }).extend({
+  ...clientId,
+  /** The reminder it was entered for. Without one it completes all reminders of its type. */
+  reminderId: reference.optional(),
+});
 export const serviceUpdate = changesOf(serviceFields);
 export type ServiceCreate = z.input<typeof serviceCreate>;
 
