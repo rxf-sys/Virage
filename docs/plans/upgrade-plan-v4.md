@@ -1,6 +1,6 @@
 # Virage – Upgrade-Plan v4
 
-Stand: 31.12.2026 · Status: Phase 6 sowie die Teile 7a und 7b umgesetzt und abgenommen, 7c in Arbeit. Phase 8 bis 11 warten auf Freigabe. Plan v3 ist vollständig umgesetzt (PRs #20 bis #25), die Phasen zählen deshalb ab 6 weiter.
+Stand: 31.12.2026 · Status: Phase 6 und Phase 7 umgesetzt und abgenommen. Phase 8 bis 11 warten auf Freigabe. Plan v3 ist vollständig umgesetzt (PRs #20 bis #25), die Phasen zählen deshalb ab 6 weiter.
 
 Umfang: S = eine Stelle, M = ein Bereich mit mehreren Dateien, L = Server, Web und Datenbank zusammen.
 
@@ -96,6 +96,16 @@ Leitidee: **Das Auto steht auf seinem eigenen Kilometerzähler.** Unter dem Bode
 | Fahrzeugseite, übertragen | 262 kB in 57 Anfragen | 258 kB in 46 Anfragen |
 | Garage, Höhe | 1.422 px | 852 px, passt auf einen Bildschirm |
 | Fahrzeugseite, Höhe | 1.836 px | 1.753 px |
+
+- *Ergebnis 7c (31.12.2026):* umgesetzt. Das Auto steht auf seiner Kilometerlinie: Teure Einträge hängen tief, kommende Termine liegen auf der Straße davor. Am Handy sind es die Listen „Voraus“ und „Bisher“. Termine nach Kilometern bekommen dort, in der Garage und unter „Wartung“ einen voraussichtlichen Monat, und jeder Termin lässt sich gleich in der Liste mit „Erledigt“ abschließen. Kosten nach Art, Verbrauch vor und nach dem Umbau und Wert gegen Investition gibt es als Diagramm und als Tabelle. Die Kosten zeigen die letzten zwölf Monate statt des Kalenderjahrs, damit das Diagramm im Januar nicht mit einem einzigen Balken beginnt. „Wartung & Kosten“ heißt jetzt „Kosten“, weil in der Garage steht, was fällig ist. axe ohne Verstöße hell und dunkel, 20 Seiten bei 16 Breiten ohne Überlauf. Auf der Linie überlappt nichts, geprüft mit 0, 1 und 200 Einträgen und ohne Kilometerstand, und sie lässt sich mit der Tastatur bedienen. Die Garage ist länger, weil Termine, Ausgaben und Projekte dort neu sind; ihr Budget von 230 kB ist damit fast ausgeschöpft. Die Fahrzeugseite lädt für Linie und Diagramme 15 kB mehr. „Verschieben“ aus der Vorschau steht in keiner Phase und fehlt deshalb. Gemessen am Handyprofil mit drei Fahrzeugen, beide Stände am selben Tag:
+
+| | nach 7b | nach 7c |
+|---|---|---|
+| Garage, übertragen | 225 kB in 33 Anfragen | 229 kB in 26 Anfragen |
+| Fahrzeugseite, übertragen | 258 kB in 46 Anfragen | 274 kB in 40 Anfragen |
+| Garage, Höhe | 852 px | 1.739 px |
+| Fahrzeugseite, Höhe | 1.753 px | 1.694 px |
+| Fahrzeug, Tab „Daten“, Höhe | 2.418 px | 1.876 px |
 
 ### Phase 8 – Schnell erfassen (M)
 - Ein Formular für Tanken, Wartung, Stand und Beleg, erreichbar von jeder Seite: Taste N, „+“ in der Tab-Leiste, am Mac zusätzlich über das Dock-Symbol. iPhones zeigen solche Kurzbefehle für Web-Apps nicht an, dort hilft eine feste Adresse für die App „Kurzbefehle“, sie öffnet sich in Safari.
