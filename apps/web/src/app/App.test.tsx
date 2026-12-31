@@ -299,11 +299,13 @@ describe('Vehicle form', () => {
     fireEvent.change(await screen.findByLabelText('Marke *'), { target: { value: 'Audi' } });
     fireEvent.change(screen.getByLabelText('Modell *'), { target: { value: 'A3' } });
     fireEvent.change(screen.getByLabelText('Kilometerstand'), { target: { value: '121.050' } });
+    fireEvent.change(screen.getByLabelText('Karosserie'), { target: { value: 'saloon' } });
+    fireEvent.change(screen.getByLabelText('Länge (mm)'), { target: { value: '4.458' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Fahrzeug anlegen' }));
     });
     const post = calls.find((c) => c.method === 'POST');
-    expect(post?.body).toMatchObject({ make: 'Audi', model: 'A3', mileageKm: 121050, variant: null });
+    expect(post?.body).toMatchObject({ make: 'Audi', model: 'A3', mileageKm: 121050, variant: null, bodyType: 'saloon', lengthMm: 4458 });
     expect(await screen.findByRole('heading', { level: 2, name: 'Stammdaten' })).toBeTruthy();
   });
 });

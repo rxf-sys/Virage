@@ -49,6 +49,8 @@ export function makeVehicle(patch: Partial<Vehicle> = {}): Vehicle {
     colorCode: null,
     powerKw: 169,
     weightKg: null,
+    bodyType: null,
+    lengthMm: null,
     fuelType: null,
     displacementCcm: null,
     co2GPerKm: null,

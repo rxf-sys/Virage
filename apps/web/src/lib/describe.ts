@@ -3,6 +3,8 @@ import { formatDate, formatNumber } from './format';
 import { formatLitres } from './fuel';
 import { formatEuro } from './money';
 import {
+  BODY_TYPE_LABELS,
+  type BodyType,
   type Change,
   type FixedCostKind,
   FUEL_TYPE_LABELS,
@@ -32,6 +34,8 @@ export const FIELD_LABELS: Record<string, string> = {
   colorCode: 'Farbcode',
   powerKw: 'Leistung',
   weightKg: 'Leergewicht',
+  bodyType: 'Karosserie',
+  lengthMm: 'Länge',
   fuelType: 'Kraftstoff',
   displacementCcm: 'Hubraum',
   co2GPerKm: 'CO₂-Wert',
@@ -114,6 +118,10 @@ export function formatFieldValue(field: string, value: unknown, entity?: Change[
       return `${formatNumber(Number(value))} cm³`;
     case 'co2GPerKm':
       return `${formatNumber(Number(value))} g/km`;
+    case 'lengthMm':
+      return `${formatNumber(Number(value))} mm`;
+    case 'bodyType':
+      return BODY_TYPE_LABELS[value as BodyType] ?? String(value);
     case 'fuelType':
       return FUEL_TYPE_LABELS[value as FuelType] ?? String(value);
     case 'kind':

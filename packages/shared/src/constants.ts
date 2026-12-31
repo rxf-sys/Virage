@@ -77,6 +77,10 @@ export type PerformanceSegment = (typeof PERFORMANCE_SEGMENTS)[number]['id'];
 export const FUEL_TYPES = ['petrol', 'diesel', 'electric'] as const;
 export type FuelType = (typeof FUEL_TYPES)[number];
 
+/** Decides which drawing stands for a vehicle. A `van` carries goods, an `mpv` people. */
+export const BODY_TYPES = ['hatchback', 'saloon', 'estate', 'coupe', 'convertible', 'suv', 'mpv', 'van', 'pickup'] as const;
+export type BodyType = (typeof BODY_TYPES)[number];
+
 /** What is paid regularly for a vehicle. */
 export const FIXED_COST_KINDS = ['insurance', 'tax', 'parking', 'membership', 'leasing', 'other'] as const;
 export type FixedCostKind = (typeof FIXED_COST_KINDS)[number];

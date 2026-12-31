@@ -1,4 +1,5 @@
 import {
+  BODY_TYPES,
   type ControlUnit,
   type DashboardGauge,
   DOCUMENT_CATEGORIES,
@@ -40,6 +41,8 @@ export const vehicles = sqliteTable('vehicles', {
   colorCode: text('color_code'),
   powerKw: integer('power_kw'),
   weightKg: integer('weight_kg'),
+  bodyType: text('body_type', { enum: BODY_TYPES }),
+  lengthMm: integer('length_mm'),
   fuelType: text('fuel_type', { enum: FUEL_TYPES }),
   displacementCcm: integer('displacement_ccm'),
   /** CO₂ emission in g/km; with the two above the base of the vehicle tax. */

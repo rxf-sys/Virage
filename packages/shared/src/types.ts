@@ -1,4 +1,5 @@
 import type {
+  BodyType,
   DocumentCategory,
   FixedCostKind,
   FuelType,
@@ -30,6 +31,9 @@ export interface Vehicle {
   colorCode: string | null;
   powerKw: number | null;
   weightKg: number | null;
+  bodyType: BodyType | null;
+  /** Together with those of the other vehicles, it decides the scale of the garage. */
+  lengthMm: number | null;
   fuelType: FuelType | null;
   displacementCcm: number | null;
   /** CO₂ emission in g/km as in the registration certificate. */

@@ -12,7 +12,7 @@ import type { App } from '../validation.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
-const LOGGED_FIELDS = [...SPEC_FIELDS, 'fuelType', 'displacementCcm', 'co2GPerKm', 'notes'];
+const LOGGED_FIELDS = [...SPEC_FIELDS, 'bodyType', 'lengthMm', 'fuelType', 'displacementCcm', 'co2GPerKm', 'notes'];
 
 export const vehicleLabel = (v: Pick<VehicleRow, 'make' | 'model' | 'variant'>) => [v.make, v.model, v.variant].filter(Boolean).join(' ');
 

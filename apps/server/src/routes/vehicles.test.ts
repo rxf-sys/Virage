@@ -82,6 +82,17 @@ describe('vehicles API', () => {
     expect(gone.statusCode).toBe(404);
   });
 
+  it('keeps body type and length and notes in the history when they change', async () => {
+    const { id, bodyType, lengthMm } = (await create()).json();
+    expect({ bodyType, lengthMm }).toEqual({ bodyType: null, lengthMm: null });
+
+    await ctx.app.inject({ method: 'PATCH', url: `/api/vehicles/${id}`, payload: { bodyType: 'hatchback', lengthMm: 4268 } });
+    const got = await ctx.app.inject({ method: 'GET', url: `/api/vehicles/${id}` });
+    expect(got.json()).toMatchObject({ bodyType: 'hatchback', lengthMm: 4268 });
+    const [latest] = (await ctx.app.inject({ method: 'GET', url: `/api/vehicles/${id}/changes` })).json();
+    expect(latest.diff).toEqual({ bodyType: [null, 'hatchback'], lengthMm: [null, 4268] });
+  });
+
   it('rejects blanking the model on update', async () => {
     const { id } = (await create()).json();
     const res = await ctx.app.inject({ method: 'PATCH', url: `/api/vehicles/${id}`, payload: { model: '  ' } });
