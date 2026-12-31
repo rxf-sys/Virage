@@ -12,6 +12,7 @@ import {
   serviceUpdate,
   todayIso,
   type VehicleCosts,
+  type VehicleTag,
 } from '@virage/shared';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { readCosts } from '../costs.js';
@@ -33,7 +34,7 @@ import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue } from '../maintenance.js';
 import type { App } from '../validation.js';
-import { raiseMileage, requireVehicle, vehicleLabel } from './vehicles.js';
+import { raiseMileage, requireVehicle, vehicleTag } from './vehicles.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -45,10 +46,11 @@ const COMPLETES_REMINDERS = (type: string) => type !== 'repair' && type !== 'oth
 
 export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
   const findVehicle = (db: Db, id: string) => db.select().from(vehicles).where(eq(vehicles.id, id)).get();
+  const tagOf = (vehicle: VehicleRow | undefined): VehicleTag => (vehicle ? vehicleTag(vehicle) : { vehicleLabel: '', vehiclePlate: null });
 
   const reminderDto = (row: ReminderRow, vehicle: VehicleRow | undefined, today: string) => ({
     ...row,
-    vehicleLabel: vehicle ? vehicleLabel(vehicle) : '',
+    ...tagOf(vehicle),
     due: computeDue(row, vehicle?.mileageKm ?? null, today),
   });
 
@@ -105,9 +107,8 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
       .orderBy(desc(serviceEntries.date), desc(serviceEntries.createdAt))
       .limit(request.query.limit ?? 50)
       .all();
-    const vehicleRows = orm.select().from(vehicles).all();
-    const labels = new Map(vehicleRows.map((v) => [v.id, vehicleLabel(v)]));
-    return rows.map((r) => ({ ...r, vehicleLabel: labels.get(r.vehicleId) ?? '' }));
+    const byId = new Map(orm.select().from(vehicles).all().map((v) => [v.id, v]));
+    return rows.map((r) => ({ ...r, ...tagOf(byId.get(r.vehicleId)) }));
   });
 
   app.get('/api/vehicles/:id/service', { schema: { params: idParams } }, async (request): Promise<ServiceEntry[]> => {

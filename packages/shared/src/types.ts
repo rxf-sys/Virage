@@ -68,9 +68,14 @@ export interface StoredFile {
   url: string;
 }
 
-/** A document with an expiry date, as listed across all vehicles. */
-export interface ExpiringDocument extends StoredFile {
+/** Names the vehicle of an entry in lists across all vehicles. */
+export interface VehicleTag {
   vehicleLabel: string;
+  vehiclePlate: string | null;
+}
+
+/** A document with an expiry date, as listed across all vehicles. */
+export interface ExpiringDocument extends StoredFile, VehicleTag {
   due: DueInfo;
 }
 
@@ -86,8 +91,7 @@ export interface Project {
   updatedAt: string;
 }
 
-export interface ProjectSummary extends Project {
-  vehicleLabel: string;
+export interface ProjectSummary extends Project, VehicleTag {
   partCount: number;
   totalCents: number;
   spentCents: number;
@@ -320,7 +324,8 @@ export interface Change {
   createdAt: string;
 }
 
-export interface ServiceEntry {
+/** With the name of the vehicle in lists across all of them. */
+export interface ServiceEntry extends Partial<VehicleTag> {
   id: string;
   vehicleId: string;
   type: ServiceType;
@@ -333,7 +338,6 @@ export interface ServiceEntry {
   fileId: string | null;
   createdAt: string;
   updatedAt: string;
-  vehicleLabel?: string;
 }
 
 export type DueStatus = 'overdue' | 'soon' | 'ok' | 'done' | 'unknown';
@@ -346,10 +350,9 @@ export interface DueInfo {
   status: DueStatus;
 }
 
-export interface Reminder {
+export interface Reminder extends VehicleTag {
   id: string;
   vehicleId: string;
-  vehicleLabel: string;
   type: ServiceType;
   title: string;
   intervalMonths: number | null;

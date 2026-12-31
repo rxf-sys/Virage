@@ -499,6 +499,7 @@ describe('Document expiry', () => {
           ...doc,
           expiresOn: '2026-12-31',
           vehicleLabel: 'Golf VII GTI',
+          vehiclePlate: null,
           due: { nextDate: '2026-12-31', nextKm: null, daysLeft: 15, kmLeft: null, status: 'soon' },
         },
       ],

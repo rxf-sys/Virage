@@ -9,7 +9,7 @@ beforeEach(async () => {
   const res = await ctx.app.inject({
     method: 'POST',
     url: '/api/vehicles',
-    payload: { make: 'Volkswagen', model: 'Golf VII', mileageKm: 98000 },
+    payload: { make: 'Volkswagen', model: 'Golf VII', mileageKm: 98000, licensePlate: 'M-VG 245' },
   });
   vehicleId = res.json().id;
 });
@@ -35,7 +35,7 @@ describe('maintenance API', () => {
         lastDoneKm: 83000,
       })
     ).json();
-    expect(reminder).toMatchObject({ title: 'Ölwechsel', vehicleLabel: 'Volkswagen Golf VII' });
+    expect(reminder).toMatchObject({ title: 'Ölwechsel', vehicleLabel: 'Volkswagen Golf VII', vehiclePlate: 'M-VG 245' });
     expect(reminder.due).toMatchObject({ nextDate: '2026-11-01', nextKm: 98000, kmLeft: 0, status: 'overdue' });
 
     const res = await inject('POST', `/api/vehicles/${vehicleId}/service`, oilChange);
@@ -117,7 +117,7 @@ describe('maintenance API', () => {
     await inject('POST', `/api/vehicles/${vehicleId}/service`, oilChange);
     const list = (await inject('GET', '/api/service')).json();
     expect(list).toHaveLength(1);
-    expect(list[0].vehicleLabel).toBe('Volkswagen Golf VII');
+    expect(list[0]).toMatchObject({ vehicleLabel: 'Volkswagen Golf VII', vehiclePlate: 'M-VG 245' });
   });
 
   it('stores an entry once when the app sends it again', async () => {

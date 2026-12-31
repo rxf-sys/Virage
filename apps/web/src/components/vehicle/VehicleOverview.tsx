@@ -38,7 +38,7 @@ export function VehicleOverview({ vehicle: v, files }: { vehicle: Vehicle; files
           <Section title="Kennzahlen">
             <Metrics items={metrics} />
           </Section>
-          <VehicleDue vehicleId={v.id} vehicleLabel={vehicleTitle(v)} documents={ofKind('document')} />
+          <VehicleDue vehicle={v} documents={ofKind('document')} />
         </div>
       </div>
       <Section title="Stammdaten">
