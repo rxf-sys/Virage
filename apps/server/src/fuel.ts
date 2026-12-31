@@ -18,8 +18,12 @@ export function computeFuelStats(rows: FuelInput[]): FuelStats {
   const intervals: FuelInterval[] = [];
   let anchor: FuelInput | null = null;
   let pendingMl = 0;
+  let pendingCents = 0;
   for (const row of sorted) {
-    if (anchor) pendingMl += row.volumeMl;
+    if (anchor) {
+      pendingMl += row.volumeMl;
+      pendingCents += row.totalCents;
+    }
     if (!row.fullTank) continue;
     if (anchor && row.mileageKm > anchor.mileageKm) {
       const distanceKm = row.mileageKm - anchor.mileageKm;
@@ -27,11 +31,13 @@ export function computeFuelStats(rows: FuelInput[]): FuelStats {
         entryId: row.id,
         distanceKm,
         volumeMl: pendingMl,
+        totalCents: pendingCents,
         litresPer100Km: round2(pendingMl / 1000 / distanceKm * 100),
       });
     }
     anchor = row;
     pendingMl = 0;
+    pendingCents = 0;
   }
 
   const totalVolumeMl = sorted.reduce((sum, r) => sum + r.volumeMl, 0);

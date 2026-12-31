@@ -1,5 +1,5 @@
 import {
-  type CostSummary,
+  type GarageCosts,
   idParams,
   type Reminder,
   reminderCreate,
@@ -15,12 +15,10 @@ import {
   type VehicleTag,
 } from '@virage/shared';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import { readCosts } from '../costs.js';
+import { readGarageCosts, readVehicleCosts } from '../costs.js';
 import type { Db, Orm } from '../db/client.js';
 import {
-  fixedCosts,
   files,
-  fuelEntries,
   type ReminderRow,
   reminders,
   type ServiceEntryRow,
@@ -29,7 +27,6 @@ import {
   vehicles,
 } from '../db/schema.js';
 import { badRequest, conflict, notFound } from '../errors.js';
-import { computeRunningCosts } from '../fixedCosts.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue } from '../maintenance.js';
@@ -293,14 +290,10 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
 
   // Costs
 
-  app.get('/api/costs', async (): Promise<CostSummary> => readCosts(orm, todayIso()));
+  app.get('/api/costs', async (): Promise<GarageCosts> => readGarageCosts(orm, todayIso()));
 
   app.get('/api/vehicles/:id/costs', { schema: { params: idParams } }, async (request): Promise<VehicleCosts> => {
-    const { id } = request.params;
-    requireVehicle(orm, id);
-    const service = orm.select().from(serviceEntries).where(eq(serviceEntries.vehicleId, id)).all();
-    const fixed = orm.select().from(fixedCosts).where(eq(fixedCosts.vehicleId, id)).all();
-    const fuel = orm.select().from(fuelEntries).where(eq(fuelEntries.vehicleId, id)).all();
-    return { ...readCosts(orm, todayIso(), id), running: computeRunningCosts(fuel, service, fixed) };
+    requireVehicle(orm, request.params.id);
+    return readVehicleCosts(orm, todayIso(), request.params.id);
   });
 }

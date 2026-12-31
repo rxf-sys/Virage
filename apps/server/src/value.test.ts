@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { investedUntil } from './value.js';
+import { investedUntil, investmentSteps } from './value.js';
 
 const input = {
   purchasePriceCents: 2_500_000,
@@ -27,5 +27,31 @@ describe('investedUntil', () => {
 
   it('counts a purchase price without date from the start', () => {
     expect(investedUntil({ ...input, purchaseDate: null }, '2020-01-01').purchaseCents).toBe(2_500_000);
+  });
+});
+
+describe('investmentSteps', () => {
+  it('adds up what was spent, day by day', () => {
+    expect(investmentSteps(input)).toEqual([
+      { date: '2024-03-01', totalCents: 2_500_000 },
+      { date: '2025-02-01', totalCents: 2_514_900 },
+      { date: '2025-05-01', totalCents: 2_703_900 },
+      { date: '2026-11-01', totalCents: 2_743_900 },
+    ]);
+    expect(investmentSteps(input).at(-1)!.totalCents).toBe(investedUntil(input).totalCents);
+  });
+
+  it('puts what was spent on one day into one step', () => {
+    const service = [
+      { date: '2024-03-01', costCents: 100 },
+      { date: '2024-03-01', costCents: 50 },
+    ];
+    expect(investmentSteps({ ...input, parts: [], service })).toEqual([{ date: '2024-03-01', totalCents: 2_500_150 }]);
+  });
+
+  it('contains a purchase price without a date in every step', () => {
+    const undated = { purchasePriceCents: 1_000, purchaseDate: null, parts: [], service: [{ date: '2025-02-01', costCents: 10 }] };
+    expect(investmentSteps(undated)).toEqual([{ date: '2025-02-01', totalCents: 1_010 }]);
+    expect(investmentSteps({ ...undated, service: [] })).toEqual([]);
   });
 });

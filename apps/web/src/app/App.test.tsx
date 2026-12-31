@@ -691,6 +691,7 @@ describe('Value tracking', () => {
         purchasePriceCents: 2_500_000,
         purchaseDate: '2024-03-01',
         invested: { purchaseCents: 2_500_000, partsCents: 189_000, serviceCents: 14_900, totalCents: 2_703_900 },
+        investedByDay: [{ date: '2024-03-01', totalCents: 2_500_000 }, { date: '2025-05-01', totalCents: 2_703_900 }],
         estimates: [
           {
             id: 'e1',
@@ -774,6 +775,7 @@ describe('Export and backup', () => {
         purchasePriceCents: 2_500_000,
         purchaseDate: '2024-03-01',
         invested: { purchaseCents: 2_500_000, partsCents: 89_900, serviceCents: 14_900, totalCents: 2_604_800 },
+        investedByDay: [],
         estimates: [
           { id: 'e1', vehicleId: 'v1', date: '2026-12-01', valueCents: 2_200_000, source: 'DAT', notes: null, investedCents: 0, createdAt: '' },
         ],
@@ -934,7 +936,7 @@ describe('Fuel log', () => {
           avgLitresPer100Km: 6.5,
           centsPerKm: 11.38,
           avgCentsPerLitre: 175,
-          intervals: [{ entryId: 'f2', distanceKm: 800, volumeMl: 52_000, litresPer100Km: 6.5 }],
+          intervals: [{ entryId: 'f2', distanceKm: 800, volumeMl: 52_000, totalCents: 9_100, litresPer100Km: 6.5 }],
         },
       },
     });

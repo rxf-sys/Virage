@@ -131,7 +131,7 @@ describe('maintenance API', () => {
     const { running, ...costs } = (await inject('GET', `/api/vehicles/${vehicleId}/costs`)).json();
     expect(running).toBeNull();
     expect(costs).toMatchObject({ totalServiceCents: 14_900, totalPartsCents: 89_900, byYear: [{ year: 2026 }] });
-    expect((await inject('GET', '/api/costs')).json()).toEqual(costs);
+    expect((await inject('GET', '/api/costs')).json()).toMatchObject(costs);
   });
 
   it('lists recent service entries across vehicles', async () => {

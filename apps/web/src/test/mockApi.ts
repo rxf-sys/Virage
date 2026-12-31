@@ -15,6 +15,7 @@ import type {
   FaultScan,
   FixedCost,
   FuelLog,
+  GarageCosts,
   Hotspot,
   LogDetail,
   Part,
@@ -98,6 +99,7 @@ export function makeVersion(patch: Partial<VersionSummary> = {}): VersionSummary
     note: null,
     projectId: null,
     createdAt: '2026-12-01T10:00:00.000Z',
+    since: null,
     partCount: 0,
     partsValueCents: 0,
     ...patch,
@@ -200,8 +202,9 @@ export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
   };
 }
 
-export const EMPTY_COSTS: VehicleCosts = {
-  totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0, byYear: [], byServiceType: [], running: null,
+export const EMPTY_COSTS: VehicleCosts & GarageCosts = {
+  totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0,
+  byYear: [], year: 2026, byMonth: [], byServiceType: [], running: null, byVehicle: [],
 };
 
 export interface MockData {
@@ -213,7 +216,7 @@ export interface MockData {
   logs?: LogDetail[];
   reminders?: Reminder[];
   service?: ServiceEntry[];
-  costs?: VehicleCosts;
+  costs?: VehicleCosts & GarageCosts;
   fixedCosts?: FixedCost[];
   codingScans?: CodingScan[];
   files?: StoredFile[];
@@ -339,6 +342,7 @@ export function installMockApi(initial: Vehicle[] = [], data: MockData = {}) {
           purchasePriceCents: null,
           purchaseDate: null,
           invested: { purchaseCents: 0, partsCents: 0, serviceCents: 0, totalCents: 0 },
+          investedByDay: [],
           estimates: [],
         },
       );

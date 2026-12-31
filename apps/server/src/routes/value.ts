@@ -6,8 +6,8 @@ import { notFound } from '../errors.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import type { App } from '../validation.js';
+import { investedUntil, investmentSteps } from '../value.js';
 import { requireVehicle } from './vehicles.js';
-import { investedUntil } from '../value.js';
 
 const LOGGED_FIELDS = Object.keys(estimateFields.shape);
 
@@ -34,6 +34,7 @@ export async function valueRoutes(app: App, { orm }: { orm: Orm }) {
       purchasePriceCents: vehicle.purchasePriceCents,
       purchaseDate: vehicle.purchaseDate,
       invested: investedUntil(input),
+      investedByDay: investmentSteps(input),
       estimates,
     };
   });

@@ -1,3 +1,4 @@
+import { todayIso } from '@virage/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestContext, type TestContext } from '../test/context.js';
 import { projectTotals } from './projects.js';
@@ -102,8 +103,9 @@ describe('projects API', () => {
 
     const list = (await inject('GET', `/api/vehicles/${vehicleId}/versions`)).json();
     expect(list.map((v: { number: number }) => v.number)).toEqual([2, 1]);
-    expect(list[0]).toMatchObject({ partCount: 1, partsValueCents: 89_900 });
+    expect(list[0]).toMatchObject({ partCount: 1, partsValueCents: 89_900, since: todayIso() });
     expect(list[0].snapshot).toBeUndefined();
+    expect(list[1].since).toBeNull();
 
     const compare = (await inject('GET', `/api/vehicles/${vehicleId}/compare?from=${base.id}&to=${done.createdVersion.id}`)).json();
     expect(compare.from).toMatchObject({ number: 1, label: 'Serie' });

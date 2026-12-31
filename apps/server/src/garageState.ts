@@ -1,6 +1,6 @@
 import type { GarageState, GarageStateDue } from '@virage/shared';
 import { asc, eq } from 'drizzle-orm';
-import { readCosts } from './costs.js';
+import { readVehicleCosts } from './costs.js';
 import type { Orm } from './db/client.js';
 import { fuelEntries, stockItems, vehicles } from './db/schema.js';
 import { type DueItem, listDueItems } from './due.js';
@@ -24,7 +24,7 @@ export function garageState(orm: Orm, today: string): Omit<GarageState, 'version
     .all()
     .map((vehicle) => {
       const fuel = orm.select().from(fuelEntries).where(eq(fuelEntries.vehicleId, vehicle.id)).all();
-      const costs = readCosts(orm, today, vehicle.id).byYear.find((entry) => entry.year === year);
+      const costs = readVehicleCosts(orm, today, vehicle.id).byYear.find((entry) => entry.year === year);
       const due = dueItems.filter((item) => item.vehicleId === vehicle.id);
       return {
         id: vehicle.id,

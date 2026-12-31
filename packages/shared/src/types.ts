@@ -277,6 +277,8 @@ export interface VersionSummary {
   note: string | null;
   projectId: string | null;
   createdAt: string;
+  /** The day the car became what the version describes; null if it has been like that from the beginning. */
+  since: string | null;
   partCount: number;
   partsValueCents: number;
 }
@@ -399,15 +401,29 @@ export interface Timeline {
   kmPerMonth: number | null;
 }
 
+/** What was spent in some time, by kind. */
+export interface Spending {
+  serviceCents: number;
+  partsCents: number;
+  /** Payments that were due until today. */
+  fixedCents: number;
+  fuelCents: number;
+  /** All four kinds together. */
+  totalCents: number;
+}
+
 export interface CostSummary {
   totalServiceCents: number;
   totalPartsCents: number;
-  /** Payments that were due until today. */
   totalFixedCents: number;
   totalFuelCents: number;
-  /** All four kinds together. */
   totalCents: number;
-  byYear: { year: number; serviceCents: number; partsCents: number; fixedCents: number; fuelCents: number; totalCents: number }[];
+  /** Newest first, only years with costs. */
+  byYear: (Spending & { year: number })[];
+  /** The current year; as long as it has no costs, the last one that has some. */
+  year: number;
+  /** Months of that year with costs, 1 is January. */
+  byMonth: (Spending & { month: number })[];
   byServiceType: { type: ServiceType; cents: number }[];
 }
 
@@ -425,6 +441,11 @@ export interface RunningCosts {
 
 export interface VehicleCosts extends CostSummary {
   running: RunningCosts | null;
+}
+
+/** Costs of all vehicles together, and in the same year of each of them. */
+export interface GarageCosts extends CostSummary {
+  byVehicle: (Spending & VehicleTag & { vehicleId: string; running: RunningCosts | null })[];
 }
 
 /** An amount that is paid regularly. */
@@ -525,10 +546,12 @@ export interface FuelEntry {
   updatedAt: string;
 }
 
+/** From one full tank to the next one, which is the entry. */
 export interface FuelInterval {
   entryId: string;
   distanceKm: number;
   volumeMl: number;
+  totalCents: number;
   litresPer100Km: number;
 }
 
@@ -652,6 +675,8 @@ export interface VehicleValue {
   purchasePriceCents: number | null;
   purchaseDate: string | null;
   invested: { purchaseCents: number; partsCents: number; serviceCents: number; totalCents: number };
+  /** What had been invested in total by the end of each day on which something was spent, oldest first. */
+  investedByDay: { date: string; totalCents: number }[];
   /** Oldest first. */
   estimates: ValueEstimate[];
 }

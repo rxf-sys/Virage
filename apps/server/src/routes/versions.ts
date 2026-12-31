@@ -1,32 +1,40 @@
 import { type Change, changesQuery, compareQuery, type Comparison, idParams, versionCreate, type VersionSummary } from '@virage/shared';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { Orm } from '../db/client.js';
-import { versions, type VersionRow } from '../db/schema.js';
+import { parts, versions } from '../db/schema.js';
 import { notFound } from '../errors.js';
-import { createVersion, currentSnapshot, diffSnapshots, listChanges } from '../history.js';
+import { createVersion, currentSnapshot, diffSnapshots, listChanges, versionStarts } from '../history.js';
 import type { App } from '../validation.js';
 import { requireVehicle } from './vehicles.js';
 
-const toVersionSummary = ({ snapshot, ...rest }: VersionRow): VersionSummary => ({
-  ...rest,
-  partCount: snapshot.parts.length,
-  partsValueCents: snapshot.parts.reduce((sum, p) => sum + (p.priceCents ?? 0) * p.quantity, 0),
-});
+/** Newest first. */
+function listVersions(orm: Orm, vehicleId: string): VersionSummary[] {
+  const rows = orm.select().from(versions).where(eq(versions.vehicleId, vehicleId)).orderBy(asc(versions.number)).all();
+  const installed = orm.select({ id: parts.id, installedAt: parts.installedAt }).from(parts).where(eq(parts.vehicleId, vehicleId)).all();
+  const starts = versionStarts(rows, new Map(installed.map((part) => [part.id, part.installedAt])));
+  return rows
+    .map(({ snapshot, ...rest }) => ({
+      ...rest,
+      since: starts.get(rest.id)!,
+      partCount: snapshot.parts.length,
+      partsValueCents: snapshot.parts.reduce((sum, p) => sum + (p.priceCents ?? 0) * p.quantity, 0),
+    }))
+    .reverse();
+}
 
 export const CURRENT = 'current';
 
 export async function versionRoutes(app: App, { orm }: { orm: Orm }) {
   app.get('/api/vehicles/:id/versions', { schema: { params: idParams } }, async (request): Promise<VersionSummary[]> => {
     requireVehicle(orm, request.params.id);
-    const rows = orm.select().from(versions).where(eq(versions.vehicleId, request.params.id)).orderBy(desc(versions.number)).all();
-    return rows.map(toVersionSummary);
+    return listVersions(orm, request.params.id);
   });
 
   app.post('/api/vehicles/:id/versions', { schema: { params: idParams, body: versionCreate } }, async (request, reply): Promise<VersionSummary> => {
     requireVehicle(orm, request.params.id);
-    const row = createVersion(orm, request.params.id, { label: request.body.label, note: request.body.note ?? null });
+    createVersion(orm, request.params.id, { label: request.body.label, note: request.body.note ?? null });
     reply.code(201);
-    return toVersionSummary(row);
+    return listVersions(orm, request.params.id)[0]!;
   });
 
   app.get('/api/versions/:id', { schema: { params: idParams } }, async (request) => {

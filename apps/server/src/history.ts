@@ -1,4 +1,4 @@
-import type { Comparison, FieldDiff, SnapshotPart } from '@virage/shared';
+import { type Comparison, dayOf, type FieldDiff, type SnapshotPart } from '@virage/shared';
 import { and, asc, desc, eq, max, sql } from 'drizzle-orm';
 import type { Db } from './db/client.js';
 import {
@@ -12,7 +12,6 @@ import {
   type VersionRow,
 } from './db/schema.js';
 import { newId } from './ids.js';
-
 
 /** Vehicle fields that make up a build version. Notes and file references are not part of the spec. */
 export const SPEC_FIELDS = [
@@ -146,6 +145,30 @@ export function createVersion(
     });
     return row;
   });
+}
+
+const later = (a: string | null, b: string) => (a !== null && a > b ? a : b);
+
+/**
+ * The day from which on the car was what a version describes, for all versions of a vehicle in their order. They are
+ * often saved long after a conversion, so the last install date of the new parts counts, else the day of saving.
+ * Null for a first version without parts: the car has been like that from the beginning.
+ */
+export function versionStarts(rows: Pick<VersionRow, 'id' | 'createdAt' | 'snapshot'>[], installedAt: Map<string, string | null>): Map<string, string | null> {
+  const starts = new Map<string, string | null>();
+  let known: SnapshotPart[] = [];
+  let previous: string | null = null;
+  for (const { id, createdAt, snapshot } of rows) {
+    const added = snapshot.parts.filter((part) => !known.some((other) => other.id === part.id));
+    if (starts.size > 0 || added.length > 0) {
+      const saved = dayOf(createdAt);
+      const installed = added.flatMap((part) => installedAt.get(part.id) ?? []).sort().at(-1) ?? saved;
+      previous = later(previous, installed < saved ? installed : saved);
+    }
+    starts.set(id, previous);
+    known = snapshot.parts;
+  }
+  return starts;
 }
 
 const partCost = (p: Pick<SnapshotPart, 'priceCents' | 'quantity'>) => (p.priceCents ?? 0) * p.quantity;

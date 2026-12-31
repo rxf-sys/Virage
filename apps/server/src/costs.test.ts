@@ -1,4 +1,4 @@
-import type { CostSummary, CreatedAccessKey, GarageState, VehicleCosts } from '@virage/shared';
+import type { CostSummary, CreatedAccessKey, GarageCosts, GarageState, VehicleCosts } from '@virage/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { summarizeCosts } from './costs.js';
 import { createTestContext, type TestContext } from './test/context.js';
@@ -38,6 +38,13 @@ describe('summarizeCosts', () => {
         { year: 2025, serviceCents: 9_000, partsCents: 4_000, fixedCents: 1_000, fuelCents: 0, totalCents: 14_000 },
         { year: 2024, serviceCents: 0, partsCents: 0, fixedCents: 0, fuelCents: 6_000, totalCents: 6_000 },
       ],
+      year: 2026,
+      byMonth: [
+        { month: 1, serviceCents: 0, partsCents: 0, fixedCents: 1_000, fuelCents: 500, totalCents: 1_500 },
+        { month: 4, serviceCents: 0, partsCents: 50_000, fixedCents: 0, fuelCents: 0, totalCents: 50_000 },
+        { month: 5, serviceCents: 10_000, partsCents: 0, fixedCents: 0, fuelCents: 0, totalCents: 10_000 },
+        { month: 6, serviceCents: 14_000, partsCents: 0, fixedCents: 0, fuelCents: 7_000, totalCents: 21_000 },
+      ],
       byServiceType: [
         { type: 'oil', cents: 19_000 },
         { type: 'hu', cents: 14_000 },
@@ -52,8 +59,21 @@ describe('summarizeCosts', () => {
     vi.unstubAllEnvs();
   });
 
+  it('shows the months of the last year with costs as long as the new one has none', () => {
+    const fuel = [
+      { date: '2024-03-01', totalCents: 100 },
+      { date: '2026-12-30', totalCents: 200 },
+      // Entered ahead of time, so it does not count as the current year yet.
+      { date: '2028-01-05', totalCents: 400 },
+    ];
+    const inJanuary = summarizeCosts({ service: [], parts: [], fixed: [], fuel }, '2027-01-02');
+    expect(inJanuary).toMatchObject({ year: 2026, byMonth: [{ month: 12, totalCents: 200 }] });
+    const afterwards = summarizeCosts({ service: [], parts: [], fixed: [], fuel: [...fuel, { date: '2027-01-02', totalCents: 300 }] }, '2027-01-02');
+    expect(afterwards).toMatchObject({ year: 2027, byMonth: [{ month: 1, totalCents: 300 }] });
+  });
+
   it('is empty without any costs', () => {
-    expect(summarizeCosts({ service: [], parts: [], fixed: [], fuel: [] }, '2026-06-30')).toMatchObject({ totalCents: 0, byYear: [], byServiceType: [] });
+    expect(summarizeCosts({ service: [], parts: [], fixed: [], fuel: [] }, '2026-06-30')).toMatchObject({ totalCents: 0, byYear: [], year: 2026, byMonth: [], byServiceType: [] });
   });
 });
 
@@ -86,6 +106,25 @@ describe('costs of the garage', () => {
     for (const vehicle of state.vehicles) {
       expect(ofYear(await get<VehicleCosts>(`/api/vehicles/${vehicle.id}/costs`)) / 100).toBe(vehicle.costsThisYear);
     }
-    expect(ofYear(await get<CostSummary>('/api/costs')) / 100).toBe(549.51 + 1648.53);
+    const all = await get<GarageCosts>('/api/costs');
+    expect(ofYear(all) / 100).toBe(549.51 + 1648.53);
+    expect(all.byVehicle.map((vehicle) => vehicle.totalCents / 100)).toEqual([549.51, 1648.53]);
+  });
+
+  it('are listed for every vehicle, with what a kilometre costs', async () => {
+    const golf = await post('/api/vehicles', { make: 'VW', model: 'Golf', licensePlate: 'M-VG 245' });
+    const year = new Date().getFullYear();
+    for (const [date, mileageKm, totalCents] of [[`${year - 1}-01-05`, 50_000, 6_000], [`${year - 1}-12-20`, 51_000, 7_000], [`${year}-01-01`, 52_000, 9_000]] as const) {
+      await post(`/api/vehicles/${golf.id}/fuel`, { date, mileageKm, volumeMl: 40_000, totalCents });
+    }
+    const caddy = await post('/api/vehicles', { make: 'VW', model: 'Caddy' });
+    const none = { serviceCents: 0, partsCents: 0, fixedCents: 0 };
+    expect((await get<GarageCosts>('/api/costs')).byVehicle).toEqual([
+      {
+        vehicleId: golf.id, vehicleLabel: 'VW Golf', vehiclePlate: 'M-VG 245', ...none, fuelCents: 9_000, totalCents: 9_000,
+        running: { from: `${year - 1}-01-05`, to: `${year}-01-01`, distanceKm: 2_000, serviceCentsPerKm: 0, fixedCentsPerKm: 0, fuelCentsPerKm: 8 },
+      },
+      { vehicleId: caddy.id, vehicleLabel: 'VW Caddy', vehiclePlate: null, ...none, fuelCents: 0, totalCents: 0, running: null },
+    ]);
   });
 });
