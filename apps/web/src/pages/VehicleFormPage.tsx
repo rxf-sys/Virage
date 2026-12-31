@@ -8,9 +8,10 @@ import { SelectField } from '../components/SelectField';
 import { api } from '../lib/api';
 import { queries } from '../lib/queries';
 import { kwToPs, vehicleTitle } from '../lib/format';
-import { FUEL_TYPE_LABELS, FUEL_TYPES, type Vehicle } from '../lib/types';
+import { BODY_TYPE_LABELS, BODY_TYPES, FUEL_TYPE_LABELS, FUEL_TYPES, type Vehicle } from '../lib/types';
 import { emptyForm, type FormErrors, type FormField, formFromVehicle, formToInput, type FormValues } from '../lib/vehicleForm';
 
+const BODY_OPTIONS = [['', 'Keine Angabe'], ...BODY_TYPES.map((type) => [type, BODY_TYPE_LABELS[type]] as const)] as const;
 const FUEL_OPTIONS = [['', 'Keine Angabe'], ...FUEL_TYPES.map((type) => [type, FUEL_TYPE_LABELS[type]] as const)] as const;
 
 export function VehicleFormPage() {
@@ -88,6 +89,8 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
           <Field label="Getriebe" autoComplete="off" placeholder="z. B. DSG 6-Gang" {...bind('gearbox')} />
           <Field label="Leistung (kW)" inputMode="numeric" hint={psHint} {...bind('powerKw')} />
           <Field label="Leergewicht (kg)" inputMode="numeric" {...bind('weightKg')} />
+          <SelectField label="Karosserie" options={BODY_OPTIONS} hint="Bestimmt die Zeichnung in der Garage" {...bind('bodyType')} />
+          <Field label="Länge (mm)" inputMode="numeric" hint="Feld 18, für den Maßstab in der Garage" {...bind('lengthMm')} />
           <SelectField label="Kraftstoff" options={FUEL_OPTIONS} hint="Feld P.3, Hybride wie ihr Verbrenner" {...bind('fuelType')} />
           <Field label="Hubraum (cm³)" inputMode="numeric" hint="Feld P.1" {...bind('displacementCcm')} />
           <Field label="CO₂ (g/km)" inputMode="numeric" hint="Feld V.7, für die Kfz-Steuer" {...bind('co2GPerKm')} />

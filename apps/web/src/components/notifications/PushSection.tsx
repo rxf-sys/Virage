@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { formatDate } from '../../lib/format';
-import { enablePush, type PushSupport, removePush } from '../../lib/push';
+import { enablePush, removePush } from '../../lib/push';
+import type { PushSupport } from '../../lib/pushState';
 import { queries } from '../../lib/queries';
 import { useAction } from '../../lib/useAction';
 import { ActionMenu } from '../ActionMenu';

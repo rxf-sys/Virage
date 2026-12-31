@@ -8,6 +8,7 @@ import './styles/fonts.css';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/cars.css';
 import './styles/patterns.css';
 import './styles/overlays.css';
 import './styles/projects.css';

@@ -1,23 +1,3 @@
-@keyframes drive-in {
-  from {
-    opacity: 0;
-    transform: translateX(-46px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes wheel-spin {
-  from {
-    transform: rotate(-540deg);
-  }
-  to {
-    transform: none;
-  }
-}
-
 @keyframes draw {
   from {
     stroke-dashoffset: 1;
@@ -86,85 +66,6 @@
   color: var(--label);
   font-size: var(--text-caption);
   font-weight: 600;
-}
-
-/* The ground a car stands on: sand down to a line. Photos fill it. */
-.vehicle-card__media,
-.vehicle-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  overflow: hidden;
-  border-bottom: 4px solid var(--label);
-  background: var(--stage);
-}
-
-.silhouette {
-  display: block;
-  width: 86%;
-  max-height: 92%;
-}
-
-.silhouette__car--drive {
-  animation: drive-in var(--duration-entrance) var(--ease-out) var(--duration-fast) both;
-}
-
-.silhouette__wheel {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: wheel-spin var(--duration-entrance) var(--ease-out) var(--duration-fast) both;
-}
-
-/* Garage */
-.vehicle-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  gap: var(--space-32) var(--space-24);
-}
-
-.vehicle-card {
-  display: block;
-  border-radius: var(--radius-s);
-  text-decoration: none;
-}
-
-.vehicle-card:hover .vehicle-card__name {
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-}
-
-.vehicle-card__media {
-  aspect-ratio: 16 / 9;
-}
-
-.vehicle-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.vehicle-card__media .vehicle-image--sideview {
-  object-fit: contain;
-  object-position: bottom;
-  padding: 6% 8% 0;
-}
-
-.vehicle-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  padding-top: var(--space-12);
-}
-
-.vehicle-card__title {
-  font-size: var(--text-title);
-}
-
-.vehicle-card__subtitle {
-  margin: 0;
-  font-size: var(--text-secondary);
-  color: var(--label-2);
 }
 
 .paint-dot {
@@ -306,55 +207,6 @@ textarea.field__input {
 }
 
 /* Vehicle page */
-.vehicle-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: var(--gap-section) var(--space-48);
-}
-
-.vehicle-layout__side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-32);
-  min-width: 0;
-}
-
-/* At least as high as what is next to it. With a width of its own, the extra height does not make it wider. */
-.vehicle-hero {
-  position: relative;
-  width: 100%;
-  min-height: 100%;
-  aspect-ratio: 2 / 1;
-}
-
-.vehicle-hero img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* A side view is a drawing or render: it is shown whole, and the area takes its height. */
-.vehicle-hero--sideview {
-  aspect-ratio: auto;
-}
-
-.vehicle-hero--sideview img {
-  height: auto;
-}
-
-/* With the sidebar next to them, two columns would be too narrow for both. */
-@media (max-width: 1160px) {
-  .vehicle-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
-  .vehicle-hero:not(.vehicle-hero--sideview) {
-    aspect-ratio: 16 / 9;
-  }
-}
-
 .facts {
   margin: 0;
   display: grid;

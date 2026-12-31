@@ -25,6 +25,8 @@ describe('formatFieldValue', () => {
     expect(formatFieldValue('category', 'exhaust')).toBe('Abgasanlage');
     expect(formatFieldValue('status', 'done', 'project')).toBe('Abgeschlossen');
     expect(formatFieldValue('status', 'installed', 'part')).toBe('Verbaut');
+    expect(formatFieldValue('bodyType', 'estate')).toBe('Kombi');
+    expect(formatFieldValue('lengthMm', 4567)).toBe('4.567 mm');
     expect(formatFieldValue('notes', null)).toBe('–');
   });
 });
@@ -45,6 +47,7 @@ describe('describeChange', () => {
       'Preis: 899,00 € → 849,00 €',
     ]);
     expect(changeDetails(change({ action: 'create', diff: { name: [null, 'X'] } }))).toEqual([]);
+    expect(changeDetails(change({ diff: { bodyType: [null, 'coupe'], lengthMm: [4500, 4400] } }))).toEqual(['Karosserie: – → Coupé', 'Länge: 4.500 mm → 4.400 mm']);
   });
 });
 

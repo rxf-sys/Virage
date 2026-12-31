@@ -17,7 +17,7 @@ setup('seed', async ({ request, page }) => {
 
   const golf = await post('/api/vehicles', {
     make: 'Volkswagen', model: 'Golf VII', variant: 'GTI Performance', vin: 'WVWZZZAUZKW123456', hsn: '0603', tsn: 'BKD',
-    firstRegistration: '2019-04-12', engineCode: 'DLBA', gearbox: '6-Gang DSG (DQ250)', colorName: 'Tornadorot', colorCode: 'LP3G',
+    firstRegistration: '2019-04-12', bodyType: 'hatchback', lengthMm: 4268, engineCode: 'DLBA', gearbox: '6-Gang DSG (DQ250)', colorName: 'Tornadorot', colorCode: 'LP3G',
     powerKw: 180, weightKg: 1415, fuelType: 'petrol', displacementCcm: 1984, co2GPerKm: 148, licensePlate: 'M-VG 245', mileageKm: 78450, notes: 'Scheckheftgepflegt, zweite Hand.',
     wishlistBudgetCents: 350000, purchasePriceCents: 2690000, purchaseDate: '2022-06-18',
   });

@@ -20,7 +20,7 @@ import { notFound } from '../errors.js';
 import { createVersion, diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import type { App } from '../validation.js';
-import { requireVehicle, vehicleLabel } from './vehicles.js';
+import { requireVehicle, vehicleLabel, vehicleTag } from './vehicles.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
@@ -67,7 +67,7 @@ export async function projectRoutes(app: App, { orm }: { orm: Orm }) {
 
   const summary = (db: Db, project: ProjectRow) => {
     const vehicle = requireVehicle(db, project.vehicleId);
-    return { ...project, vehicleLabel: vehicleLabel(vehicle), ...projectTotals(partsOf(db, project.id)) };
+    return { ...project, ...vehicleTag(vehicle), ...projectTotals(partsOf(db, project.id)) };
   };
 
   const detail = (db: Db, project: ProjectRow) => ({ ...summary(db, project), parts: partsOf(db, project.id) });

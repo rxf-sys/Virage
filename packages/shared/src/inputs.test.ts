@@ -31,6 +31,14 @@ describe('inputs', () => {
     expect(wishCreate.safeParse({ name: 'Felgen', url: 'javascript:alert(1)' }).success).toBe(false);
   });
 
+  it('takes a known body type and a length in millimetres', () => {
+    expect(vehicleUpdate.parse({ bodyType: 'estate', lengthMm: 4567 })).toEqual({ bodyType: 'estate', lengthMm: 4567 });
+    expect(vehicleUpdate.parse({ bodyType: null, lengthMm: null })).toEqual({ bodyType: null, lengthMm: null });
+    expect(vehicleUpdate.safeParse({ bodyType: 'Kombi' }).success).toBe(false);
+    expect(vehicleUpdate.safeParse({ lengthMm: 457 }).success, 'centimetres').toBe(false);
+    expect(vehicleUpdate.safeParse({ lengthMm: 45_670 }).success).toBe(false);
+  });
+
   it('fills in what an estimate leaves open', () => {
     expect(estimateFields.parse({ date: '2026-01-01', valueCents: 1 })).toEqual({
       date: '2026-01-01',

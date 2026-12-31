@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, kwToPs } from './format';
-import { FUEL_TYPE_LABELS, type Vehicle } from './types';
+import { BODY_TYPE_LABELS, FUEL_TYPE_LABELS, type Vehicle } from './types';
 
 /** What identifies and describes the car, on its overview below the key figures. */
 export function masterData(v: Vehicle): [string, string][] {
@@ -10,6 +10,7 @@ export function masterData(v: Vehicle): [string, string][] {
     ['HSN / TSN', v.hsn || v.tsn ? `${v.hsn ?? '–'} / ${v.tsn ?? '–'}` : '–'],
     ['Motor', [v.engineCode, v.displacementCcm && `${formatNumber(v.displacementCcm)} cm³`, v.fuelType && FUEL_TYPE_LABELS[v.fuelType]].filter(Boolean).join(' · ') || '–'],
     ['Getriebe', v.gearbox ?? '–'],
+    ['Karosserie', [v.bodyType && BODY_TYPE_LABELS[v.bodyType], v.lengthMm && `${formatNumber(v.lengthMm)} mm`].filter(Boolean).join(' · ') || '–'],
     ['Farbe', [v.colorName, v.colorCode].filter(Boolean).join(' · ') || '–'],
     ['Leergewicht', v.weightKg !== null ? `${formatNumber(v.weightKg)} kg` : '–'],
   ];

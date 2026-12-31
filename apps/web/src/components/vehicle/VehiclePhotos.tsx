@@ -32,7 +32,7 @@ export function VehiclePhotos({ vehicleId, photos, coverFileId }: VehiclePhotosP
       actions={<FilePicker label="Fotos hochladen" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onFiles={upload} />}
     >
       {photos.length === 0 ? (
-        <EmptyNote icon="photo">Noch keine Fotos. Das erste Foto wird automatisch zum Titelbild.</EmptyNote>
+        <EmptyNote icon="photo">Noch keine Fotos. Das erste wird zum Titelbild der Fahrzeugakte.</EmptyNote>
       ) : (
         <ul className="photo-grid">
           {photos.map((photo) => (

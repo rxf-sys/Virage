@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { coverUpdate, idParams, mileageReading, type Vehicle, vehicleCreate, vehicleUpdate } from '@virage/shared';
+import { coverUpdate, idParams, mileageReading, type Vehicle, vehicleCreate, type VehicleTag, vehicleUpdate } from '@virage/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Db, Orm } from '../db/client.js';
 import { files, vehicles, type VehicleRow } from '../db/schema.js';
@@ -12,9 +12,11 @@ import type { App } from '../validation.js';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
-const LOGGED_FIELDS = [...SPEC_FIELDS, 'fuelType', 'displacementCcm', 'co2GPerKm', 'notes'];
+const LOGGED_FIELDS = [...SPEC_FIELDS, 'bodyType', 'lengthMm', 'fuelType', 'displacementCcm', 'co2GPerKm', 'notes'];
 
 export const vehicleLabel = (v: Pick<VehicleRow, 'make' | 'model' | 'variant'>) => [v.make, v.model, v.variant].filter(Boolean).join(' ');
+
+export const vehicleTag = (v: VehicleRow): VehicleTag => ({ vehicleLabel: vehicleLabel(v), vehiclePlate: v.licensePlate });
 
 /** The vehicle, or a 404 answer. */
 export function requireVehicle(db: Db, id: string): VehicleRow {

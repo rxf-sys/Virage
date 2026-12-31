@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import {
+  BODY_TYPES,
   DOCUMENT_CATEGORIES,
   FIXED_COST_KINDS,
   FUEL_TYPES,
@@ -67,6 +68,8 @@ export const vehicleFields = z.object({
   colorCode: optionalCode(10),
   powerKw: integer(1, 2000).nullable(),
   weightKg: integer(100, 10_000).nullable(),
+  bodyType: z.enum(BODY_TYPES).nullable(),
+  lengthMm: integer(2000, 9000).nullable(),
   fuelType: z.enum(FUEL_TYPES).nullable(),
   displacementCcm: integer(50, 20_000).nullable(),
   co2GPerKm: integer(0, 1000).nullable(),

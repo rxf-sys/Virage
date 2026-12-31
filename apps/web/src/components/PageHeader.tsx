@@ -8,6 +8,8 @@ interface PageHeaderProps {
   /** For pages below another one. */
   back?: BackTarget;
   title: string;
+  /** Belongs to the title, such as the plate of a vehicle: next to it, or on phones in front of the description. */
+  badge?: ReactNode;
   description?: ReactNode;
   /** The areas of the page: a `SegmentedControl` of the kind `tabs`. */
   tabs?: ReactNode;
@@ -24,17 +26,18 @@ interface PageHeaderProps {
 }
 
 /** The sand above every page. Title, areas and actions stay in view; on phones the description moves away with the page. */
-export function PageHeader({ back, title, description, tabs, actions, add, menu }: PageHeaderProps) {
+export function PageHeader({ back, title, badge, description, tabs, actions, add, menu }: PageHeaderProps) {
   const compact = useCompactLayout();
   const direct = compact ? [] : (menu?.items.filter((item) => item.prominent) ?? []);
   const rest = menu?.items.filter((item) => !direct.includes(item)) ?? [];
 
   return (
     <>
-      <header className="header">
+      <header className="sand header">
         {back && <BackLink {...back} />}
         <div className="header__title">
           <h1>{title}</h1>
+          {!compact && badge}
           {!compact && description && <p>{description}</p>}
         </div>
         {tabs}
@@ -57,7 +60,12 @@ export function PageHeader({ back, title, description, tabs, actions, add, menu 
           </div>
         )}
       </header>
-      {compact && description && <p className="header-note">{description}</p>}
+      {compact && (badge || description) && (
+        <p className="sand header-note">
+          {badge}
+          {description && <span>{description}</span>}
+        </p>
+      )}
     </>
   );
 }

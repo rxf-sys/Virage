@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { BackupState } from '../components/backup/BackupState';
-import { Icon, type IconName } from '../components/Icon';
+import { CarIcon } from '../components/car/CarIcon';
+import { Icon } from '../components/Icon';
 import { LogoMark } from '../components/Logo';
 import { ServerState } from '../components/ServerState';
 import { ThemePicker } from '../components/ThemePicker';
@@ -12,10 +14,10 @@ import { useAuth } from './auth';
 import { ACCESS_ITEM, NAV_ITEMS } from './navigation';
 import type { ShellState } from './shell';
 
-function SidebarLink({ to, icon, label }: { to: string; icon: IconName; label: string }) {
+function SidebarLink({ to, icon, label }: { to: string; icon: ReactNode; label: string }) {
   return (
     <NavLink to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'sidebar__link active' : 'sidebar__link')}>
-      <Icon name={icon} size={18} />
+      {icon}
       <span className="sidebar__text">{label}</span>
     </NavLink>
   );
@@ -40,14 +42,14 @@ export function Sidebar({ theme, chooseTheme, serverStatus, openSearch }: ShellS
           <kbd>{SEARCH_SHORTCUT}</kbd>
         </button>
         <div className="sidebar__items">
-          {navItems.map((item) => (
-            <SidebarLink key={item.to} {...item} />
+          {navItems.map(({ to, icon, label }) => (
+            <SidebarLink key={to} to={to} icon={<Icon name={icon} size={18} />} label={label} />
           ))}
           {vehicles.data && vehicles.data.length > 0 && (
             <>
               <span className="sidebar__section">Fahrzeuge</span>
               {vehicles.data.map((v) => (
-                <SidebarLink key={v.id} to={`/vehicles/${v.id}`} icon="car" label={vehicleName(v)} />
+                <SidebarLink key={v.id} to={`/vehicles/${v.id}`} icon={<CarIcon vehicle={v} />} label={vehicleName(v)} />
               ))}
             </>
           )}

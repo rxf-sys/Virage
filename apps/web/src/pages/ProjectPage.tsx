@@ -8,6 +8,7 @@ import { ProjectForm } from '../components/projects/ProjectForm';
 import { ProjectParts } from '../components/projects/ProjectParts';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { Sheet } from '../components/Sheet';
+import { VehicleLabel } from '../components/VehicleLabel';
 import { api } from '../lib/api';
 import { formatDate } from '../lib/format';
 import { queries } from '../lib/queries';
@@ -44,7 +45,7 @@ export function ProjectPage() {
         title={p.title}
         description={
           <>
-            <Link to={`/vehicles/${p.vehicleId}`}>{p.vehicleLabel}</Link>
+            <Link to={`/vehicles/${p.vehicleId}`}><VehicleLabel entry={p} /></Link>
             {p.completedAt && ` · Abgeschlossen am ${formatDate(p.completedAt)}`}
           </>
         }

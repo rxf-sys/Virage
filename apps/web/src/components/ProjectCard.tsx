@@ -3,13 +3,14 @@ import { formatEuro } from '../lib/money';
 import { PROJECT_STATUS_LABELS, type ProjectSummary } from '../lib/types';
 import { BudgetBar } from './BudgetBar';
 import { StatusPill } from './StatusPill';
+import { VehicleLabel } from './VehicleLabel';
 
 export function ProjectCard({ project, showVehicle = true }: { project: ProjectSummary; showVehicle?: boolean }) {
   return (
     <Link to={`/projects/${project.id}`} className="list__row--action project-card">
       <div className="project-card__head">
         <div>
-          {showVehicle && <span className="project-card__vehicle">{project.vehicleLabel}</span>}
+          {showVehicle && <span className="project-card__vehicle"><VehicleLabel entry={project} /></span>}
           <h3 className="project-card__title">{project.title}</h3>
         </div>
         <StatusPill status={project.status} label={PROJECT_STATUS_LABELS[project.status]} />

@@ -1,30 +1,8 @@
 import { base64URLStringToBuffer } from '@simplewebauthn/browser';
 import { api } from './api';
-import { deviceName } from './passkey';
+import { deviceName } from './deviceName';
+import { ownSubscription } from './pushState';
 import type { PushDevice, PushStatus } from './types';
-
-/**
- * What this browser can do: `ready`, `needsInstall` (iPhones only notify from the Home Screen),
- * `insecure` (needs https), `unsupported`, or the user has said no before (`blocked`).
- */
-export type PushSupport = 'ready' | 'needsInstall' | 'insecure' | 'unsupported' | 'blocked';
-
-const isAppleMobile = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-
-const registration = async () => ('serviceWorker' in navigator ? navigator.serviceWorker.getRegistration() : undefined);
-
-export async function pushSupport(): Promise<PushSupport> {
-  if (!window.isSecureContext) return 'insecure';
-  if (!('PushManager' in window && 'Notification' in window)) return isAppleMobile() ? 'needsInstall' : 'unsupported';
-  if (!(await registration())) return 'unsupported';
-  return Notification.permission === 'denied' ? 'blocked' : 'ready';
-}
-
-/** Address of this browser at its push service, when it gets notifications. */
-export async function ownEndpoint(): Promise<string | undefined> {
-  const subscription = await (await registration())?.pushManager?.getSubscription();
-  return subscription?.endpoint;
-}
 
 /** Asks for permission and registers this browser with the server. */
 export async function enablePush({ publicKey, devices }: PushStatus): Promise<PushDevice> {
@@ -46,6 +24,6 @@ export async function enablePush({ publicKey, devices }: PushStatus): Promise<Pu
 /** Removes a device from the server; this browser also ends its subscription. */
 export async function removePush(device: PushDevice): Promise<void> {
   await api.deletePushDevice(device.id);
-  const subscription = await (await registration())?.pushManager?.getSubscription();
+  const subscription = await ownSubscription();
   if (subscription?.endpoint === device.endpoint) await subscription.unsubscribe();
 }

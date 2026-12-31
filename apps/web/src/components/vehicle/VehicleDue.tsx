@@ -1,25 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { vehicleTitle } from '../../lib/format';
 import { needsAttention } from '../../lib/maintenance';
 import { queries } from '../../lib/queries';
-import type { ExpiringDocument, StoredFile } from '../../lib/types';
+import type { ExpiringDocument, StoredFile, Vehicle } from '../../lib/types';
 import { ExpiringDocumentList } from '../documents/ExpiringDocumentList';
 import { ReminderList } from '../maintenance/ReminderList';
 import { EmptyNote } from '../EmptyState';
 import { Section } from '../Section';
 
 interface VehicleDueProps {
-  vehicleId: string;
-  vehicleLabel: string;
+  vehicle: Vehicle;
   documents: StoredFile[];
 }
 
 /** Overview: reminders and documents that need attention now. */
-export function VehicleDue({ vehicleId, vehicleLabel, documents }: VehicleDueProps) {
-  const reminders = useQuery(queries.vehicleReminders(vehicleId));
+export function VehicleDue({ vehicle, documents }: VehicleDueProps) {
+  const reminders = useQuery(queries.vehicleReminders(vehicle.id));
+  const tag = { vehicleLabel: vehicleTitle(vehicle), vehiclePlate: vehicle.licensePlate };
   const urgent = reminders.data?.filter(needsAttention) ?? [];
   const expiring = documents.flatMap((doc): ExpiringDocument[] =>
-    doc.due && doc.expiresOn && needsAttention(doc) ? [{ ...doc, due: doc.due, expiresOn: doc.expiresOn, vehicleLabel }] : [],
+    doc.due && doc.expiresOn && needsAttention(doc) ? [{ ...doc, ...tag, due: doc.due, expiresOn: doc.expiresOn }] : [],
   );
   return (
     <Section title="Fällig" query={reminders}>
@@ -31,7 +32,7 @@ export function VehicleDue({ vehicleId, vehicleLabel, documents }: VehicleDuePro
             'Alles im Plan.'
           ) : (
             <>
-              Noch keine Erinnerungen. Lege sie unter <Link to={`/vehicles/${vehicleId}?tab=service`}>Wartung</Link> an.
+              Noch keine Erinnerungen. Lege sie unter <Link to={`/vehicles/${vehicle.id}?tab=service`}>Wartung</Link> an.
             </>
           )}
         </EmptyNote>

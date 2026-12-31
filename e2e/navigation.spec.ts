@@ -118,7 +118,7 @@ test('the picture of a vehicle moves from the garage to its page and back', asyn
     };
   });
   const moved = () => page.evaluate(() => (window as unknown as { moved: boolean[] }).moved);
-  await page.locator('.vehicle-card').first().click();
+  await page.getByRole('region', { name: 'Fahrzeuge' }).getByRole('link').first().click();
   await expect.poll(moved).toEqual([true]);
   await page.goBack();
   await expect.poll(moved).toEqual([true, true]);

@@ -33,4 +33,10 @@ describe('formToInput', () => {
     expect(formToInput(form({ mileageKm: '-5' })).errors).toHaveProperty('mileageKm');
     expect(formToInput(form({ powerKw: '169,5' })).errors).toHaveProperty('powerKw');
   });
+
+  it('takes the body type of the choice and the length in millimetres', () => {
+    expect(formToInput(form({})).input).toMatchObject({ bodyType: null, lengthMm: null });
+    expect(formToInput(form({ bodyType: 'estate', lengthMm: '4.567' })).input).toMatchObject({ bodyType: 'estate', lengthMm: 4567 });
+    expect(formToInput(form({ lengthMm: '457' })).errors.lengthMm).toContain('2.000');
+  });
 });

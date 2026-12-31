@@ -13,6 +13,13 @@
   --bg-elevated: #ffffff;
   --bg-selected: #ffffff;
   --stage: #d4c4a8;
+  /* The outline of a drawn car, which keeps dark paint apart from the ground behind it. */
+  --car-edge: rgb(0 0 0 / 28%);
+  /* License plates look the same in both appearances, like real ones. */
+  --plate: #fbfbf8;
+  --plate-band: #1b4fa3;
+  --plate-ink: #0c0f12;
+  --plate-ring: rgb(0 0 0 / 35%);
   --fill: #f1efe9;
   --fill-strong: #e5e1d7;
   --hairline: rgb(13 27 42 / 15%);
@@ -135,6 +142,7 @@
   --bg-elevated: #1b2c3d;
   --bg-selected: #2b4157;
   --stage: #22354a;
+  --car-edge: rgb(255 255 255 / 20%);
   --fill: #162636;
   --fill-strong: #22374c;
   --hairline: rgb(244 241 222 / 15%);

@@ -5,6 +5,7 @@ import type { Reminder } from '../../lib/types';
 import { ActionMenu } from '../ActionMenu';
 import { List, ListRow, ListText } from '../List';
 import { StatusPill } from '../StatusPill';
+import { VehicleLabel } from '../VehicleLabel';
 
 interface ReminderListProps {
   reminders: Reminder[];
@@ -19,7 +20,7 @@ export function ReminderList({ reminders, showVehicle = false, busy, onDelete }:
       {reminders.map((r) => (
         <ListRow
           key={r.id}
-          overline={showVehicle && <Link to={`/vehicles/${r.vehicleId}`}>{r.vehicleLabel}</Link>}
+          overline={showVehicle && <Link to={`/vehicles/${r.vehicleId}`}><VehicleLabel entry={r} /></Link>}
           title={r.title}
           trailing={<StatusPill status={r.due.status} label={DUE_LABELS[r.due.status]} />}
           actions={

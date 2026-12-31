@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ErrorNotice } from '../components/ErrorNotice';
+import { LicensePlate } from '../components/LicensePlate';
 import { QueryError } from '../components/QueryError';
 import { VehicleFaults } from '../components/faults/VehicleFaults';
 import { PageHeader } from '../components/PageHeader';
@@ -27,6 +28,7 @@ import { vehicleName } from '../lib/format';
 import { submitEntry } from '../lib/outbox';
 import { queries } from '../lib/queries';
 import { useAction } from '../lib/useAction';
+import { useInspection } from '../lib/useInspection';
 import { resolveTab, type VehicleTab, VEHICLE_TABS } from '../lib/vehicleTabs';
 
 export function VehiclePage() {
@@ -40,6 +42,7 @@ export function VehiclePage() {
   // Coming from the garage, the page is there at once and its picture can move into place. It is also there without a connection.
   const v = vehicle.data ?? queryClient.getQueryData(queries.vehicles().queryKey)?.find((entry) => entry.id === id);
   const files = useQuery(queries.vehicleFiles(id));
+  const inspection = useInspection(id);
   const { busy, error, run } = useAction();
   const [enteringMileage, setEnteringMileage] = useState(false);
 
@@ -65,7 +68,8 @@ export function VehiclePage() {
       <PageHeader
         back={{ to: '/', label: 'Garage' }}
         title={vehicleName(v)}
-        description={[v.make, v.engineCode, v.gearbox, v.colorName, v.licensePlate].filter(Boolean).join(' · ')}
+        badge={v.licensePlate && <LicensePlate plate={v.licensePlate} inspection={inspection} />}
+        description={[v.make, v.engineCode, v.gearbox, v.colorName].filter(Boolean).join(' · ')}
         tabs={<SegmentedControl kind="tabs" label="Bereiche" options={VEHICLE_TABS} value={tab} onChange={selectTab} panelId="vehicle-panel" />}
         menu={{
           label: 'Aktionen für das Fahrzeug',
@@ -83,7 +87,7 @@ export function VehiclePage() {
                   {
                     label: '2D-Ansicht entfernen',
                     onAction: () => void run(() => api.deleteFile(v.sideViewFileId!)),
-                    confirm: { title: '2D-Ansicht entfernen?', text: 'Das Bild wird endgültig gelöscht. Danach erscheint wieder das Titelbild.', confirmLabel: 'Entfernen' },
+                    confirm: { title: '2D-Ansicht entfernen?', text: 'Das Bild wird endgültig gelöscht. Danach erscheint wieder die Zeichnung.', confirmLabel: 'Entfernen' },
                   },
                 ]
               : []),

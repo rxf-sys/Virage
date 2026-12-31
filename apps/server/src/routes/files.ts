@@ -12,7 +12,7 @@ import { newId } from '../ids.js';
 import { compareDue, expiryDue } from '../maintenance.js';
 import type { Thumbnails } from '../thumbnails.js';
 import type { App } from '../validation.js';
-import { requireVehicle, vehicleLabel } from './vehicles.js';
+import { requireVehicle, vehicleTag } from './vehicles.js';
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 /** A stored file never changes; a new one has a new ID. */
@@ -187,7 +187,7 @@ export async function fileRoutes(app: App, { orm, uploadsDir, thumbnails }: File
       .all();
     const today = todayIso();
     return rows
-      .map(({ file, vehicle }) => ({ ...toFileDto(file), due: expiryDue(file.expiresOn!, today), vehicleLabel: vehicleLabel(vehicle) }))
+      .map(({ file, vehicle }) => ({ ...toFileDto(file), ...vehicleTag(vehicle), due: expiryDue(file.expiresOn!, today) }))
       .sort((a, b) => compareDue(a.due, b.due));
   });
 

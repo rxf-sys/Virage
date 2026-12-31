@@ -146,7 +146,7 @@ describe('files API', () => {
 
     const expiring = (await ctx.app.inject({ method: 'GET', url: '/api/documents/expiring' })).json();
     expect(expiring.map((d: { originalName: string }) => d.originalName)).toEqual(['hu.pdf', 'versicherung.pdf']);
-    expect(expiring[0].vehicleLabel).toBeTruthy();
+    expect(expiring[0]).toMatchObject({ vehicleLabel: 'VW Golf', vehiclePlate: null });
 
     await patch(report.id, { expiresOn: null });
     const remaining = (await ctx.app.inject({ method: 'GET', url: '/api/documents/expiring' })).json();

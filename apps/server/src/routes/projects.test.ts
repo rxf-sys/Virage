@@ -10,7 +10,7 @@ beforeEach(async () => {
   const res = await ctx.app.inject({
     method: 'POST',
     url: '/api/vehicles',
-    payload: { make: 'Volkswagen', model: 'Golf VII', variant: 'GTI', powerKw: 169, mileageKm: 90000 },
+    payload: { make: 'Volkswagen', model: 'Golf VII', variant: 'GTI', powerKw: 169, mileageKm: 90000, licensePlate: 'M-VG 245' },
   });
   vehicleId = res.json().id;
 });
@@ -50,7 +50,7 @@ describe('projectTotals', () => {
 describe('projects API', () => {
   it('creates, lists and reads a project with parts and totals', async () => {
     const project = await createProject({ title: '  Stage 1 ', description: ' ', budgetCents: 200_000 });
-    expect(project).toMatchObject({ title: 'Stage 1', description: null, status: 'planned', vehicleLabel: 'Volkswagen Golf VII GTI' });
+    expect(project).toMatchObject({ title: 'Stage 1', description: null, status: 'planned', vehicleLabel: 'Volkswagen Golf VII GTI', vehiclePlate: 'M-VG 245' });
     await addPart(project.id, { name: 'Downpipe', brand: 'Milltek', category: 'exhaust', priceCents: 89_900, needsApproval: true });
     await addPart(project.id, { name: 'Zündkerzen', category: 'engine', priceCents: 1_250, quantity: 4, status: 'ordered' });
 

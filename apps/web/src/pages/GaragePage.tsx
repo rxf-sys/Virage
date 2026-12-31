@@ -4,10 +4,10 @@ import { useShell } from '../app/shell';
 import { AddLabel } from '../components/AddLabel';
 import { BackupNotice } from '../components/backup/BackupNotice';
 import { EmptyState } from '../components/EmptyState';
+import { GarageLineup } from '../components/GarageLineup';
 import { GarageOverview } from '../components/GarageOverview';
 import { PageHeader } from '../components/PageHeader';
 import { QueryError } from '../components/QueryError';
-import { VehicleCard } from '../components/VehicleCard';
 import { BACKUP_URL } from '../lib/api';
 import { queries } from '../lib/queries';
 import { useCompactLayout } from '../lib/useMediaQuery';
@@ -22,7 +22,7 @@ export function GaragePage() {
     <div className="page">
       <PageHeader
         title="Meine Garage"
-        description={vehicles?.length ? `${vehicles.length} ${vehicles.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'}` : 'Deine Fahrzeuge, ihre Umbauten und ihre Geschichte.'}
+        description={vehicles?.length === 0 && 'Deine Fahrzeuge, ihre Umbauten und ihre Geschichte.'}
         add={
           vehicles?.length ? (
             <Link to="/vehicles/new" className="btn btn--primary">
@@ -43,6 +43,7 @@ export function GaragePage() {
             : undefined
         }
       />
+      {vehicles && vehicles.length > 0 && <GarageLineup vehicles={vehicles} />}
       <BackupNotice />
       <QueryError query={query} />
       {isPending && <p className="muted">Lade Fahrzeuge …</p>}
@@ -59,16 +60,7 @@ export function GaragePage() {
           Lege dein erstes Fahrzeug an. Stammdaten, Fotos und Dokumente kannst du jederzeit ergänzen.
         </EmptyState>
       )}
-      {vehicles && vehicles.length > 0 && (
-        <>
-          <GarageOverview />
-          <section className="vehicle-grid" aria-label="Fahrzeuge">
-            {vehicles.map((vehicle) => (
-              <VehicleCard key={vehicle.id} vehicle={vehicle} />
-            ))}
-          </section>
-        </>
-      )}
+      {vehicles && vehicles.length > 0 && <GarageOverview />}
     </div>
   );
 }

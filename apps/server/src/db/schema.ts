@@ -1,4 +1,5 @@
 import {
+  BODY_TYPES,
   type ControlUnit,
   type DashboardGauge,
   DOCUMENT_CATEGORIES,
@@ -40,6 +41,8 @@ export const vehicles = sqliteTable('vehicles', {
   colorCode: text('color_code'),
   powerKw: integer('power_kw'),
   weightKg: integer('weight_kg'),
+  bodyType: text('body_type', { enum: BODY_TYPES }),
+  lengthMm: integer('length_mm'),
   fuelType: text('fuel_type', { enum: FUEL_TYPES }),
   displacementCcm: integer('displacement_ccm'),
   /** CO₂ emission in g/km; with the two above the base of the vehicle tax. */
@@ -48,7 +51,7 @@ export const vehicles = sqliteTable('vehicles', {
   mileageKm: integer('mileage_km'),
   notes: text('notes'),
   coverFileId: text('cover_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
-  /** Owner-supplied 2D side view shown instead of the default silhouette. */
+  /** Owner-supplied 2D side view shown instead of the drawing of the body type. */
   sideViewFileId: text('side_view_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
   /** Budget for the parts wish list, in euro cents. */
   wishlistBudgetCents: integer('wishlist_budget_cents'),
