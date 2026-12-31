@@ -3,7 +3,7 @@ import { createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
 import type { Reminder, StoredFile, Timeline, Vehicle } from '../../lib/types';
-import { installMockApi, makeEntry, makeReminder, makeVehicle, type MockData } from '../../test/mockApi';
+import { EMPTY_COSTS, installMockApi, makeEntry, makeReminder, makeVehicle, type MockData } from '../../test/mockApi';
 import { pretendPhone } from '../../test/phone';
 import { OdometerLine } from './OdometerLine';
 
@@ -62,7 +62,7 @@ describe('OdometerLine', () => {
   it('tells what is known about driving the car, and nothing else', async () => {
     renderLine({
       costs: {
-        year: 2026, byMonth: [], byYear: [], byServiceType: [], byVehicle: [], totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0,
+        ...EMPTY_COSTS,
         running: { from: '2025-01-01', to: '2026-12-26', distanceKm: 20_000, serviceCentsPerKm: 4, fixedCentsPerKm: 11.2, fuelCentsPerKm: 14.1 },
       },
     });

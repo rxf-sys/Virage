@@ -25,6 +25,18 @@ test('charts never keep the page wider than the window', async ({ page }) => {
   }
 });
 
+test('the table of costs shows its sums at every width', async ({ page }) => {
+  for (const screen of SCREENS.filter(({ name }) => ['garage', 'costs'].includes(name))) {
+    await openScreen(page, screen);
+    await page.getByRole('button', { name: 'Als Tabelle' }).first().click();
+    const table = page.getByRole('region', { name: 'Kosten nach Art' });
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => table.evaluate((el) => el.scrollWidth - el.clientWidth), `${screen.name} at ${width} px`).toBe(0);
+    }
+  }
+});
+
 for (const screen of SCREENS.filter((s) => !s.open)) {
   test(`${screen.name} fits every width`, async ({ page }) => {
     await openScreen(page, screen);

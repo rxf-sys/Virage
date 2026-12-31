@@ -13,6 +13,7 @@ import {
   vehicles,
 } from './db/schema.js';
 import { computeRunningCosts, paymentDates } from './fixedCosts.js';
+import { addMonths } from './maintenance.js';
 import { vehicleTag } from './routes/vehicles.js';
 
 export interface Expenses {
@@ -25,6 +26,16 @@ export interface Expenses {
 type Kind = Exclude<keyof Spending, 'totalCents'>;
 
 const NOTHING: Spending = { serviceCents: 0, partsCents: 0, fixedCents: 0, fuelCents: 0, totalCents: 0 };
+
+const MONTHS = 12;
+
+function sumUp(spendings: Spending[]): Spending {
+  const sum = { ...NOTHING };
+  for (const spending of spendings) {
+    for (const kind of Object.keys(NOTHING) as (keyof Spending)[]) sum[kind] += spending[kind];
+  }
+  return sum;
+}
 
 /**
  * Service and fuel by the date of the entry, parts (ordered or installed) by install date, else creation date,
@@ -60,10 +71,11 @@ export function summarizeCosts({ service, parts, fixed, fuel }: Expenses, today:
   }
   for (const { date, totalCents } of fuel) add('fuelCents', date, totalCents);
 
-  const sorted = [...periods.entries()].sort(([a], [b]) => a.localeCompare(b));
-  const byYear = sorted.filter(([period]) => period.length === 4).map(([year, sums]) => ({ year: Number(year), ...sums })).reverse();
-  const thisYear = Number(today.slice(0, 4));
-  const year = byYear.find((entry) => entry.year <= thisYear)?.year ?? thisYear;
+  const months = Array.from({ length: 2 * MONTHS }, (_, i) => {
+    const month = addMonths(today, i + 1 - 2 * MONTHS).slice(0, 7);
+    return { month, ...(periods.get(month) ?? NOTHING) };
+  });
+  const byMonth = months.slice(MONTHS);
 
   return {
     totalServiceCents: total.serviceCents,
@@ -71,9 +83,13 @@ export function summarizeCosts({ service, parts, fixed, fuel }: Expenses, today:
     totalFixedCents: total.fixedCents,
     totalFuelCents: total.fuelCents,
     totalCents: total.totalCents,
-    byYear,
-    year,
-    byMonth: sorted.filter(([period]) => period.startsWith(`${year}-`)).map(([month, sums]) => ({ month: Number(month.slice(5)), ...sums })),
+    byYear: [...periods.entries()]
+      .filter(([period]) => period.length === 4)
+      .map(([year, sums]) => ({ year: Number(year), ...sums }))
+      .sort((a, b) => b.year - a.year),
+    byMonth,
+    lastTwelveMonths: sumUp(byMonth),
+    twelveMonthsBefore: sumUp(months.slice(0, MONTHS)),
     byServiceType: [...types.entries()].sort(([, a], [, b]) => b - a).map(([type, cents]) => ({ type, cents })),
   };
 }
@@ -95,16 +111,14 @@ export function readVehicleCosts(orm: Orm, today: string, vehicleId: string): Ve
 }
 
 export function readGarageCosts(orm: Orm, today: string): GarageCosts {
-  const summary = summarizeCosts(readExpenses(orm), today);
   const byVehicle = orm
     .select()
     .from(vehicles)
     .orderBy(asc(vehicles.createdAt))
     .all()
     .map((vehicle) => {
-      const { byYear, running } = readVehicleCosts(orm, today, vehicle.id);
-      const { year: _year, ...spending } = byYear.find((entry) => entry.year === summary.year) ?? { year: summary.year, ...NOTHING };
-      return { vehicleId: vehicle.id, ...vehicleTag(vehicle), ...spending, running };
+      const { lastTwelveMonths, running } = readVehicleCosts(orm, today, vehicle.id);
+      return { vehicleId: vehicle.id, ...vehicleTag(vehicle), ...lastTwelveMonths, running };
     });
-  return { ...summary, byVehicle };
+  return { ...summarizeCosts(readExpenses(orm), today), byVehicle };
 }

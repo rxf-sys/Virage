@@ -38,13 +38,9 @@ describe('summarizeCosts', () => {
         { year: 2025, serviceCents: 9_000, partsCents: 4_000, fixedCents: 1_000, fuelCents: 0, totalCents: 14_000 },
         { year: 2024, serviceCents: 0, partsCents: 0, fixedCents: 0, fuelCents: 6_000, totalCents: 6_000 },
       ],
-      year: 2026,
-      byMonth: [
-        { month: 1, serviceCents: 0, partsCents: 0, fixedCents: 1_000, fuelCents: 500, totalCents: 1_500 },
-        { month: 4, serviceCents: 0, partsCents: 50_000, fixedCents: 0, fuelCents: 0, totalCents: 50_000 },
-        { month: 5, serviceCents: 10_000, partsCents: 0, fixedCents: 0, fuelCents: 0, totalCents: 10_000 },
-        { month: 6, serviceCents: 14_000, partsCents: 0, fixedCents: 0, fuelCents: 7_000, totalCents: 21_000 },
-      ],
+      byMonth: expect.any(Array),
+      lastTwelveMonths: { serviceCents: 24_000, partsCents: 54_000, fixedCents: 2_000, fuelCents: 7_500, totalCents: 87_500 },
+      twelveMonthsBefore: { serviceCents: 9_000, partsCents: 0, fixedCents: 0, fuelCents: 6_000, totalCents: 15_000 },
       byServiceType: [
         { type: 'oil', cents: 19_000 },
         { type: 'hu', cents: 14_000 },
@@ -59,21 +55,31 @@ describe('summarizeCosts', () => {
     vi.unstubAllEnvs();
   });
 
-  it('shows the months of the last year with costs as long as the new one has none', () => {
+  it('lists the last twelve months across the turn of the year, also those without costs, and adds up the twelve before them', () => {
     const fuel = [
-      { date: '2024-03-01', totalCents: 100 },
-      { date: '2026-12-30', totalCents: 200 },
-      // Entered ahead of time, so it does not count as the current year yet.
-      { date: '2028-01-05', totalCents: 400 },
+      { date: '2025-01-31', totalCents: 1 },
+      { date: '2025-02-01', totalCents: 2 },
+      { date: '2026-01-31', totalCents: 4 },
+      { date: '2026-02-01', totalCents: 8 },
+      { date: '2026-12-30', totalCents: 16 },
+      { date: '2027-01-02', totalCents: 32 },
+      // Entered ahead of time: the current month counts as a whole, the next one not yet.
+      { date: '2027-01-31', totalCents: 64 },
+      { date: '2027-02-01', totalCents: 128 },
     ];
-    const inJanuary = summarizeCosts({ service: [], parts: [], fixed: [], fuel }, '2027-01-02');
-    expect(inJanuary).toMatchObject({ year: 2026, byMonth: [{ month: 12, totalCents: 200 }] });
-    const afterwards = summarizeCosts({ service: [], parts: [], fixed: [], fuel: [...fuel, { date: '2027-01-02', totalCents: 300 }] }, '2027-01-02');
-    expect(afterwards).toMatchObject({ year: 2027, byMonth: [{ month: 1, totalCents: 300 }] });
+    const { byMonth, lastTwelveMonths, twelveMonthsBefore } = summarizeCosts({ service: [], parts: [], fixed: [], fuel }, '2027-01-02');
+    expect(byMonth.map(({ month, fuelCents, totalCents }) => [month, fuelCents, totalCents])).toEqual([
+      ['2026-02', 8, 8], ['2026-03', 0, 0], ['2026-04', 0, 0], ['2026-05', 0, 0], ['2026-06', 0, 0], ['2026-07', 0, 0],
+      ['2026-08', 0, 0], ['2026-09', 0, 0], ['2026-10', 0, 0], ['2026-11', 0, 0], ['2026-12', 16, 16], ['2027-01', 96, 96],
+    ]);
+    expect(lastTwelveMonths).toEqual({ serviceCents: 0, partsCents: 0, fixedCents: 0, fuelCents: 120, totalCents: 120 });
+    expect(twelveMonthsBefore).toMatchObject({ fuelCents: 6, totalCents: 6 });
   });
 
   it('is empty without any costs', () => {
-    expect(summarizeCosts({ service: [], parts: [], fixed: [], fuel: [] }, '2026-06-30')).toMatchObject({ totalCents: 0, byYear: [], year: 2026, byMonth: [], byServiceType: [] });
+    const { byMonth, ...summary } = summarizeCosts({ service: [], parts: [], fixed: [], fuel: [] }, '2026-06-30');
+    expect(summary).toMatchObject({ totalCents: 0, byYear: [], lastTwelveMonths: { totalCents: 0 }, twelveMonthsBefore: { totalCents: 0 }, byServiceType: [] });
+    expect(byMonth.map(({ totalCents }) => totalCents)).toEqual(Array(12).fill(0));
   });
 });
 
@@ -82,7 +88,10 @@ describe('costs of the garage', () => {
   beforeEach(async () => {
     ctx = await createTestContext();
   });
-  afterEach(() => ctx.close());
+  afterEach(async () => {
+    vi.useRealTimers();
+    await ctx.close();
+  });
 
   const get = async <T>(url: string, headers = {}) => (await ctx.app.inject({ method: 'GET', url, headers })).json<T>();
   const post = async <T = { id: string }>(url: string, payload: object) => (await ctx.app.inject({ method: 'POST', url, payload })).json<T>();
@@ -111,18 +120,18 @@ describe('costs of the garage', () => {
     expect(all.byVehicle.map((vehicle) => vehicle.totalCents / 100)).toEqual([549.51, 1648.53]);
   });
 
-  it('are listed for every vehicle, with what a kilometre costs', async () => {
+  it('are listed for every vehicle and the last twelve months, with what a kilometre costs', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-10T12:00:00') });
     const golf = await post('/api/vehicles', { make: 'VW', model: 'Golf', licensePlate: 'M-VG 245' });
-    const year = new Date().getFullYear();
-    for (const [date, mileageKm, totalCents] of [[`${year - 1}-01-05`, 50_000, 6_000], [`${year - 1}-12-20`, 51_000, 7_000], [`${year}-01-01`, 52_000, 9_000]] as const) {
+    for (const [date, mileageKm, totalCents] of [['2025-12-05', 50_000, 6_000], ['2026-01-31', 51_000, 7_000], ['2026-02-01', 52_000, 9_000], ['2027-01-05', 53_000, 8_000]] as const) {
       await post(`/api/vehicles/${golf.id}/fuel`, { date, mileageKm, volumeMl: 40_000, totalCents });
     }
     const caddy = await post('/api/vehicles', { make: 'VW', model: 'Caddy' });
     const none = { serviceCents: 0, partsCents: 0, fixedCents: 0 };
     expect((await get<GarageCosts>('/api/costs')).byVehicle).toEqual([
       {
-        vehicleId: golf.id, vehicleLabel: 'VW Golf', vehiclePlate: 'M-VG 245', ...none, fuelCents: 9_000, totalCents: 9_000,
-        running: { from: `${year - 1}-01-05`, to: `${year}-01-01`, distanceKm: 2_000, serviceCentsPerKm: 0, fixedCentsPerKm: 0, fuelCentsPerKm: 8 },
+        vehicleId: golf.id, vehicleLabel: 'VW Golf', vehiclePlate: 'M-VG 245', ...none, fuelCents: 17_000, totalCents: 17_000,
+        running: { from: '2025-12-05', to: '2027-01-05', distanceKm: 3_000, serviceCentsPerKm: 0, fixedCentsPerKm: 0, fuelCentsPerKm: 8 },
       },
       { vehicleId: caddy.id, vehicleLabel: 'VW Caddy', vehiclePlate: null, ...none, fuelCents: 0, totalCents: 0, running: null },
     ]);

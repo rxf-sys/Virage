@@ -1,4 +1,3 @@
-import { todayIso } from '@virage/shared';
 import { useState } from 'react';
 import { textWidth, ticksBetween, tickLabels } from '../../lib/axis';
 import { COST_KINDS, type CostBar, costBars, costOf, type CostPeriod, totalSpending } from '../../lib/costs';
@@ -23,9 +22,10 @@ interface CostSectionProps {
   costs: CostSummary;
 }
 
-/** What was spent on what, per month of the year or per year. */
+/** What was spent on what, in the last twelve months or per year. */
 export function CostSection({ title, to, costs }: CostSectionProps) {
-  const [period, setPeriod] = useState<CostPeriod>('months');
+  const [chosen, setChosen] = useState<CostPeriod>();
+  const period = chosen ?? (costs.lastTwelveMonths.totalCents > 0 ? 'months' : 'years');
   if (costs.byYear.length === 0) {
     return (
       <Section title={title} to={to}>
@@ -34,7 +34,6 @@ export function CostSection({ title, to, costs }: CostSectionProps) {
     );
   }
   const bars = costBars(costs, period);
-  const months = `Monate ${costs.year}`;
   return (
     <Section
       title={title}
@@ -45,11 +44,11 @@ export function CostSection({ title, to, costs }: CostSectionProps) {
           kind="radio"
           label="Zeitraum"
           options={[
-            ['months', months],
+            ['months', '12 Monate'],
             ['years', 'Jahre'],
           ]}
           value={period}
-          onChange={setPeriod}
+          onChange={setChosen}
         />
       }
     >
@@ -62,28 +61,24 @@ export function CostSection({ title, to, costs }: CostSectionProps) {
         ))}
       </div>
       <ChartOrTable
-        chart={<CostChart bars={bars} label={`Kosten nach Art, ${period === 'months' ? months : 'Jahre'}`} />}
+        chart={<CostChart bars={bars} label={`Kosten nach Art, ${period === 'months' ? 'letzte zwölf Monate' : 'Jahre'}`} />}
         table={<CostTable bars={bars} costs={costs} period={period} />}
       />
     </Section>
   );
 }
 
-function CostLead({ costs: { byYear, year } }: { costs: CostSummary }) {
-  const spent = byYear.find((entry) => entry.year === year);
-  const before = byYear.find((entry) => entry.year === year - 1);
-  const thisYear = Number(todayIso().slice(0, 4));
+function CostLead({ costs: { lastTwelveMonths: spent, twelveMonthsBefore: before } }: { costs: CostSummary }) {
   return (
     <>
-      {year < thisYear && `Noch keine Ausgaben in ${thisYear}. `}
-      <strong>{formatWholeEuro(spent?.totalCents ?? 0)}</strong> in {year}
-      {!!spent?.fuelCents && `, davon ${formatWholeEuro(spent.fuelCents)} Kraftstoff`}.
-      {before && ` ${before.year} waren es ${formatWholeEuro(before.totalCents)}.`}
+      <strong>{formatWholeEuro(spent.totalCents)}</strong> in zwölf Monaten
+      {spent.fuelCents > 0 && `, davon ${formatWholeEuro(spent.fuelCents)} Kraftstoff`}.
+      {before.totalCents > 0 && ` Davor waren es ${formatWholeEuro(before.totalCents)}.`}
     </>
   );
 }
 
-/** An axis also needs a length in a year without costs, and a few euros should not look like a lot. */
+/** An axis also needs a length without any costs, and a few euros should not look like a lot. */
 const LEAST_CENTS = 10_000;
 const TOP = 8;
 /** For the names below the bars. */
@@ -169,12 +164,15 @@ const describeKinds = (spending: Spending) =>
     .map(({ name, label }) => `${label} ${formatWholeEuro(costOf(spending, name))}`)
     .join(', ');
 
-/** The same numbers as a table; on phones, where their columns do not fit, the kinds stand below the month. */
+/** What all columns need with amounts of five digits. */
+const TABLE_WIDTH = 455;
+
+/** The same numbers as a table. Where the columns do not fit, the kinds stand below the month. */
 function CostTable({ bars, costs, period }: { bars: CostBar[]; costs: CostSummary; period: CostPeriod }) {
-  const compact = useCompactLayout();
+  const [host, width] = useElementWidth<HTMLDivElement>();
+  const compact = useCompactLayout() || width < TABLE_WIDTH;
   const kinds = compact ? [] : COST_KINDS;
-  const all = totalSpending(costs);
-  const total = period === 'years' ? all : (costs.byYear.find(({ year }) => year === costs.year) ?? all);
+  const total = period === 'years' ? totalSpending(costs) : costs.lastTwelveMonths;
   const row = (name: string, spending: Spending) => (
     <tr key={name}>
       <th scope="row">
@@ -192,22 +190,24 @@ function CostTable({ bars, costs, period }: { bars: CostBar[]; costs: CostSummar
     </tr>
   );
   return (
-    <Table label="Kosten nach Art" dense>
-      <thead>
-        <tr>
-          <th scope="col">{period === 'months' ? 'Monat' : 'Jahr'}</th>
-          {kinds.map(({ name, label }) => (
-            <th key={name} scope="col" className="num">
-              {label}
+    <div ref={host}>
+      <Table label="Kosten nach Art" dense>
+        <thead>
+          <tr>
+            <th scope="col">{period === 'months' ? 'Monat' : 'Jahr'}</th>
+            {kinds.map(({ name, label }) => (
+              <th key={name} scope="col" className="num">
+                {label}
+              </th>
+            ))}
+            <th scope="col" className="num">
+              Summe
             </th>
-          ))}
-          <th scope="col" className="num">
-            Summe
-          </th>
-        </tr>
-      </thead>
-      <tbody>{bars.map((bar) => row(bar.label, bar))}</tbody>
-      <tfoot>{row('Zusammen', total)}</tfoot>
-    </Table>
+          </tr>
+        </thead>
+        <tbody>{bars.map((bar) => row(bar.title, bar))}</tbody>
+        <tfoot>{row('Zusammen', total)}</tfoot>
+      </Table>
+    </div>
   );
 }

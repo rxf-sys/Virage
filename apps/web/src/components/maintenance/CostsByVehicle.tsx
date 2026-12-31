@@ -7,11 +7,11 @@ import { Section } from '../Section';
 import { Table } from '../Table';
 import { VehicleLabel } from '../VehicleLabel';
 
-/** What every vehicle has cost in the same year, and what a kilometre with it costs. */
-export function CostsByVehicle({ costs: { year, byVehicle } }: { costs: GarageCosts }) {
+/** What every vehicle has cost in the last twelve months, and what a kilometre with it costs. */
+export function CostsByVehicle({ costs: { byVehicle } }: { costs: GarageCosts }) {
   const compact = useCompactLayout();
   return (
-    <Section title={`Je Fahrzeug, ${year}`}>
+    <Section title="Je Fahrzeug in zwölf Monaten">
       <Table label="Kosten je Fahrzeug">
         <thead>
           <tr>

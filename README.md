@@ -78,7 +78,7 @@ The Vite dev server proxies `/api` to the API server.
 | `GET` | `/api/reminders` | All reminders with due status, most urgent first |
 | `GET`, `POST` | `/api/vehicles/:id/reminders` | Reminders of a vehicle, add one |
 | `PATCH`, `DELETE` | `/api/reminders/:id` | Update or delete a reminder |
-| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part, fixed and fuel costs by year and by month of the last year with costs; for all vehicles also what each of them cost, per vehicle also the running costs per kilometre |
+| `GET` | `/api/costs`, `/api/vehicles/:id/costs` | Service, part, fixed and fuel costs by year and by month for the last twelve months; for all vehicles also what each of them cost in these months, per vehicle also the running costs per kilometre |
 | `GET`, `POST` | `/api/vehicles/:id/fault-scans` | Fault memory read-outs and clears of a vehicle, add one |
 | `DELETE` | `/api/fault-scans/:id` | Delete a stored read-out |
 | `GET`, `POST` | `/api/vehicles/:id/wishlist` | Wish list with totals against the vehicle's wish list budget, add an item |

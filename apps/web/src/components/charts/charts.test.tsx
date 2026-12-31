@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FuelPoint } from '../../lib/fuelTrend';
 import type { FuelLog, GarageCosts, PerformanceRun, VehicleValue, VersionSummary } from '../../lib/types';
-import { EMPTY_COSTS, makeVersion } from '../../test/mockApi';
+import { EMPTY_COSTS, makeMonths, makeVersion } from '../../test/mockApi';
 import { pretendPhone } from '../../test/phone';
 import { BuildSection } from './BuildSection';
 import { CostSection } from './CostSection';
@@ -38,11 +38,12 @@ const costs: GarageCosts = {
   totalFixedCents: 45_140,
   totalFuelCents: 16_446,
   totalCents: 834_086,
-  year: 2026,
-  byMonth: [
-    { ...NOTHING, month: 1, fixedCents: 45_140, fuelCents: 16_446, totalCents: 61_586 },
-    { ...NOTHING, month: 3, serviceCents: 48_900, totalCents: 48_900 },
-  ],
+  byMonth: makeMonths('2026-12', {
+    '2026-01': { fixedCents: 45_140, fuelCents: 16_446, totalCents: 61_586 },
+    '2026-03': { serviceCents: 48_900, totalCents: 48_900 },
+  }),
+  lastTwelveMonths: { ...NOTHING, serviceCents: 48_900, fixedCents: 45_140, fuelCents: 16_446, totalCents: 110_486 },
+  twelveMonthsBefore: { ...NOTHING, partsCents: 723_600, totalCents: 723_600 },
   byYear: [
     { ...NOTHING, year: 2026, serviceCents: 48_900, fixedCents: 45_140, fuelCents: 16_446, totalCents: 110_486 },
     { ...NOTHING, year: 2025, partsCents: 723_600, totalCents: 723_600 },
@@ -50,20 +51,30 @@ const costs: GarageCosts = {
 };
 
 describe('CostSection', () => {
-  it('puts the year into a sentence', () => {
-    render(<CostSection title="Kosten" costs={costs} />);
-    expect(textOf(screen.getByRole('region', { name: 'Kosten' }))).toContain('1.105 € in 2026, davon 164 € Kraftstoff. 2025 waren es 7.236 €.');
+  it('puts the last twelve months and those before them into a sentence', () => {
+    const { rerender } = render(<CostSection title="Kosten" costs={costs} />);
+    expect(section('Kosten')).toContain('1.105 € in zwölf Monaten, davon 164 € Kraftstoff. Davor waren es 7.236 €.');
+    rerender(<CostSection title="Kosten" costs={{ ...costs, twelveMonthsBefore: NOTHING }} />);
+    expect(section('Kosten')).toContain('davon 164 € Kraftstoff.');
+    expect(section('Kosten')).not.toContain('Davor');
   });
 
-  it('says so if the year has only just begun', () => {
-    vi.setSystemTime(new Date('2027-01-02T12:00:00'));
-    render(<CostSection title="Kosten" costs={costs} />);
-    expect(textOf(screen.getByRole('region', { name: 'Kosten' }))).toContain('Noch keine Ausgaben in 2027. 1.105 € in 2026');
+  it('begins with the years if nothing was spent in the last twelve months, until the other view is chosen', () => {
+    const old = { ...costs, byMonth: EMPTY_COSTS.byMonth, lastTwelveMonths: NOTHING, twelveMonthsBefore: NOTHING, byYear: costs.byYear.slice(1) };
+    const { rerender } = render(<CostSection title="Kosten" costs={old} />);
+    expect(section('Kosten')).toContain('0 € in zwölf Monaten.');
+    expect(screen.getByRole('slider', { name: 'Kosten nach Art, Jahre' })).toBeTruthy();
+    // The page of another car.
+    rerender(<CostSection title="Kosten" costs={costs} />);
+    expect(screen.getByRole('slider', { name: 'Kosten nach Art, letzte zwölf Monate' })).toBeTruthy();
+    rerender(<CostSection title="Kosten" costs={old} />);
+    fireEvent.click(screen.getByRole('radio', { name: '12 Monate' }));
+    expect(screen.getByRole('slider', { name: 'Kosten nach Art, letzte zwölf Monate' })).toBeTruthy();
   });
 
   it('reads out one month after the other with the arrow keys', () => {
     render(<CostSection title="Kosten" costs={costs} />);
-    const chart = screen.getByRole('slider', { name: 'Kosten nach Art, Monate 2026' });
+    const chart = screen.getByRole('slider', { name: 'Kosten nach Art, letzte zwölf Monate' });
     press('ArrowRight');
     expect(tip()).toBe('Januar 2026Kraftstoff164,46 €Fixkosten451,40 €Summe615,86 €');
     expect(chart.getAttribute('aria-valuetext')!.replace(/\s/g, ' ')).toBe('Januar 2026: Kraftstoff 164,46 €, Fixkosten 451,40 €, Summe 615,86 €');
@@ -115,8 +126,17 @@ describe('CostSection', () => {
     pretendPhone();
     render(<CostSection title="Kosten" costs={costs} />);
     fireEvent.click(screen.getByRole('button', { name: 'Als Tabelle' }));
-    expect(rows().slice(0, 3)).toEqual(['MonatSumme', 'JanFixkosten 451 €, Kraftstoff 164 €616 €', 'Feb0 €']);
+    expect(rows().slice(0, 3)).toEqual(['MonatSumme', 'Januar 2026Fixkosten 451 €, Kraftstoff 164 €616 €', 'Februar 20260 €']);
     expect(rows().at(-1)).toBe('ZusammenFixkosten 451 €, Kraftstoff 164 €, Wartung 489 €1.105 €');
+  });
+
+  it('does the same in a narrow column of a wide screen', () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    render(<CostSection title="Kosten" costs={costs} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Als Tabelle' }));
+    width.mockRestore();
+    expect(rows()[0]).toBe('MonatSumme');
   });
 
   it('names every year as long as there is room, and never two of them with the same text', () => {
@@ -135,8 +155,8 @@ describe('CostSection', () => {
     expect(names(60).slice(-3)).toEqual(['22', '24', '26']);
   });
 
-  it('has an axis with round numbers even for a year without costs', () => {
-    render(<CostSection title="Kosten" costs={{ ...costs, byMonth: [], byYear: [{ ...NOTHING, year: 2027, serviceCents: 10_000, totalCents: 10_000 }] }} />);
+  it('has an axis with round numbers even for months without costs', () => {
+    render(<CostSection title="Kosten" costs={{ ...costs, byMonth: EMPTY_COSTS.byMonth }} />);
     expect(Array.from(document.querySelectorAll('.chart text[text-anchor="end"]')).map(textOf)).toEqual(['0', '25', '50', '75', '100']);
   });
 

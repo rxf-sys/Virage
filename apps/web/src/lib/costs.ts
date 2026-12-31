@@ -40,15 +40,15 @@ export interface CostBar extends Spending {
 
 const NOTHING: Spending = { serviceCents: 0, partsCents: 0, fixedCents: 0, fuelCents: 0, totalCents: 0 };
 
-/** The months of `costs.year`, or all years from the first cost to the last one; also those in which nothing was spent. */
+/** The last twelve months, or the years from the first cost to the current one and on to costs ahead; also those in which nothing was spent. */
 export function costBars(costs: CostSummary, period: CostPeriod): CostBar[] {
   if (period === 'months') {
-    return Array.from({ length: 12 }, (_, i) => {
-      const title = formatMonth(`${costs.year}-${String(i + 1).padStart(2, '0')}-01`);
-      return { ...NOTHING, ...costs.byMonth.find(({ month }) => month === i + 1), label: title.slice(0, 3), short: title.slice(0, 1), title };
+    return costs.byMonth.map(({ month, ...spending }) => {
+      const title = formatMonth(`${month}-01`);
+      return { ...spending, label: title.slice(0, 3), short: title.slice(0, 1), title };
     });
   }
-  const years = [costs.year, ...costs.byYear.map(({ year }) => year)];
+  const years = [Number(costs.byMonth.at(-1)!.month.slice(0, 4)), ...costs.byYear.map(({ year }) => year)];
   const first = Math.min(...years);
   return Array.from({ length: Math.max(...years) - first + 1 }, (_, i) => {
     const title = String(first + i);

@@ -25,6 +25,7 @@ import type {
   Reminder,
   ServiceEntry,
   ShoppingItem,
+  Spending,
   StockItem,
   StoredFile,
   Timeline,
@@ -204,9 +205,18 @@ export function makeLog(patch: Partial<LogDetail> = {}): LogDetail {
   };
 }
 
+const NO_COSTS: Spending = { serviceCents: 0, partsCents: 0, fixedCents: 0, fuelCents: 0, totalCents: 0 };
+
+/** The twelve months up to the last one, as the server sends them, some of them with costs. */
+export const makeMonths = (last: string, costs: Record<string, Partial<Spending>> = {}): GarageCosts['byMonth'] =>
+  Array.from({ length: 12 }, (_, i) => {
+    const month = new Date(Date.UTC(Number(last.slice(0, 4)), Number(last.slice(5)) - 12 + i)).toISOString().slice(0, 7);
+    return { month, ...NO_COSTS, ...costs[month] };
+  });
+
 export const EMPTY_COSTS: VehicleCosts & GarageCosts = {
   totalServiceCents: 0, totalPartsCents: 0, totalFixedCents: 0, totalFuelCents: 0, totalCents: 0,
-  byYear: [], year: 2026, byMonth: [], byServiceType: [], running: null, byVehicle: [],
+  byYear: [], byMonth: makeMonths('2026-12'), lastTwelveMonths: NO_COSTS, twelveMonthsBefore: NO_COSTS, byServiceType: [], running: null, byVehicle: [],
 };
 
 export function makeEntry(patch: Partial<TimelineEntry> = {}): TimelineEntry {

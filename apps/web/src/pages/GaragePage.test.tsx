@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from '../app/App';
 import { preloadPages, routes } from '../app/routes';
 import type { DueStatus, ExpiringDocument, Reminder } from '../lib/types';
-import { EMPTY_COSTS, installMockApi, makeProject, makeReminder, makeVehicle, type MockData } from '../test/mockApi';
+import { EMPTY_COSTS, installMockApi, makeMonths, makeProject, makeReminder, makeVehicle, type MockData } from '../test/mockApi';
 import { pretendPhone } from '../test/phone';
 
 beforeAll(preloadPages, 30_000);
@@ -87,11 +87,11 @@ describe('GaragePage', () => {
   it('shows what was spent and what is being worked on', async () => {
     const month = { serviceCents: 14_900, partsCents: 0, fixedCents: 0, fuelCents: 7_250, totalCents: 22_150 };
     await renderGarage({
-      costs: { ...EMPTY_COSTS, totalFuelCents: 9_000, totalCents: 23_900, byYear: [{ year: 2026, ...month }], byMonth: [{ month: 12, ...month }] },
+      costs: { ...EMPTY_COSTS, totalFuelCents: 9_000, totalCents: 23_900, byYear: [{ year: 2026, ...month }], byMonth: makeMonths('2026-12', { '2026-12': month }), lastTwelveMonths: month },
       projects: [makeProject({ id: 'p1', status: 'done', title: 'Fahrwerk' }), makeProject({ id: 'p2', status: 'planned', title: 'Stage 2' }), makeProject()],
     });
     const sum = await screen.findByText('222 €');
-    expect(plain(sum.parentElement!)).toBe('222 € in 2026, davon 73 € Kraftstoff.');
+    expect(plain(sum.parentElement!)).toBe('222 € in zwölf Monaten, davon 73 € Kraftstoff.');
     expect(screen.getByRole('region', { name: 'Ausgaben' }).contains(sum)).toBe(true);
     const projects = within(await screen.findByRole('region', { name: 'Projekte' }));
     expect(projects.getAllByRole('listitem').map((row) => plain(row).slice(0, 7))).toEqual(['Stage 1', 'Stage 2']);

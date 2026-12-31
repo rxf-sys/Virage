@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { App } from '../app/App';
 import { preloadPages, routes } from '../app/routes';
 import type { RunningCosts, ServiceEntry } from '../lib/types';
-import { EMPTY_COSTS, installMockApi, makeVehicle, type MockData } from '../test/mockApi';
+import { EMPTY_COSTS, installMockApi, makeMonths, makeVehicle, type MockData } from '../test/mockApi';
 
 // Compiling a page takes longer than the queries below wait on a busy machine.
 beforeAll(preloadPages, 30_000);
@@ -22,8 +22,8 @@ const both = { serviceCents: 48_900, partsCents: 150_000, fixedCents: 91_200, fu
 const costs: typeof EMPTY_COSTS = {
   ...EMPTY_COSTS,
   totalServiceCents: 98_900, totalPartsCents: 150_000, totalFixedCents: 91_200, totalFuelCents: 61_900, totalCents: 402_000,
-  year: 2026,
-  byMonth: [{ month: 3, ...both }],
+  byMonth: makeMonths('2026-12', { '2026-03': both }),
+  lastTwelveMonths: both,
   byYear: [{ year: 2026, ...both }],
   byServiceType: [{ type: 'brakes', cents: 60_000 }, { type: 'oil', cents: 38_900 }],
   byVehicle: [
@@ -52,13 +52,13 @@ describe('CostsPage', () => {
   it('begins with the costs of all vehicles', async () => {
     renderPage();
     const sum = await screen.findByText('3.520 €');
-    expect(plain(sum.parentElement!)).toBe('3.520 € in 2026, davon 619 € Kraftstoff.');
+    expect(plain(sum.parentElement!)).toBe('3.520 € in zwölf Monaten, davon 619 € Kraftstoff.');
     expect(screen.getByRole('region', { name: 'Alle Fahrzeuge' }).contains(sum)).toBe(true);
   });
 
-  it('compares the vehicles in the same year and by kilometre', async () => {
+  it('compares the vehicles in the same twelve months and by kilometre', async () => {
     renderPage();
-    const table = within(await screen.findByRole('region', { name: 'Je Fahrzeug, 2026' })).getByRole('table');
+    const table = within(await screen.findByRole('region', { name: 'Je Fahrzeug in zwölf Monaten' })).getByRole('table');
     const [head, ...rows] = within(table).getAllByRole('row');
     expect(within(head!).getAllByRole('columnheader').map(plain)).toEqual(['Fahrzeug', 'Fixkosten', 'Kraftstoff', 'Wartung', 'Umbau', 'Summe', 'je km']);
     expect(rows.map((row) => within(row).getAllByRole('cell').map(plain))).toEqual([

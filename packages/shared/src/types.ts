@@ -420,10 +420,11 @@ export interface CostSummary {
   totalCents: number;
   /** Newest first, only years with costs. */
   byYear: (Spending & { year: number })[];
-  /** The current year; as long as it has no costs, the last one that has some. */
-  year: number;
-  /** Months of that year with costs, 1 is January. */
-  byMonth: (Spending & { month: number })[];
+  /** The last twelve months including the current one, as "2026-03". Oldest first, also those without costs. */
+  byMonth: (Spending & { month: string })[];
+  /** These months together, and the twelve before them. */
+  lastTwelveMonths: Spending;
+  twelveMonthsBefore: Spending;
   byServiceType: { type: ServiceType; cents: number }[];
 }
 
@@ -443,7 +444,7 @@ export interface VehicleCosts extends CostSummary {
   running: RunningCosts | null;
 }
 
-/** Costs of all vehicles together, and in the same year of each of them. */
+/** Costs of all vehicles together, and in the last twelve months of each of them. */
 export interface GarageCosts extends CostSummary {
   byVehicle: (Spending & VehicleTag & { vehicleId: string; running: RunningCosts | null })[];
 }
