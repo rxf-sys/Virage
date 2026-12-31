@@ -5,6 +5,7 @@ import { formatEuro } from '../../lib/money';
 import { SERVICE_TYPE_LABELS, type ServiceEntry } from '../../lib/types';
 import { ActionMenu } from '../ActionMenu';
 import { List, ListRow, ListText, ListValue } from '../List';
+import { VehicleLabel } from '../VehicleLabel';
 
 interface ServiceListProps {
   entries: ServiceEntry[];
@@ -19,7 +20,7 @@ export function ServiceList({ entries, showVehicle = false, busy, onDelete }: Se
       {entries.map((e) => (
         <ListRow
           key={e.id}
-          overline={showVehicle && e.vehicleLabel && <Link to={`/vehicles/${e.vehicleId}`}>{e.vehicleLabel}</Link>}
+          overline={showVehicle && e.vehicleLabel && <Link to={`/vehicles/${e.vehicleId}`}><VehicleLabel entry={e} /></Link>}
           title={e.title}
           trailing={<ListValue>{e.costCents !== null ? formatEuro(e.costCents) : '–'}</ListValue>}
           actions={

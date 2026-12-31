@@ -51,7 +51,7 @@ export const vehicles = sqliteTable('vehicles', {
   mileageKm: integer('mileage_km'),
   notes: text('notes'),
   coverFileId: text('cover_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
-  /** Owner-supplied 2D side view shown instead of the default silhouette. */
+  /** Owner-supplied 2D side view shown instead of the drawing of the body type. */
   sideViewFileId: text('side_view_file_id').references((): AnySQLiteColumn => files.id, { onDelete: 'set null' }),
   /** Budget for the parts wish list, in euro cents. */
   wishlistBudgetCents: integer('wishlist_budget_cents'),

@@ -126,6 +126,12 @@ With an adapter connected, the live page also reads the engine control unit's fa
 
 A read-out also contains what the control unit knows besides the codes, as far as it answers: which self tests have run since the last clear (readiness, mode 01 PID 01), the values at the moment the first code was stored (freeze frame, mode 02) and the measured results and limits of the self tests (mode 06, only on CAN). Mode 06 replies of several frames are dropped if two control units answer at once, because their frames cannot be told apart.
 
+### Garage
+
+The garage shows all vehicles side by side and to one scale, each as a side view of its body type in its own paint. Body type and length are part of the master data (the length is field 18 of the German registration certificate). As long as they are missing, the body follows from the name of the model, and the length is the one of a typical car with that body. The drawings are general shapes, not the exact model; a picture of the real car from the side (*2D-Ansicht hochladen* in the menu of the vehicle page) takes their place.
+
+Vehicles are recognised by their license plate, also in lists across all of them. The seal on the plate has the colour of the year in which the next general inspection is due, as on the road; without a reminder for the inspection it stays empty.
+
 ### 3D view
 
 Each vehicle page opens an orbitable 3D view with a stylised default car in the colour of the vehicle (three.js with React Three Fiber). It weighs as much as the rest of the app and is only loaded once it is opened. A binary glTF (`.glb`) of the real car can be uploaded instead; it is scaled to about 4.3 m and placed on the ground automatically, whatever its units. Markers (hotspots) are placed by clicking the model and can be linked to a part, so modifications are visible where they sit on the car. The decoder for Draco-compressed models is part of the app.

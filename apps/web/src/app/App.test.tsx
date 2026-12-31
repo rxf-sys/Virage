@@ -35,6 +35,10 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** The next general inspection of a vehicle. */
+const inspection = (vehicleId: string) =>
+  makeReminder({ id: `hu-${vehicleId}`, vehicleId, type: 'hu', title: 'HU/AU', due: { nextDate: '2028-04-30', nextKm: null, daysLeft: 480, kmLeft: null, status: 'ok' } });
+
 describe('App shell', () => {
   it('finds vehicles and their pages with the search', async () => {
     installMockApi([makeVehicle()], { projects: [makeProject()] });
@@ -71,6 +75,7 @@ describe('App shell', () => {
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' });
     const vehicleLink = await within(nav).findByRole('link', { name: 'Golf VII GTI Performance' });
     expect(vehicleLink.getAttribute('href')).toBe('/vehicles/v1');
+    expect(vehicleLink.querySelector('.car-icon')).not.toBeNull();
 
     expect(within(nav).getByRole('radio', { name: 'Automatisch' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(within(nav).getByRole('radio', { name: 'Dunkel' }));
@@ -259,12 +264,27 @@ describe('Garage', () => {
     expect(await screen.findByRole('heading', { name: 'Noch keine Fahrzeuge' })).toBeTruthy();
   });
 
-  it('lists vehicles with power in PS and mileage', async () => {
-    installMockApi([makeVehicle()]);
+  it('shows every vehicle with what is known about it: plate, mileage and power', async () => {
+    const other = makeVehicle({ id: 'v2', make: 'Audi', model: 'S3', variant: null, licensePlate: null, mileageKm: null, powerKw: 228 });
+    installMockApi([makeVehicle(), other], { reminders: [inspection('v1')] });
     renderAt('/');
-    expect(await screen.findByRole('heading', { name: 'Volkswagen Golf VII GTI Performance' })).toBeTruthy();
-    expect(screen.getByText('230 PS')).toBeTruthy();
-    expect(screen.getByText('98.420')).toBeTruthy();
+    const lineup = within(await screen.findByRole('region', { name: 'Fahrzeuge' }));
+    expect(lineup.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Golf VII GTI Performance', 'S3']);
+    expect(lineup.getByText('98.420 km, 230 PS')).toBeTruthy();
+    expect(lineup.getByText('310 PS')).toBeTruthy();
+    expect(lineup.getByRole('link', { name: 'S3' }).getAttribute('href')).toBe('/vehicles/v2');
+    const [plate, ...more] = lineup.getAllByRole('img');
+    expect(more).toEqual([]);
+    expect(plate!.getAttribute('aria-label')).toBe('Kennzeichen XX-VG 123');
+    await waitFor(() => expect(plate!.title).toBe('HU bis 04/2028'));
+  });
+
+  it('shows the picture of the owner instead of the drawing', async () => {
+    installMockApi([makeVehicle({ sideViewFileId: 'f1' }), makeVehicle({ id: 'v2', coverFileId: 'f2' })]);
+    renderAt('/');
+    const lineup = await screen.findByRole('region', { name: 'Fahrzeuge' });
+    expect([...lineup.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([expect.stringContaining('f1')]);
+    expect(lineup.querySelectorAll('svg.car')).toHaveLength(1);
   });
 
   it('counts fuel among the expenses of the year and says how much it is', async () => {
@@ -281,6 +301,26 @@ describe('Garage', () => {
     renderAt('/');
     const metric = (await screen.findByText(`Ausgaben ${new Date().getFullYear()}`)).parentElement!;
     await waitFor(() => expect(metric.textContent).toMatch(/0,00\s€149,00\s€ insgesamt$/));
+  });
+});
+
+describe('License plates', () => {
+  it('name the vehicle in lists across all of them, for screen readers together with its name', async () => {
+    installMockApi([makeVehicle()], { reminders: [makeReminder(), makeReminder({ id: 'r2', title: 'Reifen', vehicleId: 'v2', vehicleLabel: 'Audi S3', vehiclePlate: null })] });
+    renderAt('/service');
+    const link = await screen.findByRole('link', { name: 'Kennzeichen XX-VG 123, Volkswagen Golf VII GTI Performance' });
+    expect(link.getAttribute('href')).toBe('/vehicles/v1');
+    // Without a plate, the name does it.
+    expect(screen.getByRole('link', { name: 'Audi S3' }).textContent).toBe('Audi S3');
+  });
+
+  it('stand next to the name of a vehicle instead of among its facts', async () => {
+    installMockApi([makeVehicle({ colorName: 'Tornadorot' })], { reminders: [inspection('v1')] });
+    renderAt('/vehicles/v1');
+    const header = (await screen.findByRole('heading', { level: 1, name: 'Golf VII GTI Performance' })).closest('header')!;
+    const plate = within(header).getByRole('img', { name: 'Kennzeichen XX-VG 123' });
+    await waitFor(() => expect(plate.title).toBe('HU bis 04/2028'));
+    expect(within(header).getByText('Volkswagen · CHHA · Tornadorot')).toBeTruthy();
   });
 });
 

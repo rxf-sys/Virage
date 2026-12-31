@@ -42,7 +42,7 @@ export interface Vehicle {
   mileageKm: number | null;
   notes: string | null;
   coverFileId: string | null;
-  /** Owner-supplied 2D side view, shown instead of the default silhouette. */
+  /** Owner-supplied 2D side view, shown instead of the drawing of the body type. */
   sideViewFileId: string | null;
   /** Budget for the parts wish list, in euro cents. */
   wishlistBudgetCents: number | null;

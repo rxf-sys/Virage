@@ -1,0 +1,189 @@
+/* Cars and what names them: the drawings, the ground they stand on and the license plates. */
+.car {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* The owner's own picture stands on the ground as well, whatever its proportions are. */
+img.car {
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.car-icon {
+  overflow: visible;
+}
+
+/* The ground of a single car: sand from the header down to a line. */
+.stage {
+  display: flex;
+  justify-content: center;
+  margin-top: calc(-1 * var(--gap-top));
+  padding-top: var(--space-32);
+  border-bottom: 5px solid var(--label);
+}
+
+.shell--compact .stage {
+  padding-top: var(--space-12);
+}
+
+/* Garage: all cars to one scale. The component knows the height of the sand, the names are below it on the page. */
+.lineup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-48);
+  margin-top: calc(-1 * var(--gap-top));
+}
+
+.lineup__row {
+  --line: 5px;
+  /* What the names need to stay clear of the ground. */
+  --below: calc(var(--line) + var(--space-16));
+
+  display: grid;
+  grid-template-rows: calc(var(--ground) + var(--below)) auto auto;
+  grid-auto-flow: column;
+  justify-content: space-between;
+  column-gap: var(--space-32);
+  margin-block: 0;
+  background: linear-gradient(var(--stage) var(--ground), var(--label) 0 calc(var(--ground) + var(--line)), transparent 0);
+  list-style: none;
+}
+
+.lineup__row--rest {
+  justify-content: start;
+}
+
+/* Shares its rows with the other cars, so that all names are on one line even if one of them has no plate. */
+.lineup__slot {
+  position: relative;
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.lineup__slot > .car {
+  align-self: end;
+  margin-bottom: var(--below);
+}
+
+.lineup__slot > .plate {
+  justify-self: start;
+  margin-bottom: var(--space-8);
+}
+
+.lineup__text {
+  grid-row: 3;
+  overflow-wrap: anywhere;
+}
+
+.lineup__text a {
+  text-decoration: none;
+}
+
+/* The car can be pressed as well as its name. */
+.lineup__text a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.lineup__slot:hover a {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.lineup__text p {
+  margin: 0;
+  color: var(--label-2);
+}
+
+/* On phones, one car is in view, and the beginning of the next one shows that there is more. */
+.shell--compact .lineup__row {
+  --below: calc(var(--line) + var(--space-12));
+
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.shell--compact .lineup__slot {
+  grid-template-columns: auto minmax(0, 1fr);
+  scroll-snap-align: center;
+}
+
+.shell--compact .lineup__slot > .car {
+  grid-column: 1 / -1;
+}
+
+.shell--compact .lineup__slot > .plate {
+  align-self: center;
+  margin: 0 var(--space-12) 0 0;
+}
+
+.shell--compact .lineup__text {
+  grid-area: 2 / 2;
+  align-self: center;
+  font-size: var(--text-secondary);
+}
+
+.shell--compact .lineup__text h2 {
+  font-size: var(--text-headline);
+}
+
+/* The seal has the colour of the year of the next inspection; it stays empty as long as that is not known. */
+.plate {
+  --band: 9px;
+
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 26px;
+  /* The capitals of the font sit a little high in their line. */
+  padding: var(--space-2) var(--space-8) 0 var(--space-16);
+  border: 1px solid var(--plate-ink);
+  border-radius: var(--radius-bar);
+  background: linear-gradient(to right, var(--plate-band) var(--band), var(--plate) 0) padding-box;
+  /* Half a pixel more, which a border alone would lose. */
+  box-shadow: inset 0 0 0 0.5px var(--plate-ink);
+  color: var(--plate-ink);
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.035em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.plate__seal {
+  width: 8px;
+  height: 8px;
+  margin: 0 calc(var(--space-4) + var(--space-2)) var(--space-2);
+  border-radius: 50%;
+  background: var(--seal, transparent);
+  box-shadow: 0 0 0 1px var(--plate-ring);
+}
+
+.plate--small {
+  --band: 6px;
+
+  height: 21px;
+  padding: 0 var(--space-4) 0 var(--space-12);
+  font-size: var(--text-caption);
+}
+
+/* Above the title of an entry. */
+.list__overline .plate,
+.project-card__vehicle .plate {
+  margin-bottom: var(--space-4);
+}
+
+.plate--small .plate__seal {
+  width: 7px;
+  height: 7px;
+  margin: 0 var(--space-4);
+}
