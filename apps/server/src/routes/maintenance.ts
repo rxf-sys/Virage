@@ -33,6 +33,7 @@ import { computeRunningCosts } from '../fixedCosts.js';
 import { diffFields, recordChange } from '../history.js';
 import { newId } from '../ids.js';
 import { compareDue, computeDue } from '../maintenance.js';
+import { expectedDate, type Reading, readReadings } from '../mileage.js';
 import type { App } from '../validation.js';
 import { raiseMileage, requireVehicle, vehicleTag } from './vehicles.js';
 
@@ -45,20 +46,27 @@ const REMINDER_LOGGED_FIELDS = Object.keys(reminderFields.shape);
 const COMPLETES_REMINDERS = (type: string) => type !== 'repair' && type !== 'other';
 
 export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
-  const findVehicle = (db: Db, id: string) => db.select().from(vehicles).where(eq(vehicles.id, id)).get();
   const tagOf = (vehicle: VehicleRow | undefined): VehicleTag => (vehicle ? vehicleTag(vehicle) : { vehicleLabel: '', vehiclePlate: null });
 
-  const reminderDto = (row: ReminderRow, vehicle: VehicleRow | undefined, today: string) => ({
-    ...row,
-    ...tagOf(vehicle),
-    due: computeDue(row, vehicle?.mileageKm ?? null, today),
-  });
-
-  const sortedReminders = (rows: ReminderRow[], vehicleRows: VehicleRow[]) => {
-    const byId = new Map(vehicleRows.map((v) => [v.id, v]));
+  /** Reminders of any vehicles, most urgent first. */
+  function toReminders(rows: ReminderRow[], vehicleRows: VehicleRow[]): Reminder[] {
     const today = todayIso();
-    return rows.map((r) => reminderDto(r, byId.get(r.vehicleId), today)).sort((a, b) => compareDue(a.due, b.due));
-  };
+    const byId = new Map(vehicleRows.map((v) => [v.id, v]));
+    const readings = new Map<string, Reading[]>();
+    const readingsOf = (vehicle: VehicleRow) => {
+      const known = readings.get(vehicle.id) ?? readReadings(orm, vehicle);
+      readings.set(vehicle.id, known);
+      return known;
+    };
+    return rows
+      .map((row) => {
+        const vehicle = byId.get(row.vehicleId);
+        const due = computeDue(row, vehicle?.mileageKm ?? null, today);
+        const expected = vehicle && due.nextKm !== null ? expectedDate(due.nextKm, readingsOf(vehicle), today) : null;
+        return { ...row, ...tagOf(vehicle), due, expectedDate: expected };
+      })
+      .sort((a, b) => compareDue(a.due, b.due));
+  }
 
   /** Checks that a referenced file is a document of the same vehicle. */
   const fileBelongs = (vehicleId: string, fileId: string | null | undefined) =>
@@ -203,13 +211,13 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
 
   app.get(
     '/api/reminders',
-    async (): Promise<Reminder[]> => sortedReminders(orm.select().from(reminders).all(), orm.select().from(vehicles).all()),
+    async (): Promise<Reminder[]> => toReminders(orm.select().from(reminders).all(), orm.select().from(vehicles).all()),
   );
 
   app.get('/api/vehicles/:id/reminders', { schema: { params: idParams } }, async (request): Promise<Reminder[]> => {
     const vehicle = requireVehicle(orm, request.params.id);
     const rows = orm.select().from(reminders).where(eq(reminders.vehicleId, vehicle.id)).orderBy(asc(reminders.createdAt)).all();
-    return sortedReminders(rows, [vehicle]);
+    return toReminders(rows, [vehicle]);
   });
 
   app.post(
@@ -235,7 +243,7 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
         return created;
       });
       reply.code(201);
-      return reminderDto(row, vehicle, todayIso());
+      return toReminders([row], [vehicle])[0]!;
     },
   );
 
@@ -261,7 +269,7 @@ export async function maintenanceRoutes(app: App, { orm }: { orm: Orm }) {
       return after;
     });
     if (!row) throw notFound('reminder');
-    return reminderDto(row, findVehicle(orm, row.vehicleId), todayIso());
+    return toReminders([row], [requireVehicle(orm, row.vehicleId)])[0]!;
   });
 
   app.delete('/api/reminders/:id', { schema: { params: idParams } }, async (request, reply) => {

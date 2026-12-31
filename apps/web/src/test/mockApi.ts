@@ -122,6 +122,7 @@ export function makeReminder(patch: Partial<Reminder> = {}): Reminder {
     createdAt: '2026-12-01T10:00:00.000Z',
     updatedAt: '2026-12-01T10:00:00.000Z',
     due: { nextDate: '2026-11-01', nextKm: 99000, daysLeft: -45, kmLeft: 580, status: 'overdue' },
+    expectedDate: null,
     ...patch,
   };
 }

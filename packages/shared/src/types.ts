@@ -365,6 +365,38 @@ export interface Reminder extends VehicleTag {
   createdAt: string;
   updatedAt: string;
   due: DueInfo;
+  /** When the due mileage is likely reached at the pace of the last twelve months; null if that is unknown. */
+  expectedDate: string | null;
+}
+
+/** Something that happened to a vehicle. */
+export interface TimelineEntry {
+  /** Unique among the entries of one kind. */
+  id: string;
+  kind: 'purchase' | 'service' | 'part' | 'measurement';
+  title: string;
+  /** Workshop, or brand and part number. */
+  detail: string | null;
+  date: string;
+  /** Null if there are too few odometer readings to tell. */
+  mileageKm: number | null;
+  /** Set if the mileage was not written down but follows from the readings before and after that day. */
+  estimated: boolean;
+  costCents: number | null;
+  /** Page of the app that shows it. */
+  path: string;
+}
+
+/** The past of a vehicle along its odometer. */
+export interface Timeline {
+  /** Oldest first. */
+  entries: TimelineEntry[];
+  /** What the odometer showed on 1 January of the years since the first entry. */
+  years: { year: number; mileageKm: number }[];
+  /** Day of the last odometer reading. */
+  readingDate: string | null;
+  /** Pace of the twelve months before that; null if there are too few or only old readings. */
+  kmPerMonth: number | null;
 }
 
 export interface CostSummary {
